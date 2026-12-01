@@ -47,6 +47,7 @@ if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
   void createMushaf($("stage")).then((m) => {
     field = mushaf = m;
+    if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
     const ex = (example = createMushafExample(m, { status: $("example-status"), note: $("example-note") }));
     // Turning pages by hand: the example steps aside, and every page gets its text.
     m.onUser = () => {

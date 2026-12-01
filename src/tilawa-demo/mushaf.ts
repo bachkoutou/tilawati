@@ -256,6 +256,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let TL = 0, TR = 0; // displayed block thickness
   const cam = { x: 0, y: 0, zoom: 1, tilt: 0.14, yaw: 0 };
   let readingOn = false;
+  let ahead = -1; // Tilawati: see show()
   /** On a phone, reading in close: the text block (776 of the page's 1000 wide) fills the screen's width. */
   const closeZoom = () => (W - 28) / (pw * 0.776);
   /** Where the reciter is on the page, if it's set. */
@@ -654,10 +655,14 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   function clear() {
     lights.said.clear(); lights.marks.clear(); lights.lits.clear(); lights.glows.clear();
     lights.current = lights.from = null;
+    ahead = -1;
     bump();
   }
   /** Frames the page an ayah is on (on a phone), turning to it first if it's elsewhere. */
+  // Tilawati: on the last word of a page, the next page is already up, so its first ayahs are there to prompt the
+  // reciter. `ahead` (declared up top) is the ayah whose last word that is: every show() of it frames the next page.
   function show(i: number): Promise<void> {
+    if (i === ahead) i += 1;
     const p = pageOf(i);
     focus = p % 2 ? "r" : "l";
     if (norm(p) === at && !running) { overview = mode === "search"; wake(); return Promise.resolve(); }
@@ -697,7 +702,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       if (indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
-      const i = index(s, a), p = pageOf(i);
+      const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
+      ahead = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0) ? i0 : -1;
+      const i = i0 === ahead ? i0 + 1 : i0, p = pageOf(i);
       if (norm(p) !== at || focus !== (p % 2 ? "r" : "l")) void show(i);
       if (lights.current) lights.said.add(lights.current);
       for (let j = 0; j < w; j++) lights.said.add(`${s}:${a}:${j}`);
