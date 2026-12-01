@@ -606,6 +606,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       tx = focus === "r" ? pw / 2 : -pw / 2;
       const room = Math.max(0, ph / 2 + 28 - H / (2 * zoom));
       ty = w ? clamp(ph / 2 - (w.y / PH) * ph - (wide ? 0 : (0.12 * H) / zoom), -room, room) : room;
+      // Tilawati: on a phone during a take, the whole page in view (as large as the stage allows), not line by line.
+      if (!wide && readingOn) { zoom = Math.min(closeZoom(), (H - 6) / ph); ty = 0; }
     }
     root.classList.toggle("leaning", leaning);
     const tilt = (leaning ? (wide ? 0.1 : 0.04) : wide ? 0.22 : 0.12) + (searching ? 0.09 : 0) + (pointer ? pointer.y * 0.04 : 0);

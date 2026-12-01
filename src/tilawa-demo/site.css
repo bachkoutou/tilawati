@@ -337,20 +337,27 @@ body:is([data-view="listening"], [data-view="stopped"]) .hero { min-height: 100s
 body[data-view="listening"] .hero { height: 100svh; }
 body[data-view="listening"] :is(.strip, footer) { display: none; }
 body:is([data-view="listening"], [data-view="stopped"]) .stage { min-height: 0; flex: 1; }
-body:is([data-view="listening"], [data-view="stopped"]) .dock { padding-top: 6px; }
+body:is([data-view="listening"], [data-view="stopped"]) .dock { padding-top: 4px; }
+body:is([data-view="listening"], [data-view="stopped"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+body:is([data-view="listening"], [data-view="stopped"]) .layer { padding-block: 0; }
+body:is([data-view="listening"], [data-view="stopped"]) .mushaf { inset: 26px 0 0; }
+/* The whole page shows: no fade at its top and bottom. */
+body:is([data-view="listening"], [data-view="stopped"]) .mushaf.leaning canvas { mask-image: none; }
 body:is([data-view="listening"], [data-view="stopped"]) .place-row { min-height: 26px; padding-inline-end: 0; }
+body:is([data-view="listening"], [data-view="stopped"]) .level { height: 18px; }
 body:is([data-view="listening"], [data-view="stopped"]) .place { font-size: 14px; }
 
 #view-listening, #view-stopped { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 #view-listening .live-text { display: none; }
-#view-listening .live-mic { width: 36px; height: 36px; }
-#view-listening .live-mic svg { width: 18px; height: 18px; }
+#view-listening .live-mic { width: 30px; height: 30px; }
+#view-listening .live-mic svg { width: 16px; height: 16px; }
 .listen-actions { display: flex; align-items: center; gap: 14px; }
 .round-btn {
-  flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
   background: none; border: 1.5px solid var(--white); color: var(--white); transition: transform 0.15s;
 }
 .round-btn:active { transform: scale(0.94); }
-.round-main { width: 64px; height: 64px; border: 0; background: var(--white); color: var(--blue); }
-.round-main .stop-icon { width: 18px; height: 18px; border-radius: 3px; }
+.round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
+.round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
+.round-btn svg { width: 20px; height: 20px; }
 #view-stopped .summary { font-size: 15px; flex: 1; }
