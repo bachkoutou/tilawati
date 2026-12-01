@@ -1,0 +1,126 @@
+# Tilawati — Design Specification
+
+**Date:** 2026-12-01
+**Status:** Draft, awaiting the user's review
+**Audience:** One user, reciting from memory on an iPhone
+
+## 1. Product intent
+
+A web app (PWA) that listens while the user recites the Quran from memory and tells them, immediately,
+when they make a mistake. It is the tilawa.dev experience, reduced to listening and correcting, with two
+additions the demo lacks:
+
+1. **Pocket mode**: listening continues with the screen fully black, so the phone can sit face-up or in
+   a pocket without the user watching it.
+2. **A beep on each mistake**, so the user hears the correction without looking at the screen.
+
+Lightness and responsiveness come before features.
+
+## 2. Foundation: Tilawa
+
+- **Engine:** `@tilawa/core` 2.x (MIT code, CC BY 4.0 weights), browser entry `@tilawa/core/web`, with
+  `onnxruntime-web`. Everything runs on the device; no audio leaves the phone.
+- **Model:** the Lite tier (`tilawa-v2-lite-c16-l128-int8@1`, ~25 MB). The SDK picks it on iPhone.
+  It downloads once and is cached by the SDK's `cacheStorage`.
+- **Model hosting:** the SDK's default (`tilawa.dev/v2/`, sha256-checked) for now. Self-hosting the
+  model and runtime on our own static host (docs/self-hosting.md upstream) is a later option if
+  tilawa.dev availability becomes a concern.
+- **UI source:** `web/frontend` of `github.com/yazinsai/tilawa` (MIT). We fork, with credit:
+  - the WebGL mushaf (`src/mushaf.ts`, `src/mushaf/{gl,page,pages.worker}.ts`, `mushaf.css`),
+  - its data (`public/mushaf.json`, `public/quran-text.txt`) and Arabic fonts (OFL),
+  - the recitation view logic from `src/main.ts` (`RecitationView`: position → highlight words,
+    checker → mark mistakes, self-correction → unmark),
+  - `src/lib/mic.ts` (`prepareMic`, which must run inside the Start tap for iOS Safari),
+  - tokens and styles needed by the above.
+
+  We drop the server, blog, help/recording collection, landing-page field animation, example
+  playback and the English/Arabic marketing copy.
+- **Attribution:** an "About" line crediting Tilawa (tilawa.dev), as the weight license requires,
+  plus the upstream LICENSE and font OFL files.
+
+## 3. Scope
+
+### 3.1 MVP
+
+1. **Recite:** one Start button. Two modes, as in Tilawa:
+   - *Free recitation*: Tilawa finds the place on its own.
+   - *Passage*: surah plus an ayah range (`startMemorization`).
+2. **Mushaf view:** the Tilawa mushaf follows the user word by word and marks confirmed mistakes. The
+   current ayah is shown large, as in the demo.
+3. **Beep on mistake:** a short tone when a mistake reaches `confirmed`. Self-corrections
+   (`resolved`) do not beep. The beep can be turned on or off, and its volume set.
+4. **Pocket mode:** see §4.
+5. **Session summary:** when the user stops, a list of the confirmed mistakes (ayah, word, type).
+6. **Installable and offline:** add to home screen. After the first run, the app shell, mushaf data
+   and model work without a network.
+7. **Arabic-first, RTL** interface.
+
+### 3.2 Not in the MVP
+
+- Real lock-screen listening. iOS Safari suspends the microphone when the screen locks; this needs a
+  native app, which the user has ruled out for now (no Apple Developer fee).
+- Tajweed or pronunciation grading (Tilawa does not do it).
+- Accounts, sync, history across sessions, statistics, streaks.
+- Audio recording or playback of the user's recitation.
+- Any server or backend. The app is static files.
+
+## 4. Pocket mode
+
+- Entered with a button while listening, or automatically after N seconds of locked tracking
+  (setting, default off).
+- Holds a **Screen Wake Lock** (`navigator.wakeLock`, iOS Safari 16.4+, home-screen apps 18.4+) so iOS
+  does not auto-lock and stop the microphone.
+- Shows a full-screen **pure black** layer (`#000`). On the iPhone's OLED screen, black pixels are
+  off, so battery use is close to a locked screen. Optionally a very dim current-ayah reference
+  (setting).
+- Exit: a double-tap or long-press anywhere, to avoid accidental exits from a pocket.
+- The wake lock is re-acquired whenever the page becomes visible again, because iOS releases it.
+- **If the user locks the phone anyway** (side button) or switches apps: the microphone stops. On
+  return the app shows "Listening paused", plays nothing, and offers to resume. In passage mode it
+  resumes from the last confirmed ayah.
+
+## 5. Beep
+
+- Generated with Web Audio (an oscillator with a short envelope, ~150 ms). No audio file to load.
+- Played on the **same `AudioContext`** the microphone uses. iOS only lets audio run if it was started
+  or resumed inside the Start tap, and that context already was.
+- Tilawa's microphone has echo cancellation off, so the microphone will hear the beep. The tone's
+  pitch and length are chosen so the engine does not take it for speech. This is verified on the
+  device (risk R2).
+- No vibration: iOS Safari does not support the Vibration API.
+
+## 6. Architecture
+
+- **Stack:** Vite + plain TypeScript, like Tilawa's `web/frontend`. No UI framework: the forked mushaf
+  code is framework-free, and this keeps the bundle small. Vitest for unit tests, Playwright for one
+  end-to-end flow driven by a WAV file instead of the microphone.
+- **Layout:** a single package (no monorepo):
+  - `src/mushaf/`: forked from Tilawa, kept close to upstream so fixes can be merged in.
+  - `src/session.ts`: creates Tilawa, starts and stops sessions, turns engine events into app events.
+  - `src/feedback/beep.ts`, `src/pocket.ts`, `src/wakelock.ts`.
+  - `src/ui/`: Start screen, recitation view, summary, settings.
+  - `public/`: fonts, mushaf data, manifest, service worker.
+- **Service worker:** precaches the app shell and mushaf data. Tilawa's own `cacheStorage` caches the
+  model.
+- **Settings:** in `localStorage` (beep on/off, volume, auto pocket mode, dim reference).
+- **Hosting:** static files on Cloudflare Pages (free; HTTPS is required for the microphone). Production
+  deploys only with the user's yes.
+
+## 7. Risks to verify on the iPhone first
+
+- **R1:** the microphone keeps running for 30+ minutes under a wake lock with a black screen, in
+  Safari and as a home-screen app.
+- **R2:** the beep does not cause false mistakes or lose the place. Playing sound while recording
+  might also move iOS output to the earpiece or lower the volume; check what the user actually hears.
+- **R3:** battery and heat over a 30-minute session with the Lite model.
+- **R4:** time from a mistake to the beep is short enough to be useful (`confirm` policy tuning).
+
+Phase 1 is a spike that answers R1 to R4 before the UI is built.
+
+## 8. Phases
+
+0. **Setup:** repo, CLAUDE.md, this spec, plan.
+1. **iPhone spike:** a minimal page with Start, the Tilawa session, beep and black layer. Deployed to a
+   preview URL and tested by the user (R1 to R4).
+2. **MVP:** fork the mushaf, recitation view, passage picker, settings, summary, PWA/offline.
+3. **Later, as the user decides:** history, weak-ayah review, self-hosted model, native app.

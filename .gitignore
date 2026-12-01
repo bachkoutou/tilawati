@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.worktrees/
+.private/
+.DS_Store
+*.local
+.env*
