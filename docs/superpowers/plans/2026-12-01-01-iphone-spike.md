@@ -9,21 +9,21 @@ are built test-first.
 
 ## Tasks
 
-- [ ] **1. Scaffold.** Vite + TypeScript (strict), pnpm, Vitest (jsdom). Dependencies: `@tilawa/core`
+- [x] **1. Scaffold.** Vite + TypeScript (strict), pnpm, Vitest (jsdom). Dependencies: `@tilawa/core`
   2.0.1, `onnxruntime-web` pinned to the version in `https://tilawa.dev/v2/manifest.json` (1.30.0), so the
   WASM files the SDK fetches match. Dev: `wrangler` (local to the repo). Scripts: `dev`, `build`, `test`,
   `typecheck`. A smoke test that runs.
-- [ ] **2. `src/feedback/beep.ts`.** `beep(ctx, { volume })` schedules a ~150 ms tone with a short
+- [x] **2. `src/feedback/beep.ts`.** `beep(ctx, { volume })` schedules a ~150 ms tone with a short
   attack/release envelope on an existing `AudioContext`; it resumes a suspended context first and never
   throws. Tests with a fake context: oscillator + gain created, envelope scheduled, stop time, volume 0
   plays nothing.
-- [ ] **3. `src/wakelock.ts`.** `keepAwake()` returns `{ release() }`; requests `navigator.wakeLock`,
+- [x] **3. `src/wakelock.ts`.** `keepAwake()` returns `{ release() }`; requests `navigator.wakeLock`,
   re-requests on `visibilitychange` → visible while held, reports `unsupported` without throwing. Tests
   with a fake `navigator.wakeLock` and document visibility.
-- [ ] **4. `src/pocket.ts`.** `enterPocket(root, { onExit })` adds a full-screen `#000` layer that hides
+- [x] **4. `src/pocket.ts`.** `enterPocket(root, { onExit })` adds a full-screen `#000` layer that hides
   everything, and exits on double-tap (two taps within 350 ms) or a 1 s long-press; single taps do
   nothing. Tests with jsdom pointer events.
-- [ ] **5. Spike page (`index.html`, `src/spike.ts`).**
+- [x] **5. Spike page (`index.html`, `src/spike.ts`).**
   - Start button: `prepareMicrophone()` synchronously in the tap, keep `prepared.context` for the
     beep, then `createTilawa()` (tier auto), `startFreeRecitation()` or `startMemorization()` from a
     surah/ayah form, `listen(session, { prepared, onLevel })`.
