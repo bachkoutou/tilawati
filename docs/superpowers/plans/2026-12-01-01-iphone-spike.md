@@ -35,8 +35,8 @@ are built test-first.
     a session the page shows the buckets, so a gap means the microphone stopped.
   - **Latency** (for R4): log the time between each `suspected` and `confirmed` event.
   - Shows model tier, backend and load time.
-- [ ] **6. Deploy preview.** With the user's yes: `wrangler pages deploy dist --project-name tilawati`
-  → `https://tilawati.pages.dev` (free subdomain, HTTPS).
+- [x] **6. Deploy preview.** With the user's yes: `wrangler deploy` (static assets, wrangler.jsonc; Pages now redirects to Workers)
+  → https://tilawati.anisberejebzaytouna.workers.dev.
 - [ ] **7. Device test (user, on the iPhone), in Safari and as a home-screen app:**
   - R1: 30 minutes in pocket mode, then check the liveness log for gaps.
   - R2: deliberately make 5 mistakes. Did each beep sound at normal volume through the speaker? Did
