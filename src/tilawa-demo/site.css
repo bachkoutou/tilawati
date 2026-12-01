@@ -388,3 +388,10 @@ body.sessions-open { overflow: hidden; }
 .session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
 .session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
 .session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }
+
+/* Tilawati: the name is the title. No tagline, no separate wordmark. */
+.top { display: none; }
+h1.app-title, body.hero-mushaf h1.app-title {
+  font: 400 clamp(56px, 16vw, 96px) / 1.3 var(--quran); letter-spacing: 0; font-stretch: normal;
+  text-align: center; max-width: none; padding-block: max(18px, env(safe-area-inset-top)) 4px;
+}
