@@ -15,7 +15,7 @@ const COBALT = "#1c2ad2";
 const GOLD = "#b48632";
 const GOLD_LIGHT = "#dcbc75";
 const PAPER = "#f5edd9";
-const HEAT = "#c9560a";
+const HEAT = "#d3121c"; // Tilawati: mistakes in red (upstream: orange #c9560a)
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
@@ -599,7 +599,7 @@ export class PageArt {
     if (pill) {
       g.save();
       g.globalAlpha = pill.alpha;
-      g.shadowColor = pill.heat ? "rgba(201, 86, 10, 0.45)" : "rgba(28, 42, 210, 0.45)";
+      g.shadowColor = pill.heat ? "rgba(211, 18, 28, 0.45)" : "rgba(28, 42, 210, 0.45)";
       g.shadowBlur = f * 0.5 * this.scale; g.shadowOffsetY = f * 0.12 * this.scale;
       g.fillStyle = pill.heat ? HEAT : COBALT;
       g.beginPath(); g.roundRect(...pill.r, f * 0.32); g.fill();
@@ -612,7 +612,7 @@ export class PageArt {
       g.fillText(w.text, w.x1, w.y);
       if (l.marks.has(w.k) && w.k !== l.current) {
         // A wavy rule under the word.
-        g.strokeStyle = "rgba(201, 86, 10, 0.75)"; g.lineWidth = f * 0.045;
+        g.strokeStyle = "rgba(211, 18, 28, 0.8)"; g.lineWidth = f * 0.045;
         g.beginPath();
         for (let x = w.x0; x <= w.x1; x += f * 0.06) g.lineTo(x, w.y + f * 0.5 + Math.sin((x - w.x0) / (f * 0.09)) * f * 0.045);
         g.stroke();

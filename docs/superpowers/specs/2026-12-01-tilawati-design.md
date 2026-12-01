@@ -47,8 +47,13 @@ Lightness and responsiveness come before features.
    - *Passage*: surah plus an ayah range (`startMemorization`).
 2. **Mushaf view:** the Tilawa mushaf follows the user word by word and marks confirmed mistakes. The
    current ayah is shown large, as in the demo.
-3. **Beep on mistake:** a short tone when a mistake reaches `confirmed`. Self-corrections
-   (`resolved`) do not beep. The beep can be turned on or off, and its volume set.
+3. **Beep on mistake, then wait for a retry** (decided 2026-12-01 after the first iPhone test):
+   - Mistakes are confirmed at the next word (`confirm: { after: "next-word" }`) in both modes.
+   - A confirmed mistake beeps, and the correct word is highlighted **in red** on the mushaf.
+   - The faulty ayah must be recited again from its start (word 1 or 2) and finished without a new
+     mistake. Until then a red "repeat ayah N" label shows, and each new ayah reached without going
+     back plays a lower reminder beep. A self-correction (`resolved`) clears it. Logic: `src/retry.ts`.
+   - The beep can be turned on or off, and its volume set.
 4. **Pocket mode:** see §4.
 5. **Session summary:** when the user stops, a list of the confirmed mistakes (ayah, word, type).
 6. **Installable and offline:** add to home screen. After the first run, the app shell, mushaf data

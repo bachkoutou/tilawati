@@ -5,8 +5,8 @@
   --blue-lit: #2536f5;
   --blue-deep: #0f1899;
   --white: #fcfbf7;
-  --heat: #ffa34d;
-  --heat-ink: #c9560a;
+  --heat: #ff6b6b; /* Tilawati: red (upstream #ffa34d) */
+  --heat-ink: #d3121c;
   --ink: #14151a;
   --ink-2: #55565e;
   --rule: #cfcfca;
@@ -325,3 +325,7 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Tilawati: the ayah waiting to be recited again. */
+.chip.retry { background: var(--heat-ink); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.retry[hidden] { display: none; }
