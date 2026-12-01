@@ -495,3 +495,10 @@ body[data-view="ready"] .hint { display: none; }
 .more-menu button svg { color: var(--gold); flex: none; }
 .more-menu button:active { background: rgb(252 251 247 / 0.1); }
 @keyframes menu-pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+
+/* Tilawati: reading mode, one flat green from top to bottom, and nothing of the book over the surah line: the
+   mushaf is clipped to its box (no cover edge or fade above the page), and the line is kept on its own layer. */
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) main { background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
