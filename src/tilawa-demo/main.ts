@@ -424,19 +424,25 @@ class RecitationView {
   handle(e: EngineEvent): boolean {
     if (e.type === "position") return this.position(e);
     if (e.type === "checker") {
-      if (!this.nearPlace(e.location)) return false;
+      // A mistake belongs to the take if it was made at the place, decided once, when it is first reported. Taking a
+      // mistake back (resolved, uncertain) always goes through, wherever the reciter is by then.
+      if (e.state === "suspected" || e.state === "confirmed") {
+        if (!this.keptIds.has(e.id)) {
+          if (mushaf && !this.guard.accepts(mushaf.index(e.location.surah, e.location.ayah))) return false;
+          this.keptIds.add(e.id);
+        }
+      } else if (!this.keptIds.has(e.id)) return false;
       this.checker(e);
     }
     return true;
   }
 
-  private nearPlace(w: { surah: number; ayah: number }): boolean {
-    return !mushaf || this.guard.near(mushaf.index(w.surah, w.ayah));
-  }
+  /** Tilawati: the ids of the checker's mistakes made at the reciter's place. */
+  private readonly keptIds = new Set<string>();
 
   /** Tilawati: the engine's shown mistakes that were made at the reciter's place. */
   kept(all: CheckerEvent[]) {
-    return all.filter(isShown).filter((m) => this.nearPlace(m.location));
+    return all.filter(isShown).filter((m) => this.keptIds.has(m.id));
   }
 
   /** Tilawati: the word after this one, in mushaf order. */
@@ -444,14 +450,16 @@ class RecitationView {
     const a = this.quran.get(ayahKey(w.surah, w.ayah));
     if (a && displayIndex(w.surah, w.ayah, w.word + 1) < a.words.length) return { surah: w.surah, ayah: w.ayah, word: w.word + 1 };
     if (this.quran.has(ayahKey(w.surah, w.ayah + 1))) return { surah: w.surah, ayah: w.ayah + 1, word: 1 };
-    return { surah: w.surah + 1, ayah: 1, word: 1 };
+    if (w.surah < 114) return { surah: w.surah + 1, ayah: 1, word: 1 };
+    return { surah: w.surah, ayah: w.ayah, word: w.word }; // the end of the mushaf
   }
 
   /** Tilawati: the reciter went to another place. One beep, the next word in red, and the page stays. */
   private leftPlace() {
     if (!this.last) return;
     const next = this.nextWord(this.last);
-    this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
+    const same = (s: { location: typeof next }) => s.location.surah === next.surah && s.location.ayah === next.ayah && s.location.word === next.word;
+    if (!this.strays.some(same)) this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
     mushaf?.mark(next.surah, next.ayah, displayIndex(next.surah, next.ayah, next.word), true);
     mistakeBeep();
     debugLog(`left place after ${this.last.surah}:${this.last.ayah}:${this.last.word}`);
@@ -497,9 +505,10 @@ class RecitationView {
       return true;
     }
     if (mushaf) {
-      const verdict = this.guard.check(mushaf.index(top.word.surah, top.word.ayah));
+      const verdict = this.guard.check(mushaf.index(top.word.surah, top.word.ayah), e.timeMs);
       if (verdict === "left") this.leftPlace();
-      if (verdict === "left" || verdict === "away") return false;
+      if (verdict === "left" || verdict === "away" || verdict === "pending") return false;
+      if (verdict === "moved") debugLog(`moved to ${top.word.surah}:${top.word.ayah}`);
     }
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
@@ -577,6 +586,8 @@ class RecitationView {
     // Another open mistake on the same word keeps it red.
     for (const [id, m] of this.marks)
       if (id !== e.id && m.location.surah === surah && m.location.ayah === ayah && m.location.word === word) return;
+    // So does a jump away recorded there.
+    if (this.strays.some((s) => s.location.surah === surah && s.location.ayah === ayah && s.location.word === word)) return;
     this.spanFor(e.location)?.classList.remove("mark");
     mushaf?.mark(surah, ayah, displayIndex(surah, ayah, word), false);
   }
