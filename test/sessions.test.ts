@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  applySitting,
+  ayahRuns,
+  deleteSession,
+  getSession,
+  loadSessions,
+  newSession,
+  putSession,
+  renameSession,
+  type Sitting,
+} from "../src/sessions";
+
+beforeEach(() => localStorage.clear());
+
+const sitting = (over: Partial<Sitting> = {}): Sitting => ({
+  ayahs: [{ surah: 3, ayah: 121 }, { surah: 3, ayah: 122 }],
+  mistakes: [{ errorClass: "omitted_word", location: { surah: 3, ayah: 122, word: 4 }, expected: "ٱللَّهُ" }],
+  last: { surah: 3, ayah: 122, word: 7 },
+  seconds: 90,
+  ...over,
+});
+
+describe("applySitting", () => {
+  it("adds the sitting's ayahs, mistakes, place and time to the session", () => {
+    const base = newSession(1000);
+    const s = applySitting(base, sitting(), 5000);
+    expect(s.id).toBe(base.id);
+    expect(s.createdAt).toBe(1000);
+    expect(s.updatedAt).toBe(5000);
+    expect(s.ayahs).toEqual(["3:121", "3:122"]);
+    expect(s.mistakes).toEqual([{ surah: 3, ayah: 122, word: 4, errorClass: "omitted_word", expected: "ٱللَّهُ", at: 5000 }]);
+    expect(s.last).toEqual({ surah: 3, ayah: 122, word: 7 });
+    expect(s.seconds).toBe(90);
+  });
+
+  it("is idempotent: the same sitting on the same base gives the same session", () => {
+    const base = newSession(1000);
+    const once = applySitting(base, sitting(), 5000);
+    expect(applySitting(base, sitting(), 5000)).toEqual(once);
+  });
+
+  it("adds to what earlier sittings recorded, without repeating ayahs", () => {
+    const first = applySitting(newSession(1000), sitting(), 5000);
+    const second = applySitting(first, sitting({ ayahs: [{ surah: 3, ayah: 122 }, { surah: 3, ayah: 123 }], mistakes: [], last: { surah: 3, ayah: 123, word: 2 }, seconds: 30 }), 9000);
+    expect(second.ayahs).toEqual(["3:121", "3:122", "3:123"]);
+    expect(second.mistakes).toHaveLength(1);
+    expect(second.seconds).toBe(120);
+    expect(second.last).toEqual({ surah: 3, ayah: 123, word: 2 });
+  });
+
+  it("keeps the earlier place when the sitting never found one", () => {
+    const first = applySitting(newSession(1000), sitting(), 5000);
+    expect(applySitting(first, sitting({ ayahs: [], mistakes: [], last: null, seconds: 5 }), 6000).last).toEqual({ surah: 3, ayah: 122, word: 7 });
+  });
+});
+
+describe("storage", () => {
+  it("saves, lists most recent first, renames and deletes", () => {
+    const a = applySitting(newSession(1000), sitting(), 2000);
+    const b = applySitting(newSession(3000), sitting(), 4000);
+    putSession(a);
+    putSession(b);
+    expect(loadSessions().map((s) => s.id)).toEqual([b.id, a.id]);
+    renameSession(a.id, "  جزء عمّ  ");
+    expect(getSession(a.id)?.name).toBe("جزء عمّ");
+    putSession({ ...a, name: "جزء عمّ", updatedAt: 9000 });
+    expect(loadSessions()[0].id).toBe(a.id);
+    deleteSession(a.id);
+    expect(loadSessions().map((s) => s.id)).toEqual([b.id]);
+    expect(getSession(a.id)).toBeNull();
+  });
+
+  it("replaces a session saved again under the same id", () => {
+    const a = applySitting(newSession(1000), sitting(), 2000);
+    putSession(a);
+    putSession({ ...a, seconds: 500 });
+    expect(loadSessions()).toHaveLength(1);
+    expect(loadSessions()[0].seconds).toBe(500);
+  });
+
+  it("survives broken storage and drops malformed entries", () => {
+    localStorage.setItem("tilawati-sessions", "{nope");
+    expect(loadSessions()).toEqual([]);
+    const good = applySitting(newSession(1000), sitting(), 2000);
+    localStorage.setItem("tilawati-sessions", JSON.stringify([good, { id: 3 }, null, "x"]));
+    expect(loadSessions().map((s) => s.id)).toEqual([good.id]);
+  });
+
+  it("gives each new session its own id", () => {
+    expect(newSession(1).id).not.toBe(newSession(1).id);
+  });
+});
+
+describe("ayahRuns", () => {
+  it("groups consecutive ayahs of a surah, in mushaf order", () => {
+    expect(ayahRuns(["3:123", "3:121", "3:122", "3:150", "2:5", "2:6"])).toEqual([
+      { surah: 2, from: 5, to: 6 },
+      { surah: 3, from: 121, to: 123 },
+      { surah: 3, from: 150, to: 150 },
+    ]);
+  });
+
+  it("is empty for nothing", () => {
+    expect(ayahRuns([])).toEqual([]);
+  });
+});
