@@ -593,7 +593,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     if (queue.length) busy = true;
 
     // The camera: frames the spread (or, on a phone, one page of it); pulls back to watch a search.
-    const searching = mode === "search" || overview;
+    // Tilawati: on a phone during a take, the page stays in focus while Tilawa looks for the place (upstream pulls
+    // back to the whole spread).
+    const searching = (mode === "search" || overview) && (wide || !readingOn);
     let tx = 0, zoom = 1;
     if (!wide) {
       if (searching) zoom = Math.min(1, (W - 20) / (2 * pw + pw * 0.08));
@@ -604,7 +606,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     // Reading: in on the page being read, its current line kept in view. A wide stage leans in for a take; a phone
     // comes in whenever words are being followed (the example too), so the lines are large enough to read.
     const w = currentWord();
-    const leaning = !searching && !leaves.length && (wide ? readingOn : !!w);
+    const leaning = !searching && !leaves.length && (wide ? readingOn : !!w || readingOn);
     if (leaning) {
       // Wide: as large as the stage allows. Phone: line by line across the screen, the current one a little above
       // the middle, so more of what comes next shows than of what went before.
