@@ -105,15 +105,17 @@
                 <span class="live-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3" /></svg></span>
                 <span class="live-text"><strong id="live-title">جارٍ الاستماع</strong><span>اقرأ من أي موضع. الصوت يبقى على جهازك.</span></span>
               </div>
+              <!-- Tilawati: a small player under the mushaf. -->
               <div class="listen-actions">
-                <button id="btn-pocket" class="secondary-btn" type="button">وضع الجيب</button>
-                <button id="btn-stop" class="secondary-btn" type="button"><span class="stop-icon" aria-hidden="true"></span><span>إيقاف</span></button>
+                <button id="btn-replay" class="round-btn" type="button" aria-label="أعد من البداية" title="أعد من البداية"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg></button>
+                <button id="btn-stop" class="round-btn round-main" type="button" aria-label="إيقاف" title="إيقاف"><span class="stop-icon" aria-hidden="true"></span></button>
+                <button id="btn-pocket" class="round-btn" type="button" aria-label="وضع الجيب" title="وضع الجيب"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg></button>
               </div>
             </div>
 
             <div id="view-stopped" class="view" hidden>
               <p id="summary" class="summary"></p>
-              <button id="btn-again" class="primary-btn" type="button">اقرأ مرة أخرى</button>
+              <button id="btn-again" class="round-btn round-main" type="button" aria-label="اقرأ مرة أخرى" title="اقرأ مرة أخرى"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.5v13L18 12z" /></svg></button>
             </div>
           </div>
         </div>

@@ -184,19 +184,23 @@ interface Take {
   audio: AudioContext | null;
   awake: Awake | null;
   pocket: Pocket | null;
+  passage: MemorizationPassage | null;
 }
 
 let take: Take | null = null;
 let starting = false;
 
-async function start(passage?: MemorizationPassage) {
-  if (starting || take) return;
+async function start(passage?: MemorizationPassage, ready?: Ready) {
+  if (starting || take) {
+    ready?.prepared?.release();
+    return;
+  }
   starting = true;
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
-  let prepared = prepareMic();
+  let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
   // on stop *before* the session's final events, so mistakes confirmed at the end would beep into a closed context.
-  const audio = beepContext();
+  const audio = ready ? ready.audio : beepContext();
   try {
     show("loading");
     const [tilawa, quran] = await Promise.all([loadTilawa(), loadQuran()]);
@@ -205,7 +209,7 @@ async function start(passage?: MemorizationPassage) {
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null };
     session.subscribe((e) => {
       current.events.push(e);
       current.view.handle(e);
@@ -234,7 +238,23 @@ async function start(passage?: MemorizationPassage) {
   }
 }
 
-async function stop() {
+/** Tilawati: what start() prepares inside the tap, when the tap had to await something first (replay). */
+interface Ready {
+  prepared: ReturnType<typeof prepareMic>;
+  audio: AudioContext | null;
+}
+
+/** Tilawati: start the same take over, from a clean page. */
+async function replay() {
+  const t = take;
+  if (!t || starting) return;
+  // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
+  const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
+  await stop(true);
+  await start(t.passage ?? undefined, ready);
+}
+
+async function stop(quiet = false) {
   const t = take;
   if (!t) return;
   $<HTMLButtonElement>("btn-stop").disabled = true;
@@ -251,6 +271,7 @@ async function stop() {
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
   t.session.dispose();
   meter(-100);
+  if (quiet) return; // replay: start() follows at once
   show("stopped");
   field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
 }
@@ -549,6 +570,7 @@ $("btn-again").addEventListener("click", () => void start());
 $("btn-retry-load").addEventListener("click", () => void start());
 $("btn-retry-mic").addEventListener("click", () => void start());
 $("btn-stop").addEventListener("click", () => void stop());
+$("btn-replay").addEventListener("click", () => void replay());
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
 window.addEventListener("pagehide", () => void take?.mic?.stop());
 

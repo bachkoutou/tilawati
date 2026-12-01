@@ -328,3 +328,29 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
 
 /* Tilawati: while reciting, only the mushaf. The list of mistakes waits for Stop. */
 body[data-view="listening"] #notes-wrap { display: none; }
+
+/* Tilawati focus mode: during a take the mushaf fills the screen. The header goes, the place shrinks to one thin
+   line above the page, and a small player of round buttons sits under it. */
+body:is([data-view="listening"], [data-view="stopped"]) .top,
+body:is([data-view="listening"], [data-view="stopped"]) #status { display: none; }
+body:is([data-view="listening"], [data-view="stopped"]) .hero { min-height: 100svh; padding-top: env(safe-area-inset-top); }
+body[data-view="listening"] .hero { height: 100svh; }
+body[data-view="listening"] :is(.strip, footer) { display: none; }
+body:is([data-view="listening"], [data-view="stopped"]) .stage { min-height: 0; flex: 1; }
+body:is([data-view="listening"], [data-view="stopped"]) .dock { padding-top: 6px; }
+body:is([data-view="listening"], [data-view="stopped"]) .place-row { min-height: 26px; padding-inline-end: 0; }
+body:is([data-view="listening"], [data-view="stopped"]) .place { font-size: 14px; }
+
+#view-listening, #view-stopped { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#view-listening .live-text { display: none; }
+#view-listening .live-mic { width: 36px; height: 36px; }
+#view-listening .live-mic svg { width: 18px; height: 18px; }
+.listen-actions { display: flex; align-items: center; gap: 14px; }
+.round-btn {
+  flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: none; border: 1.5px solid var(--white); color: var(--white); transition: transform 0.15s;
+}
+.round-btn:active { transform: scale(0.94); }
+.round-main { width: 64px; height: 64px; border: 0; background: var(--white); color: var(--blue); }
+.round-main .stop-icon { width: 18px; height: 18px; border-radius: 3px; }
+#view-stopped .summary { font-size: 15px; flex: 1; }
