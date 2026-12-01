@@ -731,12 +731,12 @@ function previewSession() {
   }, () => {});
 }
 
-type Page = "new" | "sessions" | "settings";
+type Page = "new" | "sessions" | "settings" | "about";
 let page: Page | null = null;
 
 function openPage(p: Page) {
   page = p;
-  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = x !== p;
+  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = x !== p;
   document.body.classList.add("sessions-open");
   if (p === "sessions") void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
   if (p === "new") void fillPassagePicker();
@@ -747,7 +747,7 @@ function openPage(p: Page) {
 function closePages() {
   if (!page) return;
   page = null;
-  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   const view = document.body.dataset.view as View;
   if (view === "idle" || view === "ready") show(homeView());
@@ -758,7 +758,7 @@ function closePages() {
 function goHome() {
   const view = document.body.dataset.view as View;
   page = null;
-  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   if (view === "listening" || view === "loading" || view === "mic-pending") return markTab();
   show(homeView());
@@ -766,7 +766,7 @@ function goHome() {
 
 /** The bar's current tab (settings live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
-  const current = page === "settings" ? "more" : page;
+  const current = page === "settings" || page === "about" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? "تابِع" : "ابدأ";
   for (const t of ["new", "sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
@@ -799,6 +799,20 @@ $("tab-more").addEventListener("click", (e) => {
 });
 $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
+$("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
+
+// Share the app: the system share sheet where there is one (iPhone, Android), the link copied otherwise.
+$("btn-share").addEventListener("click", async () => {
+  const data = { title: "تلاوتي", text: "تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة وينبّهك عند الخطأ.", url: location.origin + "/" };
+  try {
+    if (navigator.share) return await navigator.share(data);
+    await navigator.clipboard.writeText(data.url);
+    $("share-note").hidden = false;
+    setTimeout(() => ($("share-note").hidden = true), 3000);
+  } catch {
+    /* cancelled */
+  }
+});
 document.addEventListener("click", (e) => {
   if (!$("more-menu").hidden && !(e.target as Element).closest?.(".tab-more-wrap")) closeMenu();
 });
