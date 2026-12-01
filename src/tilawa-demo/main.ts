@@ -1,0 +1,564 @@
+import "@fontsource-variable/bricolage-grotesque/standard.css";
+import "@fontsource/amiri-quran/arabic-400.css";
+import "./arabic-font.css";
+import "./site.css";
+import { ayahsRecited, type CheckerEvent, type EngineEvent, type MemorizationPassage, type PositionEvent, type TilawaSession, type WordRef } from "@tilawa/core";
+// The engine (and onnxruntime-web, most of the JavaScript) loads when the user presses Start.
+import type { LoadProgress, Microphone, Tilawa } from "@tilawa/core/web";
+import { createExample, createMushafExample } from "./example";
+import { createField, type Field } from "./field";
+import { createMushaf, type Mushaf } from "./mushaf";
+import { AR, t } from "./i18n";
+import { EXPLAIN, isShown } from "./lib/explain";
+import { ayahKey, displayIndex, indexQuran, surahList, type QuranText, type QuranVerse } from "./lib/quran-words";
+import { prepareMic } from "./lib/mic";
+import { cleanupOldClient } from "./migrate";
+// Tilawati additions: beep on mistakes, screen kept awake while listening, pocket mode.
+import { beep } from "../feedback/beep";
+import { enterPocket, type Pocket } from "../pocket";
+import { loadSettings, saveSettings } from "../settings";
+import { keepAwake, type Awake } from "../wakelock";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Setup
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Tilawati: the model and runtime come from tilawa.dev itself (sha256-checked, then cached on the device). */
+const ASSET_BASE = new URL(import.meta.env.VITE_TILAWA_ASSET_BASE ?? "https://tilawa.dev/v2/", location.href).href;
+const params = new URLSearchParams(location.search);
+// Not in the UI: lets tests and developers pin a tier (?tier=lite).
+const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : "auto";
+
+void cleanupOldClient().then((r) => {
+  if (r.databases.length || r.caches.length || r.serviceWorkers)
+    console.info("tilawa: removed data from the previous demo", r);
+});
+
+type View = "idle" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";
+const VIEWS: View[] = ["idle", "loading", "load-error", "mic-pending", "mic-error", "listening", "stopped"];
+
+// The stage behind the demo (an open mushaf; the field with ?hero=field or without WebGL2), and the example recitation that
+// plays on it until a take starts.
+let field: Pick<Field, "index" | "survey" | "search" | "lock" | "progress" | "lit"> | null = null;
+let mushaf: Mushaf | null = null;
+let example: { start(): void; stop(): void } | null = null;
+if (params.get("hero") !== "field") {
+  document.body.classList.add("hero-mushaf");
+  void createMushaf($("stage")).then((m) => {
+    field = mushaf = m;
+    const ex = (example = createMushafExample(m, { status: $("example-status"), note: $("example-note") }));
+    // Turning pages by hand: the example steps aside, and every page gets its text.
+    m.onUser = () => {
+      if (document.body.dataset.view === "idle") ex.pause();
+      void loadQuran().then((q) => m.setText(q), () => {});
+    };
+    syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+  }, (e) => {
+    // No WebGL2: the field instead.
+    console.warn("mushaf unavailable:", e);
+    document.body.classList.remove("hero-mushaf");
+    showField();
+  });
+} else showField();
+
+function showField() {
+  void createField($<HTMLCanvasElement>("field"), $("field-tip")).then((f) => {
+    field = f;
+    example = createExample(f, { layer: $("example"), verse: $("example-verse"), status: $("example-status"), note: $("example-note") });
+    syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+  }, console.error);
+}
+
+function syncStage(view: View) {
+  mushaf?.reading(view === "listening");
+  if (view === "idle") return example?.start();
+  example?.stop();
+  if (view === "loading") field?.progress(0);
+  else if (view === "listening") field?.search([]);
+  else if (view !== "stopped") field?.survey(); // stop() lights where the take went
+}
+
+function show(view: View) {
+  syncStage(view);
+  for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
+  $("recitation").hidden = view !== "listening" && view !== "stopped";
+  document.body.dataset.view = view;
+  const passage = $<HTMLButtonElement>("btn-passage");
+  passage.disabled = view === "loading" || view === "mic-pending" || view === "listening";
+}
+
+function setStatus(text: string) {
+  $("status").textContent = text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Loading: the Quran display text and the engine
+
+let quranPromise: Promise<QuranText> | null = null;
+function loadQuran(): Promise<QuranText> {
+  quranPromise ??= fetch("/quran.json")
+    .then((r) => {
+      if (!r.ok) throw new Error(`${r.status} fetching the Quran text`);
+      return r.json() as Promise<QuranVerse[]>;
+    })
+    .then(indexQuran);
+  quranPromise.catch(() => (quranPromise = null));
+  return quranPromise;
+}
+
+let tilawaPromise: Promise<Tilawa> | null = null;
+let loadAbort: AbortController | null = null;
+
+const STAGE_WEIGHT = { model: 0.75, reference: 0.2, warmup: 0.05 } as const;
+
+let ortVersion = "";
+
+function loadTilawa(): Promise<Tilawa> {
+  if (tilawaPromise) return tilawaPromise;
+  const abort = (loadAbort = new AbortController());
+  const done = { model: 0, reference: 0, warmup: 0 };
+  let cached = true;
+  tilawaPromise = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all")]).then(([web, ort]) => {
+    ortVersion = ort.env.versions?.web ?? "";
+    return web.createTilawa({
+      assetBase: ASSET_BASE,
+      tier: TIER,
+      signal: abort.signal,
+      onProgress: (p: LoadProgress) => {
+        done[p.stage] = p.fraction;
+        if (!p.fromCache && p.stage !== "warmup" && p.fraction < 1) cached = false;
+        const overall = Object.entries(done).reduce((n, [k, f]) => n + f * STAGE_WEIGHT[k as keyof typeof done], 0);
+        const pct = Math.floor(overall * 100);
+        $("progress").style.setProperty("--progress", String(overall));
+        field?.progress(overall);
+        $("progress-track").setAttribute("aria-valuenow", String(pct));
+        $("progress-label").textContent = `${pct}%`;
+        $("loading-detail").textContent = cached
+          ? t("Loading from this device.", "جارٍ التحميل من جهازك.")
+          : p.stage === "warmup"
+            ? t("Almost there.", "اقتربنا.")
+            : t("Downloading once. Next time Tilawa starts straight away, even offline.", "تنزيل لمرة واحدة. في المرة القادمة يبدأ تلاوة فورًا، حتى بدون إنترنت.");
+      },
+    });
+  });
+  tilawaPromise.then(renderTech, () => (tilawaPromise = null));
+  return tilawaPromise;
+}
+
+function renderTech(t: Tilawa) {
+  const backend = t.model.backend;
+  const runsOn = backend.includes("webgpu") ? "WebGPU (your graphics chip)" : "WebAssembly (WASM, your processor)";
+  const rows: [string, string][] = [
+    ["Runs on", runsOn],
+    ["Model", `${t.model.id}@${t.model.version} (${t.model.tier} tier)`],
+    ["Engine", `@tilawa/core ${t.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
+    ["Reference", t.capabilities.referenceVersion],
+    ["Cross-origin isolated", globalThis.crossOriginIsolated ? "yes" : "no"],
+    ["Assets", ASSET_BASE],
+  ];
+  if (t.model.fallbacks.length) rows.splice(1, 0, ["Skipped", t.model.fallbacks.join("; ")]);
+  const dl = $("tech-list");
+  dl.replaceChildren(
+    ...rows.flatMap(([k, v]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = k;
+      const dd = document.createElement("dd");
+      dd.textContent = v;
+      return [dt, dd];
+    }),
+  );
+  dl.dataset.backend = backend;
+  setStatus(`${AR ? "على جهازك" : "On-device"}${backend.includes("webgpu") ? " · WebGPU" : ""}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A take: one session, one microphone
+
+interface Take {
+  session: TilawaSession;
+  mic: Microphone | null;
+  events: EngineEvent[];
+  view: RecitationView;
+  /** The microphone's AudioContext: resumed inside the Start tap, so iOS lets the beep play on it. */
+  audio: AudioContext | null;
+  awake: Awake | null;
+  pocket: Pocket | null;
+}
+
+let take: Take | null = null;
+let starting = false;
+
+async function start(passage?: MemorizationPassage) {
+  if (starting || take) return;
+  starting = true;
+  // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
+  let prepared = prepareMic();
+  try {
+    show("loading");
+    const [tilawa, quran] = await Promise.all([loadTilawa(), loadQuran()]);
+    mushaf?.setText(quran);
+    show("mic-pending");
+    const session = passage
+      ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
+      : tilawa.startFreeRecitation();
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio: prepared?.context ?? null, awake: null, pocket: null };
+    session.subscribe((e) => {
+      current.events.push(e);
+      current.view.handle(e);
+    });
+    try {
+      const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };
+      prepared = null;
+      current.mic = await tilawa.listen(session, mic);
+    } catch (e) {
+      session.dispose();
+      showMicError(e);
+      return;
+    }
+    take = current;
+    // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
+    current.awake = keepAwake();
+    show("listening");
+  } catch (e) {
+    prepared?.release();
+    if (e instanceof Error && e.name === "AbortError") return show("idle");
+    console.error(e);
+    $("load-error-detail").textContent = e instanceof Error ? e.message : String(e);
+    show("load-error");
+  } finally {
+    starting = false;
+  }
+}
+
+async function stop() {
+  const t = take;
+  if (!t) return;
+  $<HTMLButtonElement>("btn-stop").disabled = true;
+  try {
+    await t.mic?.stop(); // ends the session: its final events arrive through subscribe
+  } catch (e) {
+    console.error(e);
+  }
+  take = null;
+  t.pocket?.exit();
+  t.awake?.release();
+  $<HTMLButtonElement>("btn-stop").disabled = false;
+  const mistakes = t.session.mistakes().filter(isShown);
+  $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
+  t.session.dispose();
+  meter(-100);
+  show("stopped");
+  field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
+}
+
+function summary(quran: QuranText, recited: { surah: number; ayah: number }[], mistakes: number): string {
+  if (!recited.length)
+    return t("Tilawa didn't find your place this time. Try a little longer, a little louder, or closer to the microphone.", "لم يتعرّف تلاوة على موضعك هذه المرة. جرّب قراءة أطول، أو بصوت أعلى، أو اقترب من الميكروفون.");
+  const runs: string[] = [];
+  let i = 0;
+  while (i < recited.length) {
+    const first = recited[i];
+    let last = first;
+    while (i + 1 < recited.length && recited[i + 1].surah === first.surah && recited[i + 1].ayah === last.ayah + 1) last = recited[++i];
+    i++;
+    const name = surahLabel(quran.get(ayahKey(first.surah, first.ayah)), first.surah);
+    runs.push(`${name} ${first.surah}:${first.ayah}${last.ayah !== first.ayah ? `–${last.ayah}` : ""}`);
+  }
+  if (AR) {
+    const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${mistakes} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
+    return `قرأتَ ${runs.join("، ")}. ${notes}`;
+  }
+  const notes = mistakes === 0 ? "Nothing to look at again." : mistakes === 1 ? "One word is worth a second look." : `${mistakes} words are worth a second look.`;
+  return `You recited ${runs.join(", ")}. ${notes}`;
+}
+
+/** A surah's name in the page's language (the Arabic name drops the leading "سورة"). */
+function surahLabel(ayah: { surahName: string; surahNameEn: string } | undefined, surah: number): string {
+  if (!ayah) return t(`Surah ${surah}`, `سورة ${surah}`);
+  return AR ? ayah.surahName.replace(/^\S+\s/, "") : ayah.surahNameEn;
+}
+
+const MIC_HELP_AR = {
+  denied: ["الميكروفون محجوب.", "يحتاج تلاوة الميكروفون ليسمعك. اسمح به من الأيقونة بجانب شريط العنوان (أو من إعدادات الموقع في متصفحك)، ثم حاول مرة أخرى. على الآيفون: الإعدادات › Safari › الميكروفون."],
+  unavailable: ["لم نجد ميكروفونًا.", "وصّل ميكروفونًا، أو أغلق التطبيقات التي قد تستخدمه، ثم حاول مرة أخرى."],
+  "insecure-context": ["هذه الصفحة لا تستطيع استخدام الميكروفون.", "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح https://tilawa.dev مباشرة."],
+} as const;
+
+const MIC_HELP = {
+  denied: [
+    "Microphone access is blocked.",
+    "Tilawa needs the microphone to hear you. Allow it from the icon beside the address bar (or in your browser's site settings), then try again. On iPhone: Settings › Safari › Microphone.",
+  ],
+  unavailable: [
+    "No microphone found.",
+    "Connect a microphone, or close other apps that might be using it, then try again.",
+  ],
+  "insecure-context": [
+    "This page can't use the microphone.",
+    "Browsers only allow the microphone on secure (https) pages. Open https://tilawa.dev directly.",
+  ],
+} as const;
+
+function showMicError(e: unknown) {
+  const reason = (e as { reason?: keyof typeof MIC_HELP }).reason;
+  const [title, detail] = (AR ? MIC_HELP_AR : MIC_HELP)[reason && reason in MIC_HELP ? reason : "unavailable"];
+  $("mic-error-title").textContent = title;
+  $("mic-error-detail").textContent = detail;
+  show("mic-error");
+}
+
+// The voice level, 0 to 1, on the page: the bars by the place and the live microphone both follow it.
+function meter(db: number) {
+  document.documentElement.style.setProperty("--level", String(Math.max(0, Math.min(1, (db + 60) / 50))));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The recitation display: the current ayah, the current word, and confirmed notes
+
+class RecitationView {
+  private shown: string | null = null;
+  private spans: HTMLSpanElement[] = [];
+  private readonly marks = new Map<string, CheckerEvent>();
+  private readonly ayah = $("ayah");
+  readonly quran: QuranText;
+
+  constructor(quran: QuranText, passage: MemorizationPassage | null) {
+    this.quran = quran;
+    this.ayah.replaceChildren();
+    delete this.ayah.dataset.ref;
+    delete this.ayah.dataset.word;
+    $("notes").replaceChildren();
+    $("notes-wrap").hidden = true;
+    $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع");
+    $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.");
+    $("hint").hidden = false;
+    $("live-title").textContent = t("Listening", "جارٍ الاستماع");
+  }
+
+  handle(e: EngineEvent) {
+    if (e.type === "position") this.position(e);
+    else if (e.type === "checker") this.checker(e);
+  }
+
+  private surahName(surah: number) {
+    return surahLabel(this.quran.get(ayahKey(surah, 1)), surah);
+  }
+
+  private position(e: PositionEvent) {
+    const top = e.observed[0];
+    if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
+    else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…");
+    if (e.state === "ambiguous") {
+      $("hint").hidden = false;
+      $("hint").textContent = t("A few places match. Keep going.", "أكثر من موضع يطابق. واصل القراءة.");
+    }
+    // Only a locked position moves the display: ambiguous candidates would flicker between ayahs.
+    // The field shows them instead: every candidate flashes where it is in the Quran.
+    const locked = !!top && e.state === "locked";
+    // Said only when it changes: the badge is a live region.
+    const live = locked ? t("Following you", "يتابعك") : t("Listening", "جارٍ الاستماع");
+    if ($("live-title").textContent !== live) $("live-title").textContent = live;
+    // Coming out of a search, the words appear as marks first, then resolve into text (as the field fades).
+    if (locked && (!this.shown || this.ayah.classList.contains("adrift"))) {
+      this.ayah.classList.add("forming");
+      setTimeout(() => this.ayah.classList.replace("forming", "resolving"), 450);
+      setTimeout(() => this.ayah.classList.remove("resolving"), 1600);
+    }
+    this.ayah.classList.toggle("adrift", !locked);
+    if (!top || !locked) return void field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
+    field?.lock(field.index(top.word.surah, top.word.ayah));
+    $("hint").hidden = true;
+    this.showWord(top.word);
+  }
+
+  private showWord(w: WordRef) {
+    const key = ayahKey(w.surah, w.ayah);
+    const ayah = this.quran.get(key);
+    if (!ayah) return;
+    if (this.shown !== key) {
+      this.shown = key;
+      this.spans = ayah.words.map((text, i) => {
+        const span = document.createElement("span");
+        span.className = "word";
+        span.textContent = text;
+        span.dataset.index = String(i);
+        span.style.setProperty("--i", String(i));
+        return span;
+      });
+      this.ayah.replaceChildren(...this.spans.flatMap((s, i) => (i ? [document.createTextNode(" "), s] : [s])));
+      // Long ayahs are set smaller so most of the ayah stays on screen.
+      this.ayah.dataset.len = ayah.words.length > 30 ? "l" : ayah.words.length > 12 ? "m" : "s";
+      const marker = document.createElement("span");
+      marker.className = "ayah-number";
+      marker.textContent = `\u06DD${toArabicDigits(w.ayah)}`;
+      this.ayah.append(marker);
+      this.ayah.dataset.ref = key;
+      $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${key}`;
+      for (const m of this.marks.values()) this.applyMark(m);
+    }
+    const at = displayIndex(w.surah, w.ayah, w.word);
+    // Keep the current word in view when the ayah is taller than the stage.
+    const now = this.spans[at], wrap = this.ayah.parentElement!;
+    if (now && wrap.scrollHeight > wrap.clientHeight)
+      wrap.scrollTo({ top: now.offsetTop - wrap.clientHeight / 2 + now.offsetHeight / 2, behavior: "smooth" });
+    this.spans.forEach((s, i) => {
+      s.classList.toggle("said", i < at);
+      s.classList.toggle("current", i === at);
+    });
+    this.ayah.dataset.word = String(w.word);
+    mushaf?.follow(w.surah, w.ayah, at);
+  }
+
+  private checker(e: CheckerEvent) {
+    if (!isShown(e)) return;
+    if (e.state === "confirmed") {
+      mistakeBeep();
+      this.marks.set(e.id, e);
+      this.applyMark(e);
+      this.addNote(e);
+    } else if (e.state === "resolved" && this.marks.delete(e.id)) {
+      // A self-correction: take the note back.
+      document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)?.remove();
+      this.spanFor(e.location)?.classList.remove("mark");
+      mushaf?.mark(e.location.surah, e.location.ayah, displayIndex(e.location.surah, e.location.ayah, e.location.word), false);
+      $("notes-wrap").hidden = !$("notes").childElementCount;
+    }
+  }
+
+  private spanFor(w: WordRef): HTMLSpanElement | undefined {
+    if (this.shown !== ayahKey(w.surah, w.ayah)) return undefined;
+    return this.spans[displayIndex(w.surah, w.ayah, w.word)];
+  }
+
+  private applyMark(e: CheckerEvent) {
+    const { surah, ayah, word } = e.location;
+    if (isShown(e)) mushaf?.mark(surah, ayah, displayIndex(surah, ayah, word), true);
+    const span = this.spanFor(e.location);
+    if (!span || !isShown(e)) return;
+    span.classList.add("mark");
+    span.dataset.mark = e.errorClass;
+    span.title = EXPLAIN[e.errorClass].text;
+  }
+
+  private addNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }) {
+    const { surah, ayah, word } = e.location;
+    const li = document.createElement("li");
+    li.className = "note";
+    li.dataset.note = e.id;
+    li.dataset.class = e.errorClass;
+    const head = document.createElement("span");
+    head.className = "note-head";
+    head.textContent = `${EXPLAIN[e.errorClass].label} · ${surah}:${ayah}`;
+    const text = this.quran.get(ayahKey(surah, ayah))?.words[displayIndex(surah, ayah, word)];
+    if (text) {
+      const ar = document.createElement("span");
+      ar.className = "note-word";
+      ar.lang = "ar";
+      ar.dir = "rtl";
+      ar.textContent = text;
+      head.append(" ", ar);
+    }
+    const body = document.createElement("span");
+    body.className = "note-text";
+    body.textContent = EXPLAIN[e.errorClass].text;
+    li.append(head, body);
+    $("notes").append(li);
+    $("notes-wrap").hidden = false;
+  }
+}
+
+const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Declared passage picker
+
+async function fillPassagePicker() {
+  const select = $<HTMLSelectElement>("passage-surah");
+  if (select.dataset.ready) return;
+  try {
+    const list = surahList(await loadQuran());
+    select.replaceChildren(
+      ...list.map((s) => {
+        const o = document.createElement("option");
+        o.value = String(s.surah);
+        o.textContent = `${s.surah}. ${AR ? s.name.replace(/^\S+\s/, "") : s.nameEn}`;
+        o.dataset.ayahs = String(s.ayahs);
+        return o;
+      }),
+    );
+    select.dataset.ready = "1";
+    syncRange();
+  } catch {
+    select.firstElementChild!.textContent = t("Couldn't load the surah list", "تعذّر تحميل قائمة السور");
+  }
+}
+
+function syncRange() {
+  const select = $<HTMLSelectElement>("passage-surah");
+  const max = Number(select.selectedOptions[0]?.dataset.ayahs ?? 286);
+  const from = $<HTMLInputElement>("passage-from");
+  const to = $<HTMLInputElement>("passage-to");
+  from.max = to.max = String(max);
+  if (Number(from.value) > max) from.value = "1";
+  if (Number(to.value) > max || Number(to.value) < Number(from.value)) to.value = String(Math.min(max, Number(from.value) + 6));
+}
+
+$("passage").addEventListener("toggle", () => {
+  if (($("passage") as HTMLDetailsElement).open) void fillPassagePicker();
+});
+$("passage-surah").addEventListener("change", syncRange);
+$("passage-from").addEventListener("change", syncRange);
+$<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const surah = Number($<HTMLSelectElement>("passage-surah").value);
+  const fromAyah = Number($<HTMLInputElement>("passage-from").value);
+  const toAyah = Number($<HTMLInputElement>("passage-to").value);
+  if (!surah || !fromAyah || toAyah < fromAyah) return;
+  void start({ surah, fromAyah, toAyah });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Buttons
+
+$("btn-start").addEventListener("click", () => void start());
+$("btn-again").addEventListener("click", () => void start());
+$("btn-retry-load").addEventListener("click", () => void start());
+$("btn-retry-mic").addEventListener("click", () => void start());
+$("btn-stop").addEventListener("click", () => void stop());
+$("btn-cancel").addEventListener("click", () => loadAbort?.abort());
+window.addEventListener("pagehide", () => void take?.mic?.stop());
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tilawati: beep and pocket mode
+
+const settings = loadSettings();
+$<HTMLInputElement>("beep-on").checked = settings.beepOn;
+$<HTMLInputElement>("beep-volume").value = String(settings.volume);
+$("beep-on").addEventListener("change", () => {
+  settings.beepOn = $<HTMLInputElement>("beep-on").checked;
+  saveSettings(settings);
+});
+$("beep-volume").addEventListener("change", () => {
+  settings.volume = Number($<HTMLInputElement>("beep-volume").value);
+  saveSettings(settings);
+});
+
+function mistakeBeep() {
+  if (settings.beepOn && take?.audio) beep(take.audio, { volume: settings.volume });
+}
+
+// Outside a take there is no microphone context: make one inside the tap.
+let testAudio: AudioContext | null = null;
+$("btn-test-beep").addEventListener("click", () => {
+  const ctx = take?.audio ?? (testAudio ??= new AudioContext());
+  beep(ctx, { volume: Number($<HTMLInputElement>("beep-volume").value) });
+});
+
+$("btn-pocket").addEventListener("click", () => {
+  const t = take;
+  if (!t || t.pocket) return;
+  t.pocket = enterPocket(document.body, { onExit: () => (t.pocket = null) });
+});
+
+show("idle");
