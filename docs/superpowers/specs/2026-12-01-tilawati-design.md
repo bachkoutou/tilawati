@@ -47,20 +47,50 @@ Lightness and responsiveness come before features.
    - *Passage*: surah plus an ayah range (`startMemorization`).
 2. **Mushaf view:** the Tilawa mushaf follows the user word by word and marks confirmed mistakes. The
    current ayah is shown large, as in the demo.
-3. **Beep on mistake:** a short tone when a mistake reaches `confirmed`. Self-corrections
-   (`resolved`) do not beep. The beep can be turned on or off, and its volume set.
+3. **Live mistakes, no separate correction step** (decided 2026-12-01 after two iPhone tests):
+   - A word turns red (red ink, red background on the mushaf) as soon as Tilawa *suspects* a mistake,
+     with one beep. Waiting for `confirmed` is too late: omissions are only confirmed two ayahs later or
+     when the session ends.
+   - A self-correction (`resolved`) or an unclear call (`uncertain`) takes the red back off, and the
+     recitation simply continues. No retry gate (tried and dropped: it broke the flow).
+   - Confirmed mistakes are listed under the mushaf; the summary after Stop is secondary.
+   - Beep: a square wave at full volume by default (a sine was too quiet on the iPhone while the
+     microphone is open); on/off and volume in settings.
 4. **Pocket mode:** see §4.
 5. **Session summary:** when the user stops, a list of the confirmed mistakes (ayah, word, type).
 6. **Installable and offline:** add to home screen. After the first run, the app shell, mushaf data
    and model work without a network.
 7. **Arabic-first, RTL** interface.
+8. **Focus mode** (decided 2026-12-01 on the iPhone): while reciting, the whole mushaf page fills the
+   screen; the header shrinks to one thin line (surah and ayah); a small player of round buttons sits
+   under the page (start over, stop, pocket mode). On the last word of a page, the mushaf waits 1.5 s
+   and turns to the next page, so the next ayahs are there to prompt the reciter.
+9. **Sessions** (decided 2026-12-01): see §3.3.
+
+### 3.3 Sessions
+
+- A *session* is one ongoing piece of recitation, possibly over several sittings (e.g. a juz over a
+  week). Stored on the device only (localStorage), never sent anywhere.
+- Each session keeps: a name (optional), when it was created and last used, total time, the ayahs
+  recited, where the reciter stopped (surah, ayah, word), and the confirmed mistakes (word, type, when).
+- **New session:** the Start button starts a new session. A session is saved only once something has
+  been recited, so false starts leave nothing behind.
+- **Resume:** continues the *same* session. The mushaf opens on the page where the reciter stopped;
+  earlier mistakes show in a softer red, new ones in full red with the beep. New ayahs and mistakes are
+  added to that session.
+- The session is saved on Stop, every 20 s while reciting, and when the app goes to the background, so
+  an iOS kill loses at most a few seconds.
+- **Start over (⟲)** saves the sitting so far and starts a fresh sitting in the same session.
+- **Sessions page:** the list of sessions, most recent first: name (or date), date, the ayah ranges
+  covered, time spent, number of mistakes. Each can be resumed, opened to see its mistaken words,
+  renamed, or deleted (a second tap confirms).
 
 ### 3.2 Not in the MVP
 
 - Real lock-screen listening. iOS Safari suspends the microphone when the screen locks; this needs a
   native app, which the user has ruled out for now (no Apple Developer fee).
 - Tajweed or pronunciation grading (Tilawa does not do it).
-- Accounts, sync, history across sessions, statistics, streaks.
+- Accounts, sync, statistics, streaks. (Session history on the device is in, §3.3.)
 - Audio recording or playback of the user's recitation.
 - Any server or backend. The app is static files.
 

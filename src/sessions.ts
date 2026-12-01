@@ -1,0 +1,148 @@
+/**
+ * Sessions: one ongoing piece of recitation, possibly over several sittings. Kept on the device only
+ * (localStorage), never sent anywhere.
+ */
+
+export interface Place {
+  surah: number;
+  ayah: number;
+  /** 1-based reference word, as Tilawa reports it. */
+  word: number;
+}
+
+export interface SavedMistake extends Place {
+  errorClass: string;
+  expected?: string;
+  /** When it was saved (ms since epoch). */
+  at: number;
+}
+
+export interface SessionRecord {
+  id: string;
+  /** Empty: the page names it by its date. */
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Time spent reciting, over all sittings. */
+  seconds: number;
+  /** "surah:ayah", in the order first recited. */
+  ayahs: string[];
+  /** Where the reciter last was. */
+  last: Place | null;
+  mistakes: SavedMistake[];
+}
+
+/** One sitting so far: what a take has gathered. */
+export interface Sitting {
+  ayahs: { surah: number; ayah: number }[];
+  mistakes: { errorClass: string; location: Place; expected?: string; at?: number }[];
+  last: Place | null;
+  seconds: number;
+}
+
+const KEY = "tilawati-sessions";
+
+let counter = 0;
+export function newSession(now: number): SessionRecord {
+  const id = `${now.toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return { id, name: "", createdAt: now, updatedAt: now, seconds: 0, ayahs: [], last: null, mistakes: [] };
+}
+
+/**
+ * The session as it stands after this sitting. Pure: called with the session as it was when the sitting began,
+ * so saving the growing sitting again and again never counts anything twice.
+ */
+export function applySitting(base: SessionRecord, s: Sitting, now: number): SessionRecord {
+  const ayahs = [...base.ayahs];
+  const seen = new Set(ayahs);
+  for (const a of s.ayahs) {
+    const k = `${a.surah}:${a.ayah}`;
+    if (!seen.has(k)) { seen.add(k); ayahs.push(k); }
+  }
+  const mistakes = [
+    ...base.mistakes,
+    ...s.mistakes.map((m) => ({
+      surah: m.location.surah,
+      ayah: m.location.ayah,
+      word: m.location.word,
+      errorClass: m.errorClass,
+      ...(m.expected !== undefined ? { expected: m.expected } : {}),
+      at: m.at ?? now,
+    })),
+  ];
+  return {
+    ...base,
+    updatedAt: now,
+    seconds: base.seconds + Math.max(0, Math.round(s.seconds)),
+    ayahs,
+    last: s.last ? { surah: s.last.surah, ayah: s.last.ayah, word: s.last.word } : base.last,
+    mistakes,
+  };
+}
+
+const isPlace = (p: unknown): p is Place =>
+  !!p && typeof p === "object" && ["surah", "ayah", "word"].every((k) => typeof (p as Record<string, unknown>)[k] === "number");
+
+function valid(r: unknown): r is SessionRecord {
+  if (!r || typeof r !== "object") return false;
+  const s = r as Record<string, unknown>;
+  return (
+    typeof s.id === "string" && typeof s.name === "string" && typeof s.createdAt === "number" &&
+    typeof s.updatedAt === "number" && typeof s.seconds === "number" && Array.isArray(s.ayahs) &&
+    s.ayahs.every((a) => typeof a === "string") && (s.last === null || isPlace(s.last)) &&
+    Array.isArray(s.mistakes) && s.mistakes.every((m) => isPlace(m) && typeof (m as SavedMistake).errorClass === "string")
+  );
+}
+
+function readAll(): SessionRecord[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter(valid) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAll(all: SessionRecord[]): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    /* private mode or full: the session lives on in memory for this take */
+  }
+}
+
+/** Most recently used first. */
+export function loadSessions(): SessionRecord[] {
+  return readAll().sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function getSession(id: string): SessionRecord | null {
+  return readAll().find((s) => s.id === id) ?? null;
+}
+
+export function putSession(s: SessionRecord): void {
+  writeAll([...readAll().filter((x) => x.id !== s.id), s]);
+}
+
+export function renameSession(id: string, name: string): void {
+  writeAll(readAll().map((s) => (s.id === id ? { ...s, name: name.trim() } : s)));
+}
+
+export function deleteSession(id: string): void {
+  writeAll(readAll().filter((s) => s.id !== id));
+}
+
+/** "surah:ayah" keys → runs of consecutive ayahs per surah, in mushaf order. */
+export function ayahRuns(keys: string[]): { surah: number; from: number; to: number }[] {
+  const refs = [...new Set(keys)]
+    .map((k) => k.split(":").map(Number) as [number, number])
+    .filter(([s, a]) => s > 0 && a > 0)
+    .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const runs: { surah: number; from: number; to: number }[] = [];
+  for (const [surah, ayah] of refs) {
+    const r = runs.at(-1);
+    if (r && r.surah === surah && r.to + 1 === ayah) r.to = ayah;
+    else runs.push({ surah, from: ayah, to: ayah });
+  }
+  return runs;
+}

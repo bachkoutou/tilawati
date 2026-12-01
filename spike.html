@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="theme-color" content="#000000" />
+    <title>تلاوتي — تجربة</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/src/spike.css" />
+  </head>
+  <body>
+    <main>
+      <h1>تلاوتي <small>تجربة الآيفون</small></h1>
+
+      <section class="row">
+        <label><input type="radio" name="mode" value="free" checked /> قراءة حرة</label>
+        <label><input type="radio" name="mode" value="passage" /> مقطع</label>
+      </section>
+      <section class="row" id="passage" hidden>
+        <label>سورة <input id="surah" type="number" min="1" max="114" value="67" inputmode="numeric" /></label>
+        <label>من <input id="from" type="number" min="1" value="1" inputmode="numeric" /></label>
+        <label>إلى <input id="to" type="number" min="1" value="10" inputmode="numeric" /></label>
+      </section>
+      <section class="row">
+        <label>التأكيد
+          <select id="confirm">
+            <option value="delay">بعد ٢٫٥ ثانية (افتراضي)</option>
+            <option value="next-word">عند الكلمة التالية</option>
+          </select>
+        </label>
+        <label>صوت التنبيه <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+      </section>
+
+      <section class="row buttons">
+        <button id="start" class="primary">ابدأ</button>
+        <button id="stop" disabled>أوقف</button>
+        <button id="pocket" disabled>وضع الجيب</button>
+        <button id="test-beep">جرّب التنبيه</button>
+      </section>
+
+      <p id="status" aria-live="polite">جاهز</p>
+      <p id="place" class="ayah"></p>
+
+      <h2>الأخطاء</h2>
+      <ol id="mistakes"></ol>
+
+      <h2>سجل الاستماع</h2>
+      <p class="hint">كل خانة = ١٠ ثوانٍ. الرقم = عدد قراءات الميكروفون (حوالي ٥٠٠ إذا كان يعمل). صفر = توقف الميكروفون.</p>
+      <div id="buckets" dir="ltr"></div>
+      <pre id="log" dir="ltr"></pre>
+      <section class="row buttons">
+        <button id="clear-log">امسح السجل</button>
+      </section>
+
+      <p class="credit" dir="ltr">Recognition by <a href="https://tilawa.dev">Tilawa (tilawa.dev)</a>, CC BY 4.0 model.</p>
+    </main>
+    <script type="module" src="/src/spike.ts"></script>
+  </body>
+</html>
