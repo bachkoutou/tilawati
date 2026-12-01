@@ -452,7 +452,6 @@ body[data-view="idle"] .top { display: flex; justify-content: center; height: au
   backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
 }
 .tabbar li { flex: 1; }
-body:not(.has-session) .tabbar li[data-needs-session] { display: none; }
 .tab {
   display: grid; justify-items: center; gap: 2px; width: 100%; padding: 7px 4px 6px; border: 0; border-radius: 999px;
   background: none; color: rgb(252 251 247 / 0.72); font-size: 11px; font-weight: 600; line-height: 1.2;
@@ -460,8 +459,6 @@ body:not(.has-session) .tabbar li[data-needs-session] { display: none; }
 }
 .tab[aria-current="page"] { color: var(--gold); background: rgb(227 194 122 / 0.14); }
 .tab:active { transform: scale(0.96); }
-/* First launch: one wide "new session" pill. */
-body:not(.has-session) .tab { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 12px; font-size: 16px; color: var(--blue-deep); background: var(--gold); }
 body:is([data-view="listening"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
 
 /* Room for the bar under the player, and under the pages. */
