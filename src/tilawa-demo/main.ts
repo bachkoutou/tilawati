@@ -180,7 +180,7 @@ interface Take {
   mic: Microphone | null;
   events: EngineEvent[];
   view: RecitationView;
-  /** The microphone's AudioContext: resumed inside the Start tap, so iOS lets the beep play on it. */
+  /** The beep's AudioContext, resumed inside the Start tap so iOS lets it play. */
   audio: AudioContext | null;
   awake: Awake | null;
   pocket: Pocket | null;
@@ -194,6 +194,9 @@ async function start(passage?: MemorizationPassage) {
   starting = true;
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = prepareMic();
+  // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
+  // on stop *before* the session's final events, so mistakes confirmed at the end would beep into a closed context.
+  const audio = beepContext();
   try {
     show("loading");
     const [tilawa, quran] = await Promise.all([loadTilawa(), loadQuran()]);
@@ -202,7 +205,7 @@ async function start(passage?: MemorizationPassage) {
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation();
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio: prepared?.context ?? null, awake: null, pocket: null };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null };
     session.subscribe((e) => {
       current.events.push(e);
       current.view.handle(e);
@@ -318,6 +321,7 @@ function meter(db: number) {
 
 class RecitationView {
   private shown: string | null = null;
+  private lastState = "";
   private spans: HTMLSpanElement[] = [];
   private readonly marks = new Map<string, CheckerEvent>();
   private readonly ayah = $("ayah");
@@ -346,6 +350,7 @@ class RecitationView {
   }
 
   private position(e: PositionEvent) {
+    if (e.state !== this.lastState) debugLog(`position ${(this.lastState = e.state)}`);
     const top = e.observed[0];
     if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…");
@@ -411,6 +416,7 @@ class RecitationView {
   }
 
   private checker(e: CheckerEvent) {
+    debugLog(`checker ${e.state} ${e.errorClass} ${e.location.surah}:${e.location.ayah}:${e.location.word + 1}`);
     if (!isShown(e)) return;
     if (e.state === "confirmed") {
       mistakeBeep();
@@ -544,15 +550,48 @@ $("beep-volume").addEventListener("change", () => {
   saveSettings(settings);
 });
 
-function mistakeBeep() {
-  if (settings.beepOn && take?.audio) beep(take.audio, { volume: settings.volume });
+let beepCtx: AudioContext | null = null;
+/** Call inside a tap: iOS only lets a context play if it was created or resumed in a user gesture. */
+function beepContext(): AudioContext | null {
+  if (typeof AudioContext === "undefined") return null;
+  if (!beepCtx || beepCtx.state === "closed") beepCtx = new AudioContext();
+  void beepCtx.resume().catch(() => {});
+  return beepCtx;
 }
 
-// Outside a take there is no microphone context: make one inside the tap.
-let testAudio: AudioContext | null = null;
+function mistakeBeep() {
+  const ctx = take?.audio ?? null;
+  debugLog(`beep: ${settings.beepOn ? "on" : "off"}, context ${ctx?.state ?? "none"}`);
+  if (settings.beepOn && ctx) beep(ctx, { volume: settings.volume });
+}
+
+// ?debug: a live log of checker events and beeps over the page, also kept in localStorage.
+const DEBUG = params.has("debug");
+const debugLines: string[] = DEBUG ? JSON.parse(localStorage.getItem("tilawati-debug") ?? "[]") : [];
+let debugPanel: HTMLPreElement | null = null;
+function debugLog(msg: string) {
+  if (!DEBUG) return;
+  debugLines.push(`${new Date().toLocaleTimeString("en-GB")} ${msg}`);
+  if (debugLines.length > 300) debugLines.splice(0, debugLines.length - 300);
+  localStorage.setItem("tilawati-debug", JSON.stringify(debugLines));
+  if (!debugPanel) {
+    debugPanel = document.createElement("pre");
+    debugPanel.dir = "ltr";
+    Object.assign(debugPanel.style, { position: "fixed", insetInline: "0", bottom: "0", maxHeight: "30vh", overflow: "auto", margin: "0", padding: "6px", font: "11px ui-monospace, monospace", background: "rgba(0,0,0,.85)", color: "#9f9", zIndex: "1000", whiteSpace: "pre-wrap" });
+    debugPanel.addEventListener("dblclick", () => {
+      debugLines.length = 0;
+      localStorage.removeItem("tilawati-debug");
+      debugPanel!.textContent = "";
+    });
+    document.body.append(debugPanel);
+  }
+  debugPanel.textContent = debugLines.slice().reverse().join("\n");
+}
+if (DEBUG) debugLog("debug on");
+
 $("btn-test-beep").addEventListener("click", () => {
-  const ctx = take?.audio ?? (testAudio ??= new AudioContext());
-  beep(ctx, { volume: Number($<HTMLInputElement>("beep-volume").value) });
+  const ctx = beepContext();
+  if (ctx) beep(ctx, { volume: Number($<HTMLInputElement>("beep-volume").value) });
 });
 
 $("btn-pocket").addEventListener("click", () => {
