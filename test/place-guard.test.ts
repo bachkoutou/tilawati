@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { ADOPT_AYAHS, AHEAD, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
+
+// Ten ayahs a page: ayahs 0-9 on page 1, 10-19 on page 2, and so on.
+const page = (i: number) => Math.floor(i / 10) + 1;
+
+/** A guard on ayah 12 (page 2) that then left for ayah 400. */
+function leftFor400() {
+  const g = new PlaceGuard(page);
+  g.check(12, 0);
+  expect(g.check(400, 1000)).toBe("pending");
+  expect(g.check(400, 1000 + LEAVE_MS)).toBe("left");
+  return g;
+}
+
+describe("PlaceGuard", () => {
+  it("follows the first lock, wherever it is", () => {
+    expect(new PlaceGuard(page).check(5000, 0)).toBe("follow");
+  });
+
+  it("follows the reciter ayah by ayah, across a page turn", () => {
+    const g = new PlaceGuard(page);
+    for (const i of [7, 8, 9, 10, 11]) expect(g.check(i, i * 1000)).toBe("follow");
+  });
+
+  it("lets the reciter go back over a few ayahs, or anywhere on the same page", () => {
+    const g = new PlaceGuard(page);
+    g.check(28, 0);
+    expect(g.check(28 - BACK, 10)).toBe("follow");
+    expect(g.check(20, 20)).toBe("follow"); // the top of the page
+  });
+
+  it("allows a short skip ahead (the checker reports it), but not a long one", () => {
+    const g = new PlaceGuard(page);
+    g.check(18, 0);
+    expect(g.near(18 + AHEAD)).toBe(true);
+    expect(g.near(18 + AHEAD + 10)).toBe(false);
+  });
+
+  it("calls a jump to another page or surah a mistake, once it holds, and stays put", () => {
+    const g = leftFor400();
+    expect(g.isAway).toBe(true);
+    expect(g.check(400, 5000)).toBe("away");
+    expect(g.anchor).toBe(12);
+  });
+
+  it("ignores a moment on a look-alike ayah elsewhere", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0);
+    expect(g.check(400, 1000)).toBe("pending");
+    expect(g.check(13, 1200)).toBe("follow");
+    expect(g.check(400, 1000 + LEAVE_MS)).toBe("pending"); // a new excursion: the clock starts again
+    expect(g.isAway).toBe(false);
+  });
+
+  it("follows again once the reciter comes back", () => {
+    const g = leftFor400();
+    expect(g.check(13, 6000)).toBe("back");
+    expect(g.isAway).toBe(false);
+    expect(g.check(14, 7000)).toBe("follow");
+  });
+
+  it(`moves to the new place after ${ADOPT_AYAHS} ayahs recited there`, () => {
+    const g = leftFor400();
+    expect(g.check(401, 6000)).toBe("away");
+    expect(g.check(402, 7000)).toBe("moved");
+    expect(g.anchor).toBe(402);
+    expect(g.check(403, 8000)).toBe("follow");
+  });
+
+  it("keeps the checker's mistakes on the place and the next page, not away from it", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0);
+    expect(g.accepts(15)).toBe(true);
+    expect(g.accepts(25)).toBe(true); // next page: the lock may not have caught up yet
+    expect(g.accepts(400)).toBe(false);
+    g.check(400, 100);
+    g.check(400, 100 + LEAVE_MS);
+    expect(g.accepts(13)).toBe(false); // away: nothing counts until the reciter is back
+  });
+});
