@@ -170,7 +170,6 @@ function renderTech(t: Tilawa) {
     ["Engine", `@tilawa/core ${t.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
     ["Reference", t.capabilities.referenceVersion],
     ["Cross-origin isolated", globalThis.crossOriginIsolated ? "yes" : "no"],
-    ["Assets", ASSET_BASE],
   ];
   if (t.model.fallbacks.length) rows.splice(1, 0, ["Skipped", t.model.fallbacks.join("; ")]);
   const dl = $("tech-list");

@@ -502,3 +502,11 @@ body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) mai
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
+
+/* Tilawati: technical details, collapsed until asked for. */
+details.settings-card > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+details.settings-card > summary::-webkit-details-marker { display: none; }
+details.settings-card > summary::after { content: ""; width: 9px; height: 9px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; margin-inline-end: 4px; }
+details.settings-card[open] > summary::after { transform: rotate(-135deg); }
+details.settings-card:not([open]) { gap: 0; }
+.settings-card .credit { font-size: 13px; opacity: 0.7; }
