@@ -361,3 +361,30 @@ body:is([data-view="listening"], [data-view="stopped"]) .place { font-size: 14px
 .round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
 .round-btn svg { width: 20px; height: 20px; }
 #view-stopped .summary { font-size: 15px; flex: 1; }
+
+/* Tilawati: sessions. */
+.text-btn { background: none; border: 0; color: var(--white); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; padding: 6px; justify-self: center; }
+#btn-resume > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessions-page {
+  position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--blue-deep); color: var(--white);
+  padding: max(14px, env(safe-area-inset-top)) var(--pad) max(24px, env(safe-area-inset-bottom));
+  display: grid; align-content: start; gap: 16px;
+}
+body.sessions-open { overflow: hidden; }
+.sessions-head { display: flex; align-items: center; justify-content: space-between; }
+.sessions-head h2 { font-size: 26px; }
+.sessions-list { list-style: none; display: grid; gap: 12px; }
+.sessions-empty { opacity: 0.8; text-align: center; padding: 30px 0; }
+.session { background: rgb(252 251 247 / 0.08); border: 1px solid rgb(252 251 247 / 0.16); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
+.session-title { font-size: 18px; font-weight: 650; }
+.session-name-input { font-size: 18px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--white); background: rgb(0 0 0 / 0.2); color: var(--white); }
+.session-range { font-size: 15px; }
+.session-meta { font-size: 13px; opacity: 0.75; }
+.session-mistakes summary { font-size: 14px; cursor: pointer; padding-block: 2px; }
+.session-mistakes ol { list-style: none; display: grid; gap: 4px; padding-top: 6px; font-size: 14px; }
+.session-word { font: 400 20px/1.6 var(--quran); color: var(--heat); }
+.session-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
+.session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }

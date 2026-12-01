@@ -18,6 +18,8 @@ import { beep } from "../feedback/beep";
 import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
+import { applySitting, getSession, loadSessions, newSession, putSession, ayahRuns, type SessionRecord } from "../sessions";
+import { renderSessions, sessionTitle, type SessionsDeps } from "../sessions-ui";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Setup
@@ -186,17 +188,25 @@ interface Take {
   awake: Awake | null;
   pocket: Pocket | null;
   passage: MemorizationPassage | null;
+  /** Tilawati: the session as it was when this sitting began (see applySitting), and when the sitting began. */
+  base: SessionRecord;
+  startedAt: number;
+  saveTimer: number;
 }
 
 let take: Take | null = null;
+/** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
+let activeSessionId: string | null = null;
+let lastStart: { passage?: MemorizationPassage; sessionId: string | null } = { sessionId: null };
 let starting = false;
 
-async function start(passage?: MemorizationPassage, ready?: Ready) {
+async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: string | null = null) {
   if (starting || take) {
     ready?.prepared?.release();
     return;
   }
   starting = true;
+  lastStart = { passage, sessionId };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
@@ -206,11 +216,17 @@ async function start(passage?: MemorizationPassage, ready?: Ready) {
     show("loading");
     const [tilawa, quran] = await Promise.all([loadTilawa(), loadQuran()]);
     mushaf?.setText(quran);
+    // Tilawati: a new session, or the one being resumed: its earlier mistakes in a softer red, and the page where
+    // the reciter stopped.
+    const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
+    activeSessionId = base.id;
+    mushaf?.past(base.mistakes.map((m) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`));
+    if (base.last) void mushaf?.lock(mushaf.index(base.last.surah, base.last.ayah));
     show("mic-pending");
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0 };
     session.subscribe((e) => {
       current.events.push(e);
       current.view.handle(e);
@@ -225,6 +241,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready) {
       return;
     }
     take = current;
+    current.startedAt = performance.now();
+    current.saveTimer = window.setInterval(() => saveTake(current), 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
     show("listening");
@@ -252,7 +270,19 @@ async function replay() {
   // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
   const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
   await stop(true);
-  await start(t.passage ?? undefined, ready);
+  await start(t.passage ?? undefined, ready, t.base.id);
+}
+
+/** Tilawati: saves the sitting so far into its session. Nothing is saved until something has been recited. */
+function saveTake(t: Take) {
+  const sitting = {
+    ayahs: ayahsRecited(t.events),
+    mistakes: t.session.mistakes().filter(isShown),
+    last: t.view.last,
+    seconds: (performance.now() - t.startedAt) / 1000,
+  };
+  if (!sitting.ayahs.length && !sitting.mistakes.length && !getSession(t.base.id)) return;
+  putSession(applySitting(t.base, sitting, Date.now()));
 }
 
 async function stop(quiet = false) {
@@ -265,6 +295,8 @@ async function stop(quiet = false) {
     console.error(e);
   }
   take = null;
+  clearInterval(t.saveTimer);
+  saveTake(t);
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -347,6 +379,8 @@ class RecitationView {
   private spans: HTMLSpanElement[] = [];
   private readonly marks = new Map<string, CheckerEvent>();
   private readonly ayah = $("ayah");
+  /** Tilawati: the last word Tilawa locked on, where a resumed session picks up. */
+  last: WordRef | null = null;
   readonly quran: QuranText;
 
   constructor(quran: QuranText, passage: MemorizationPassage | null) {
@@ -396,6 +430,7 @@ class RecitationView {
     if (!top || !locked) return void field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
+    this.last = top.word;
     this.showWord(top.word);
   }
 
@@ -560,20 +595,27 @@ $<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
   const fromAyah = Number($<HTMLInputElement>("passage-from").value);
   const toAyah = Number($<HTMLInputElement>("passage-to").value);
   if (!surah || !fromAyah || toAyah < fromAyah) return;
-  void start({ surah, fromAyah, toAyah });
+  void start({ surah, fromAyah, toAyah }, undefined, null);
 });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-start").addEventListener("click", () => void start());
-$("btn-again").addEventListener("click", () => void start());
-$("btn-retry-load").addEventListener("click", () => void start());
-$("btn-retry-mic").addEventListener("click", () => void start());
+$("btn-start").addEventListener("click", () => void start(undefined, undefined, null));
+$("btn-again").addEventListener("click", () => void start(undefined, undefined, activeSessionId));
+$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
+$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-stop").addEventListener("click", () => void stop());
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
-window.addEventListener("pagehide", () => void take?.mic?.stop());
+window.addEventListener("pagehide", () => {
+  if (take) saveTake(take);
+  void take?.mic?.stop();
+});
+// Tilawati: iOS may kill the app once it's in the background: save the sitting on the way out.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && take) saveTake(take);
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tilawati: beep and pocket mode
@@ -641,3 +683,60 @@ $("btn-pocket").addEventListener("click", () => {
 });
 
 show("idle");
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tilawati: sessions. Resume the latest from the start screen; the sessions page lists, resumes, renames, deletes.
+
+function sessionsDeps(quran: QuranText): SessionsDeps {
+  return {
+    runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
+    wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
+    mistakeLabel: (c) => (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
+    onResume: (id) => {
+      closeSessions();
+      void start(undefined, undefined, id);
+    },
+  };
+}
+
+/** The start screen's "continue" button, for the most recent session. */
+function refreshResume() {
+  const latest = loadSessions()[0];
+  const btn = $<HTMLButtonElement>("btn-resume");
+  btn.hidden = !latest;
+  if (!latest) return;
+  btn.dataset.id = latest.id;
+  const runs = ayahRuns(latest.ayahs);
+  const where = runs.length ? runs.at(-1)! : null;
+  $("resume-label").textContent = latest.name || (where ? `${surahName(where.surah)} ${toArabicDigits(where.to)}` : sessionTitle(latest));
+}
+
+let surahNames: string[] = [];
+const surahName = (surah: number) => surahNames[surah - 1] ?? `سورة ${toArabicDigits(surah)}`;
+
+function openSessions() {
+  $("sessions-page").hidden = false;
+  document.body.classList.add("sessions-open");
+  void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
+}
+function closeSessions() {
+  $("sessions-page").hidden = true;
+  document.body.classList.remove("sessions-open");
+  refreshResume();
+}
+
+$("btn-resume").addEventListener("click", (e) => {
+  const id = (e.currentTarget as HTMLElement).dataset.id;
+  if (id) void start(undefined, undefined, id);
+});
+for (const id of ["btn-sessions", "btn-sessions-stopped"]) $(id).addEventListener("click", openSessions);
+$("btn-sessions-close").addEventListener("click", closeSessions);
+$("btn-new-session").addEventListener("click", () => {
+  closeSessions();
+  void start(undefined, undefined, null);
+});
+refreshResume();
+void loadQuran().then((q) => {
+  surahNames = surahList(q).map((s) => (AR ? s.name.replace(/^\S+\s/, "") : s.nameEn));
+  refreshResume();
+}, () => {});
