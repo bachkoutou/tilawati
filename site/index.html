@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>تلاوتي · Tilawati</title>
+    <meta name="description" content="تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة على المصحف، وينبّهك فور الخطأ. صوتك لا يغادر جهازك." />
+    <meta name="theme-color" content="#06332a" />
+    <meta property="og:title" content="تلاوتي · تفرّغ لتلاوتك" />
+    <meta property="og:description" content="اقرأ من حفظك، ونتابعك كلمةً كلمة. صوتك لا يغادر جهازك." />
+    <meta property="og:image" content="icon.png" />
+    <link rel="icon" href="icon.png" />
+    <style>
+      @font-face { font-family: "Plex Arabic"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-arabic-400.ttf) format("truetype"); }
+      @font-face { font-family: "Plex Arabic"; font-weight: 700; font-display: swap; src: url(fonts/ibm-plex-sans-arabic-700.ttf) format("truetype"); }
+      @font-face { font-family: "Amiri Quran"; font-display: swap; src: url(fonts/amiri-quran.woff2) format("woff2"); }
+
+      :root {
+        --deep: #06332a; --green: #0d5c4a; --lit: #17795f; --gold: #e3c27a; --paper: #f5edd9; --white: #fcfbf7;
+        --sans: "Plex Arabic", system-ui, sans-serif; --quran: "Amiri Quran", serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { background: var(--deep); }
+      body { font: 400 17px/1.7 var(--sans); color: var(--white); -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+
+      /* An eight-pointed star lattice, very faint, behind the top of the page. */
+      .hero {
+        position: relative; overflow: hidden; text-align: center;
+        padding: calc(env(safe-area-inset-top) + 72px) 24px 84px;
+        background:
+          radial-gradient(120% 70% at 50% 0, rgb(23 121 95 / 0.9), transparent 70%),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e3c27a' stroke-opacity='.09' stroke-width='1.2'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E"),
+          var(--deep);
+      }
+      .logo { width: 112px; height: 112px; border-radius: 28px; box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(227 194 122 / 0.25); }
+      .name { margin-top: 10px; font: 400 64px/1.9 var(--quran); color: var(--gold); }
+      .tagline { margin-top: 6px; }
+      .tagline { font-size: clamp(30px, 7vw, 46px); font-weight: 700; line-height: 1.3; }
+      .lead { margin: 14px auto 0; max-width: 30em; font-size: 18px; color: rgb(252 251 247 / 0.78); }
+      .en { margin-top: 10px; font-size: 15px; color: rgb(252 251 247 / 0.5); direction: ltr; }
+      .actions { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+      .btn { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 30px; border-radius: 999px; font-weight: 700; font-size: 17px; text-decoration: none; transition: transform 0.15s; }
+      .btn:active { transform: scale(0.97); }
+      .btn-main { background: var(--gold); color: var(--deep); box-shadow: 0 10px 30px -10px rgb(227 194 122 / 0.6); }
+      .btn-ghost { border: 1.5px solid rgb(252 251 247 / 0.4); }
+
+      .ayah { margin: 0 auto; max-width: 720px; padding: 44px 24px; text-align: center; font: 400 30px/2 var(--quran); color: var(--paper); }
+      .ayah small { display: block; font: 400 14px/1.6 var(--sans); color: rgb(252 251 247 / 0.5); }
+
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 980px; margin: 0 auto; padding: 0 20px 56px; }
+      .card { padding: 24px 22px; border-radius: 22px; background: rgb(252 251 247 / 0.05); border: 1px solid rgb(227 194 122 / 0.16); }
+      .card .ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgb(227 194 122 / 0.14); color: var(--gold); }
+      .card h3 { margin-top: 14px; font-size: 19px; }
+      .card p { margin-top: 4px; font-size: 15px; color: rgb(252 251 247 / 0.72); }
+      .red { color: #ff8a8a; }
+
+      .install { max-width: 640px; margin: 0 auto; padding: 0 20px 64px; text-align: center; }
+      .install h2 { font-size: 24px; }
+      .install ol { list-style: none; margin-top: 16px; display: grid; gap: 10px; text-align: start; counter-reset: s; }
+      .install li { counter-increment: s; display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgb(252 251 247 / 0.05); }
+      .install li::before { content: counter(s, arabic-indic); flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--deep); font-weight: 700; }
+
+      footer { padding: 28px 24px calc(env(safe-area-inset-bottom) + 36px); border-top: 1px solid rgb(227 194 122 / 0.14); text-align: center; font-size: 14px; color: rgb(252 251 247 / 0.6); }
+      footer p + p { margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <img class="logo" src="icon.png" alt="" width="112" height="112" />
+      <h1 class="name">تلاوتي</h1>
+      <p class="tagline">تفرّغ لتلاوتك</p>
+      <p class="lead">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
+      <p class="en">Recite the Quran from memory. Tilawati follows you word by word, and flags a slip the moment it happens.</p>
+      <div class="actions">
+        <a class="btn btn-main" href="https://tilawati.anisberejebzaytouna.workers.dev">افتح التطبيق</a>
+        <a class="btn btn-ghost" href="https://github.com/bachkoutou/tilawati">الشيفرة على GitHub</a>
+      </div>
+    </header>
+
+    <p class="ayah">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا<small>المزمّل ٤</small></p>
+
+    <section class="features" aria-label="المزايا">
+      <article class="card">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></svg></span>
+        <h3>يتابعك على المصحف</h3>
+        <p>صفحة المصحف كاملة أمامك، والكلمة التي تقرؤها مضاءة، وتُقلب الصفحة وحدها عند آخر كلمة.</p>
+      </article>
+      <article class="card">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 3v10M12 17.5v.5" /><circle cx="12" cy="12" r="10" /></svg></span>
+        <h3>تنبيه فوري عند الخطأ</h3>
+        <p>كلمة ناقصة أو زائدة أو مختلفة؟ تظهر <span class="red">بالأحمر</span> مع صفّارة، وتعود إن صحّحت.</p>
+      </article>
+      <article class="card">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg></span>
+        <h3>وضع الجيب</h3>
+        <p>شاشة سوداء والاستماع مستمر: ضع الهاتف جانبًا واقرأ، وتسمع التنبيه إن أخطأت.</p>
+      </article>
+      <article class="card">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+        <h3>صوتك لا يغادر جهازك</h3>
+        <p>التعرّف على التلاوة يجري على هاتفك. لا حسابات، ولا خوادم، ولا تسجيل. جلساتك محفوظة عندك.</p>
+      </article>
+    </section>
+
+    <section class="install">
+      <h2>ثبّته على الآيفون</h2>
+      <ol>
+        <li>افتح التطبيق في Safari.</li>
+        <li>اضغط زر المشاركة (أو ⋯ ثم مشاركة).</li>
+        <li>اختر «إضافة إلى الشاشة الرئيسية»، وافتحه من أيقونته.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>مبني على مشروع <a href="https://tilawa.dev">Tilawa</a> المفتوح المصدر (الشيفرة MIT، والنموذج CC BY 4.0).</p>
+      <p>تلاوتي مفتوح المصدر بترخيص MIT · <a href="https://github.com/bachkoutou/tilawati">GitHub</a></p>
+    </footer>
+  </body>
+</html>
