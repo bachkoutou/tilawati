@@ -474,6 +474,8 @@ body:not([data-view="listening"]) .hero { padding-bottom: calc(var(--tabbar) + m
 body[data-view="ready"] .hero { height: 100svh; }
 .sessions-page { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 24px); z-index: 60; }
 body[data-view="ready"] .hint { display: none; }
+/* Tilawati: the reciter went to another place. */
+.hint[data-tone="error"] { background: #b3261e; color: #fff; }
 
 /* Tilawati: ▶ in the bar, the main action: a gold disc. */
 .tab-play { display: grid; place-items: center; width: 34px; height: 34px; margin-top: -4px; border-radius: 50%; background: var(--gold); color: var(--blue-deep); box-shadow: 0 4px 12px rgb(227 194 122 / 0.35); }

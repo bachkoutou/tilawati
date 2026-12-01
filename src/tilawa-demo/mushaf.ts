@@ -27,6 +27,8 @@ export interface Mushaf {
   readonly names: string[];
   /** Ayah index (0-based, mushaf order) for a surah and ayah. */
   index(surah: number, ayah: number): number;
+  /** Tilawati: the mushaf page (1-based) an ayah index is on. */
+  page(index: number): number;
   /** At rest: clears what a take lit. */
   survey(): void;
   /** Searching: turns toward the first (best) candidate. Call as candidates arrive. */
@@ -680,6 +682,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     total,
     names,
     index,
+    page: pageOf,
     survey() { mode = "rest"; overview = false; clear(); },
     search(candidates) {
       if (mode === "lock") clear();

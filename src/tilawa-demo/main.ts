@@ -18,6 +18,7 @@ import { beep } from "../feedback/beep";
 import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
+import { PlaceGuard } from "../place-guard";
 import { applySitting, getSession, loadSessions, newSession, putSession, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
@@ -241,8 +242,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
     session.subscribe((e) => {
-      current.events.push(e);
-      current.view.handle(e);
+      // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
+      if (current.view.handle(e)) current.events.push(e);
     });
     try {
       const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };
@@ -292,7 +293,7 @@ async function replay() {
 function saveTake(t: Take) {
   const sitting = {
     ayahs: ayahsRecited(t.events),
-    mistakes: t.session.mistakes().filter(isShown).map((m) => {
+    mistakes: [...t.view.kept(t.session.mistakes()), ...t.view.strays].map((m) => {
       const k = `${m.location.surah}:${m.location.ayah}:${m.location.word}:${m.errorClass}`;
       if (!t.seen.has(k)) t.seen.set(k, Date.now());
       return { ...m, at: t.seen.get(k)! };
@@ -319,7 +320,7 @@ async function stop(quiet = false, save = true) {
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
-  const mistakes = t.session.mistakes().filter(isShown);
+  const mistakes = [...t.view.kept(t.session.mistakes()), ...t.view.strays];
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
   t.session.dispose();
   meter(-100);
@@ -400,6 +401,10 @@ class RecitationView {
   private readonly ayah = $("ayah");
   /** Tilawati: the last word Tilawa locked on, where a resumed session picks up. */
   last: WordRef | null = null;
+  /** Tilawati: keeps the take on the reciter's place; a jump elsewhere is a mistake (see PlaceGuard). */
+  private readonly guard = new PlaceGuard((i) => mushaf?.page(i) ?? i);
+  /** Tilawati: each jump away, as a mistake on the word that should have come next. */
+  readonly strays: { id: string; errorClass: string; location: { surah: number; ayah: number; word: number } }[] = [];
   readonly quran: QuranText;
 
   constructor(quran: QuranText, passage: MemorizationPassage | null) {
@@ -415,18 +420,58 @@ class RecitationView {
     $("live-title").textContent = t("Listening", "جارٍ الاستماع");
   }
 
-  handle(e: EngineEvent) {
-    if (e.type === "position") this.position(e);
-    else if (e.type === "checker") this.checker(e);
+  /** Returns false for what was recited away from the reciter's place, which the take doesn't keep. */
+  handle(e: EngineEvent): boolean {
+    if (e.type === "position") return this.position(e);
+    if (e.type === "checker") {
+      if (!this.nearPlace(e.location)) return false;
+      this.checker(e);
+    }
+    return true;
+  }
+
+  private nearPlace(w: { surah: number; ayah: number }): boolean {
+    return !mushaf || this.guard.near(mushaf.index(w.surah, w.ayah));
+  }
+
+  /** Tilawati: the engine's shown mistakes that were made at the reciter's place. */
+  kept(all: CheckerEvent[]) {
+    return all.filter(isShown).filter((m) => this.nearPlace(m.location));
+  }
+
+  /** Tilawati: the word after this one, in mushaf order. */
+  private nextWord(w: WordRef) {
+    const a = this.quran.get(ayahKey(w.surah, w.ayah));
+    if (a && displayIndex(w.surah, w.ayah, w.word + 1) < a.words.length) return { surah: w.surah, ayah: w.ayah, word: w.word + 1 };
+    if (this.quran.has(ayahKey(w.surah, w.ayah + 1))) return { surah: w.surah, ayah: w.ayah + 1, word: 1 };
+    return { surah: w.surah + 1, ayah: 1, word: 1 };
+  }
+
+  /** Tilawati: the reciter went to another place. One beep, the next word in red, and the page stays. */
+  private leftPlace() {
+    if (!this.last) return;
+    const next = this.nextWord(this.last);
+    this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
+    mushaf?.mark(next.surah, next.ayah, displayIndex(next.surah, next.ayah, next.word), true);
+    mistakeBeep();
+    debugLog(`left place after ${this.last.surah}:${this.last.ayah}:${this.last.word}`);
+    $("hint").hidden = false;
+    $("hint").dataset.tone = "error";
+    $("hint").textContent = t(
+      `That's another place. Go back to ${this.surahName(next.surah)} ${next.ayah}.`,
+      `هذا موضع آخر. عُد إلى ${this.surahName(next.surah)}، الآية ${toArabicDigits(next.ayah)}.`,
+    );
   }
 
   private surahName(surah: number) {
     return surahLabel(this.quran.get(ayahKey(surah, 1)), surah);
   }
 
-  private position(e: PositionEvent) {
+  private position(e: PositionEvent): boolean {
     if (e.state !== this.lastState) debugLog(`position ${(this.lastState = e.state)}`);
     const top = e.observed[0];
+    // Tilawati: away from the place, the mushaf and the "go back" hint wait there until a lock comes back.
+    if (this.guard.isAway && !(top && e.state === "locked")) return false;
     if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…");
     if (e.state === "ambiguous") {
@@ -446,11 +491,22 @@ class RecitationView {
       setTimeout(() => this.ayah.classList.remove("resolving"), 1600);
     }
     this.ayah.classList.toggle("adrift", !locked);
-    if (!top || !locked) return void field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
+    if (!top || !locked) {
+      // Tilawati: once the place is found, the page stays on it while Tilawa searches (see PlaceGuard).
+      if (this.guard.anchor === null) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
+      return true;
+    }
+    if (mushaf) {
+      const verdict = this.guard.check(mushaf.index(top.word.surah, top.word.ayah));
+      if (verdict === "left") this.leftPlace();
+      if (verdict === "left" || verdict === "away") return false;
+    }
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
+    delete $("hint").dataset.tone;
     this.last = top.word;
     this.showWord(top.word);
+    return true;
   }
 
   private showWord(w: WordRef) {
@@ -712,7 +768,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
-    mistakeLabel: (c) => (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
+    mistakeLabel: (c) => c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
     onResume: (id) => {
       closePages();
       void start(undefined, undefined, id);
