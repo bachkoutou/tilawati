@@ -61,13 +61,36 @@ Lightness and responsiveness come before features.
 6. **Installable and offline:** add to home screen. After the first run, the app shell, mushaf data
    and model work without a network.
 7. **Arabic-first, RTL** interface.
+8. **Focus mode** (decided 2026-12-01 on the iPhone): while reciting, the whole mushaf page fills the
+   screen; the header shrinks to one thin line (surah and ayah); a small player of round buttons sits
+   under the page (start over, stop, pocket mode). On the last word of a page, the mushaf waits 1.5 s
+   and turns to the next page, so the next ayahs are there to prompt the reciter.
+9. **Sessions** (decided 2026-12-01): see §3.3.
+
+### 3.3 Sessions
+
+- A *session* is one ongoing piece of recitation, possibly over several sittings (e.g. a juz over a
+  week). Stored on the device only (localStorage), never sent anywhere.
+- Each session keeps: a name (optional), when it was created and last used, total time, the ayahs
+  recited, where the reciter stopped (surah, ayah, word), and the confirmed mistakes (word, type, when).
+- **New session:** the Start button starts a new session. A session is saved only once something has
+  been recited, so false starts leave nothing behind.
+- **Resume:** continues the *same* session. The mushaf opens on the page where the reciter stopped;
+  earlier mistakes show in a softer red, new ones in full red with the beep. New ayahs and mistakes are
+  added to that session.
+- The session is saved on Stop, every 20 s while reciting, and when the app goes to the background, so
+  an iOS kill loses at most a few seconds.
+- **Start over (⟲)** saves the sitting so far and starts a fresh sitting in the same session.
+- **Sessions page:** the list of sessions, most recent first: name (or date), date, the ayah ranges
+  covered, time spent, number of mistakes. Each can be resumed, opened to see its mistaken words,
+  renamed, or deleted (a second tap confirms).
 
 ### 3.2 Not in the MVP
 
 - Real lock-screen listening. iOS Safari suspends the microphone when the screen locks; this needs a
   native app, which the user has ruled out for now (no Apple Developer fee).
 - Tajweed or pronunciation grading (Tilawa does not do it).
-- Accounts, sync, history across sessions, statistics, streaks.
+- Accounts, sync, statistics, streaks. (Session history on the device is in, §3.3.)
 - Audio recording or playback of the user's recitation.
 - Any server or backend. The app is static files.
 
