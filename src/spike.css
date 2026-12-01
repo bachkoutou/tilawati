@@ -1,0 +1,26 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, system-ui, sans-serif;
+  background: #111;
+  color: #eee;
+}
+body { margin: 0; padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom); }
+main { max-width: 40rem; margin: 0 auto; }
+h1 small { font-size: 0.5em; color: #999; }
+h2 { font-size: 1rem; color: #aaa; margin-top: 1.5rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.75rem 0; align-items: center; }
+input[type="number"] { width: 4rem; font-size: 1rem; }
+select, input { font-size: 1rem; }
+button { font-size: 1.05rem; padding: 0.7rem 1rem; border-radius: 0.6rem; border: 1px solid #444; background: #222; color: #eee; }
+button.primary { background: #1f6f4a; border-color: #2a8a5e; }
+button:disabled { opacity: 0.4; }
+#status { color: #8fd; }
+.ayah { font-size: 1.6rem; line-height: 2.4; min-height: 2.4em; }
+#mistakes li { margin: 0.3rem 0; }
+#buckets { display: flex; flex-wrap: wrap; gap: 2px; font: 10px ui-monospace, monospace; }
+#buckets span { padding: 2px 3px; background: #1f3; color: #000; border-radius: 2px; }
+#buckets span.low { background: #fa3; }
+#buckets span.zero { background: #f33; color: #fff; }
+#log { font-size: 11px; white-space: pre-wrap; max-height: 16rem; overflow: auto; background: #000; padding: 0.5rem; }
+.hint, .credit { color: #888; font-size: 0.85rem; }
+.credit a { color: #8cf; }
