@@ -41,7 +41,6 @@
               <div class="place-row">
                 <p id="place" class="place">جارٍ الاستماع</p>
                 <span id="level" class="level" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
-                <span id="retry" class="chip retry" role="status" hidden></span>
               </div>
               <div class="verse-wrap">
                 <p id="ayah" class="verse ayah" dir="rtl" lang="ar" aria-live="off"></p>
@@ -136,8 +135,9 @@
             <summary>التنبيه الصوتي</summary>
             <form class="passage-form" onsubmit="return false">
               <label><input id="beep-on" type="checkbox" checked /> صفّارة عند كل خطأ مؤكَّد</label>
-              <label>مستوى الصوت <input id="beep-volume" type="range" min="0.05" max="1" step="0.05" value="0.6" /></label>
+              <label>مستوى الصوت <input id="beep-volume" type="range" min="0.05" max="1" step="0.05" value="1" /></label>
               <button id="btn-test-beep" class="secondary-btn" type="button">جرّب الصفّارة</button>
+              <p>إن بقي الصوت منخفضًا: ارفع صوت الآيفون بالأزرار الجانبية أثناء الاستماع.</p>
               <p>وضع الجيب: شاشة سوداء والاستماع مستمر. اضغط مرتين أو اضغط مطوّلًا للخروج. لا تقفل الهاتف بالزر الجانبي: سيتوقف الميكروفون.</p>
             </form>
           </details>

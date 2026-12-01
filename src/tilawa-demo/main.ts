@@ -16,7 +16,6 @@ import { cleanupOldClient } from "./migrate";
 // Tilawati additions: beep on mistakes, screen kept awake while listening, pocket mode.
 import { beep } from "../feedback/beep";
 import { enterPocket, type Pocket } from "../pocket";
-import { createRetryGate } from "../retry";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 
@@ -205,7 +204,7 @@ async function start(passage?: MemorizationPassage) {
     show("mic-pending");
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
-      : tilawa.startFreeRecitation({ confirm: { after: "next-word" } }); // Tilawati: beep while still at the mistake
+      : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null };
     session.subscribe((e) => {
       current.events.push(e);
@@ -221,8 +220,6 @@ async function start(passage?: MemorizationPassage) {
       return;
     }
     take = current;
-    retry.reset();
-    showRetry(null);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
     show("listening");
@@ -378,7 +375,6 @@ class RecitationView {
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
     this.showWord(top.word);
-    retry.position(top.word);
   }
 
   private showWord(w: WordRef) {
@@ -419,22 +415,38 @@ class RecitationView {
     mushaf?.follow(w.surah, w.ayah, at);
   }
 
+  // Tilawati: live. A word turns red as soon as a mistake is *suspected* (omissions are only confirmed two ayahs
+  // later or at the end), with one beep; a self-correction (resolved) or an unclear call (uncertain) takes it back.
+  // Confirmed mistakes are listed under the mushaf.
+  private readonly beeped = new Set<string>();
   private checker(e: CheckerEvent) {
     debugLog(`checker ${e.state} ${e.errorClass} ${e.location.surah}:${e.location.ayah}:${e.location.word + 1}`);
     if (!isShown(e)) return;
-    if (e.state === "confirmed") {
-      retry.mistake(e.id, e.location);
+    if (e.state === "suspected" || e.state === "confirmed") {
+      const prev = this.marks.get(e.id);
+      if (prev && prev.location.word !== e.location.word) this.unmark(prev);
       this.marks.set(e.id, e);
       this.applyMark(e);
-      this.addNote(e);
-    } else if (e.state === "resolved" && this.marks.delete(e.id)) {
-      retry.resolved(e.id);
-      // A self-correction: take the note back.
+      if (!this.beeped.has(e.id)) {
+        this.beeped.add(e.id);
+        mistakeBeep();
+      }
+      if (e.state === "confirmed") this.addNote(e);
+    } else if ((e.state === "resolved" || e.state === "uncertain") && this.marks.has(e.id)) {
+      this.unmark(this.marks.get(e.id)!);
+      this.marks.delete(e.id);
       document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)?.remove();
-      this.spanFor(e.location)?.classList.remove("mark");
-      mushaf?.mark(e.location.surah, e.location.ayah, displayIndex(e.location.surah, e.location.ayah, e.location.word), false);
       $("notes-wrap").hidden = !$("notes").childElementCount;
     }
+  }
+
+  private unmark(e: CheckerEvent) {
+    const { surah, ayah, word } = e.location;
+    // Another open mistake on the same word keeps it red.
+    for (const [id, m] of this.marks)
+      if (id !== e.id && m.location.surah === surah && m.location.ayah === ayah && m.location.word === word) return;
+    this.spanFor(e.location)?.classList.remove("mark");
+    mushaf?.mark(surah, ayah, displayIndex(surah, ayah, word), false);
   }
 
   private spanFor(w: WordRef): HTMLSpanElement | undefined {
@@ -564,28 +576,10 @@ function beepContext(): AudioContext | null {
   return beepCtx;
 }
 
-function mistakeBeep(kind: "mistake" | "reminder") {
+function mistakeBeep() {
   const ctx = take?.audio ?? null;
-  debugLog(`beep ${kind}: ${settings.beepOn ? "on" : "off"}, context ${ctx?.state ?? "none"}`);
-  if (!settings.beepOn || !ctx) return;
-  // A mistake: one high tone. A reminder (carrying on without going back): a lower, longer one.
-  if (kind === "mistake") beep(ctx, { volume: settings.volume });
-  else beep(ctx, { volume: settings.volume, frequency: 523, duration: 0.3 });
-}
-
-// Beep, then wait for a retry: the faulty ayah must be recited again from its start.
-const retry = createRetryGate({
-  onBeep: mistakeBeep,
-  onChange: (target) => {
-    debugLog(`retry ${target ? `${target.surah}:${target.ayah}` : "cleared"}`);
-    showRetry(target);
-  },
-});
-
-function showRetry(target: { surah: number; ayah: number } | null) {
-  const el = $("retry");
-  el.hidden = !target;
-  if (target) el.textContent = `أعد الآية ${toArabicDigits(target.ayah)} من أولها`;
+  debugLog(`beep: ${settings.beepOn ? "on" : "off"}, context ${ctx?.state ?? "none"}`);
+  if (settings.beepOn && ctx) beep(ctx, { volume: settings.volume });
 }
 
 // ?debug: a live log of checker events and beeps over the page, also kept in localStorage.

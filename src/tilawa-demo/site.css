@@ -326,6 +326,3 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
-/* Tilawati: the ayah waiting to be recited again. */
-.chip.retry { background: var(--heat-ink); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
-.retry[hidden] { display: none; }

@@ -5,7 +5,7 @@ export interface Settings {
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 0.6 };
+const DEFAULTS: Settings = { beepOn: true, volume: 1 };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};

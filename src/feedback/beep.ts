@@ -3,19 +3,21 @@ export interface BeepOptions {
   volume: number;
   /** Hz. Default 880 (A5): clear, and away from the voice's fundamental. */
   frequency?: number;
-  /** Seconds. Default 0.15. */
+  /** Seconds. Default 0.18. */
   duration?: number;
+  /** Default "square": at the same level it sounds far louder than a sine, which matters on an iPhone while the
+   * microphone is open (iOS plays at a lower level then). */
+  wave?: OscillatorType;
 }
 
 const ATTACK = 0.01;
 const RELEASE = 0.03;
 
 /**
- * A short tone on an existing AudioContext. On iOS, use the context the microphone was prepared with:
- * it was resumed inside the user's tap, so iOS lets it play. Never throws: a missed beep must not stop
- * the recitation.
+ * A short tone on an existing AudioContext. On iOS the context must have been created or resumed inside a user's
+ * tap. Never throws: a missed beep must not stop the recitation.
  */
-export function beep(ctx: AudioContext, { volume, frequency = 880, duration = 0.15 }: BeepOptions): void {
+export function beep(ctx: AudioContext, { volume, frequency = 880, duration = 0.18, wave = "square" }: BeepOptions): void {
   const peak = Math.max(0, Math.min(1, volume));
   if (peak === 0) return;
   try {
@@ -23,7 +25,7 @@ export function beep(ctx: AudioContext, { volume, frequency = 880, duration = 0.
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "sine";
+    osc.type = wave;
     osc.frequency.value = frequency;
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(peak, t + ATTACK);

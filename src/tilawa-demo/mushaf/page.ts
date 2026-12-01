@@ -591,6 +591,11 @@ export class PageArt {
         g.fillStyle = `rgba(28, 42, 210, ${look.marker})`;
         g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.14); g.fill();
       }
+      // Tilawati: a word flagged as a mistake gets a red background, from the moment it is suspected.
+      if (l.marks.has(w.k) && w.k !== l.current) {
+        const [x, y, bw, bh] = box(w);
+        g.fillStyle = "rgba(211, 18, 28, 0.2)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
+      }
       if (look.hover) {
         const [x, y, bw, bh] = box(w);
         g.fillStyle = "rgba(28, 42, 210, 0.08)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();

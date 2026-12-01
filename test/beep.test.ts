@@ -43,6 +43,12 @@ describe("beep", () => {
     expect(f.gainCalls.at(-1)![1]).toBe(0);
   });
 
+  it("uses a square wave by default: much louder than a sine at the same level", () => {
+    const f = fakeContext();
+    beep(f.ctx, { volume: 1 });
+    expect(f.osc.type).toBe("square");
+  });
+
   it("resumes a suspended context first", () => {
     const f = fakeContext("suspended");
     beep(f.ctx, { volume: 1 });
