@@ -745,6 +745,7 @@ function openSessions() {
   void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
 }
 function closeSessions() {
+  if ($("sessions-page").hidden) return;
   $("sessions-page").hidden = true;
   document.body.classList.remove("sessions-open");
   refreshResume();
@@ -755,7 +756,7 @@ $("btn-resume").addEventListener("click", (e) => {
   const id = (e.currentTarget as HTMLElement).dataset.id;
   if (id) void start(undefined, undefined, id);
 });
-for (const id of ["btn-sessions", "btn-sessions-stopped"]) $(id).addEventListener("click", openSessions);
+$("btn-sessions-stopped").addEventListener("click", openSessions);
 $("btn-sessions-close").addEventListener("click", closeSessions);
 $("btn-new-session").addEventListener("click", () => {
   closeSessions();
@@ -769,3 +770,38 @@ void loadQuran().then((q) => {
 
 // Tilawati: invite to add the app to the home screen (iOS: the steps; Android: the browser's prompt).
 offerInstall();
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tilawati: the app bar. Home, a new session, all sessions, settings. Hidden while reciting (focus mode).
+
+function openSettings() {
+  closeSessions();
+  $("settings-page").hidden = false;
+  document.body.classList.add("sessions-open");
+}
+function closeSettings() {
+  $("settings-page").hidden = true;
+  if ($("sessions-page").hidden) document.body.classList.remove("sessions-open");
+}
+
+/** Home: the start screen, with whatever page is open closed. Never interrupts a recitation. */
+function goHome() {
+  closeSettings();
+  closeSessions();
+  const view = document.body.dataset.view as View | undefined;
+  if (view === "stopped" || view === "mic-error" || view === "load-error") show("idle");
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("nav-home").addEventListener("click", goHome);
+$("nav-new").addEventListener("click", () => {
+  closeSettings();
+  closeSessions();
+  void start(undefined, undefined, null); // inside the tap: iOS opens the microphone
+});
+$("nav-sessions").addEventListener("click", () => {
+  closeSettings();
+  openSessions();
+});
+$("nav-settings").addEventListener("click", openSettings);
+$("btn-settings-close").addEventListener("click", closeSettings);

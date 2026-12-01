@@ -15,13 +15,34 @@
   <!-- The Arabic page. Same structure and ids as ../index.html: change both together. -->
   <body data-view="idle">
     <div id="app">
+      <!-- Tilawati: the app bar. Home (the name), and a new session, all sessions, settings. -->
+      <nav id="appbar" class="appbar" aria-label="التنقّل">
+        <button id="nav-home" class="appbar-home" type="button" aria-label="الرئيسية">
+          <img src="/icon-192.png" alt="" width="32" height="32" />
+          <span>تلاوتي</span>
+        </button>
+        <div class="appbar-actions">
+          <button id="nav-new" class="appbar-btn" type="button" aria-label="جلسة جديدة">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            <span>جديدة</span>
+          </button>
+          <button id="nav-sessions" class="appbar-btn" type="button" aria-label="كل الجلسات">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>
+            <span>الجلسات</span>
+          </button>
+          <button id="nav-settings" class="appbar-btn" type="button" aria-label="الإعدادات">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+            <span>الإعدادات</span>
+          </button>
+        </div>
+      </nav>
       <main>
         <div class="hero">
           <header class="top">
             <span class="wordmark" aria-label="تلاوتي"><span lang="ar">تلاوتي</span></span>
           </header>
 
-          <h1 id="intro-title" class="app-title">تلاوتي</h1>
+          <h1 id="intro-title" class="sr">تلاوتي</h1>
 
           <section id="stage" class="stage" aria-labelledby="demo-title">
             <h2 id="demo-title" class="sr">جرّب تلاوة</h2>
@@ -66,8 +87,6 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.5v13L18 12z" /></svg>
                 <span>تابِع: <span id="resume-label"></span></span>
               </button>
-              <button id="btn-sessions" class="text-btn" type="button">كل الجلسات</button>
-              <p class="demo-note">مجاني ومفتوح المصدر. تنزيل لمرة واحدة حتى 70 ميغابايت. صوتك يبقى على جهازك.</p>
             </div>
 
             <div id="view-loading" class="view" hidden>
@@ -149,29 +168,39 @@
               <button id="btn-passage" class="secondary-btn" type="submit">ابدأ هذا المقطع</button>
             </form>
           </details>
-          <details id="settings" class="disclosure">
-            <summary>التنبيه الصوتي</summary>
-            <form class="passage-form" onsubmit="return false">
-              <label><input id="beep-on" type="checkbox" checked /> صفّارة عند كل خطأ مؤكَّد</label>
-              <label>مستوى الصوت <input id="beep-volume" type="range" min="0.05" max="1" step="0.05" value="1" /></label>
-              <button id="btn-test-beep" class="secondary-btn" type="button">جرّب الصفّارة</button>
-              <p>إن بقي الصوت منخفضًا: ارفع صوت الآيفون بالأزرار الجانبية أثناء الاستماع.</p>
-              <p>وضع الجيب: شاشة سوداء والاستماع مستمر. اضغط مرتين أو اضغط مطوّلًا للخروج. لا تقفل الهاتف بالزر الجانبي: سيتوقف الميكروفون.</p>
-            </form>
-          </details>
-          <details id="tech" class="disclosure tech">
-            <summary>تفاصيل تقنية</summary>
-            <dl id="tech-list">
-              <dt>يعمل على</dt><dd id="tech-backend">لم يُحمَّل بعد. يستخدم تلاوة WebGPU إن توفّر، وإلا WebAssembly.</dd>
-            </dl>
-          </details>
-          <p class="scope-note">ينبّه تلاوة للكلمات المختلفة والناقصة والزائدة وللمقاطع المتخطّاة. لا يقيّم النطق ولا التجويد حاليًا.</p>
         </div>
 
       </main>
-      <footer class="colophon">
-        <p>التعرّف على التلاوة بواسطة <a href="https://tilawa.dev" target="_blank" rel="noopener">Tilawa (tilawa.dev)</a>، مفتوح المصدر (MIT، والنموذج CC BY 4.0). صوتك يبقى على جهازك.</p>
-      </footer>
+      <section id="settings-page" class="sessions-page settings-page" aria-labelledby="settings-title" hidden>
+        <header class="sessions-head">
+          <h2 id="settings-title">الإعدادات</h2>
+          <button id="btn-settings-close" class="round-btn" type="button" aria-label="إغلاق" title="إغلاق"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </header>
+        <section class="settings-card">
+          <h3>التنبيه الصوتي</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input id="beep-on" type="checkbox" checked /> صفّارة عند كل خطأ</label>
+            <label>مستوى الصوت <input id="beep-volume" type="range" min="0.05" max="1" step="0.05" value="1" /></label>
+            <button id="btn-test-beep" class="secondary-btn" type="button">جرّب الصفّارة</button>
+            <p>إن بقي الصوت منخفضًا: ارفع صوت الآيفون بالأزرار الجانبية أثناء الاستماع.</p>
+          </form>
+        </section>
+        <section class="settings-card">
+          <h3>وضع الجيب</h3>
+          <p>شاشة سوداء والاستماع مستمر. اضغط مرتين أو اضغط مطوّلًا للخروج. لا تقفل الهاتف بالزر الجانبي: سيتوقف الميكروفون.</p>
+        </section>
+        <section class="settings-card tech">
+          <h3>تفاصيل تقنية</h3>
+          <dl id="tech-list">
+            <dt>يعمل على</dt><dd id="tech-backend">لم يُحمَّل بعد. يستخدم تلاوة WebGPU إن توفّر، وإلا WebAssembly.</dd>
+          </dl>
+          <p>ينبّه تلاوة للكلمات المختلفة والناقصة والزائدة وللمقاطع المتخطّاة. لا يقيّم النطق ولا التجويد حاليًا. صوتك يبقى على جهازك.</p>
+        </section>
+        <section class="settings-card">
+          <h3>حول</h3>
+          <p>التعرّف على التلاوة بواسطة <a href="https://tilawa.dev" target="_blank" rel="noopener">Tilawa (tilawa.dev)</a>، مفتوح المصدر (الشيفرة MIT، والنموذج CC BY 4.0).</p>
+        </section>
+      </section>
     </div>
     <script type="module" src="/src/tilawa-demo/main.ts"></script>
   </body>
