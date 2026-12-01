@@ -41,6 +41,8 @@ export interface Mushaf {
   follow(surah: number, ayah: number, word: number): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
   mark(surah: number, ayah: number, word: number, on: boolean): void;
+  /** Tilawati: mistakes from earlier sittings ("surah:ayah:displayWord"), in a softer red until replaced. */
+  past(keys: string[]): void;
   /** The whole text, from the engine's display text. */
   setText(text: QuranText): void;
   /** Called with the page each turn lands on. */
@@ -138,7 +140,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
+  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -726,6 +728,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     mark(s, a, w, on) {
       const k = `${s}:${a}:${w}`;
       on ? lights.marks.add(k) : lights.marks.delete(k);
+      bump();
+    },
+    past(keys) {
+      lights.pasts.clear();
+      for (const k of keys) lights.pasts.add(k);
       bump();
     },
     setText(text) {
