@@ -257,6 +257,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const cam = { x: 0, y: 0, zoom: 1, tilt: 0.14, yaw: 0 };
   let readingOn = false;
   let ahead = -1; // Tilawati: see show()
+  let aheadKey = "", aheadTimer = 0;
+  /** Tilawati: how long the page's last word is current before the page turns: time to say it. */
+  const TURN_DELAY = 1500;
   /** On a phone, reading in close: the text block (776 of the page's 1000 wide) fills the screen's width. */
   const closeZoom = () => (W - 28) / (pw * 0.776);
   /** Where the reciter is on the page, if it's set. */
@@ -655,7 +658,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   function clear() {
     lights.said.clear(); lights.marks.clear(); lights.lits.clear(); lights.glows.clear();
     lights.current = lights.from = null;
-    ahead = -1;
+    ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
     bump();
   }
   /** Frames the page an ayah is on (on a phone), turning to it first if it's elsewhere. */
@@ -703,7 +706,15 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     },
     follow(s, a, w) {
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
-      ahead = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0) ? i0 : -1;
+      const last = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0);
+      const key = `${s}:${a}:${w}`;
+      if (!last) { clearTimeout(aheadTimer); aheadKey = ""; ahead = -1; }
+      else if (aheadKey !== key) {
+        // The last word of the page has just started: turn once it has had time to be said.
+        aheadKey = key;
+        clearTimeout(aheadTimer);
+        aheadTimer = window.setTimeout(() => { if (aheadKey === key && readingOn) { ahead = i0; void show(i0); } }, TURN_DELAY);
+      }
       const i = i0 === ahead ? i0 + 1 : i0, p = pageOf(i);
       if (norm(p) !== at || focus !== (p % 2 ? "r" : "l")) void show(i);
       if (lights.current) lights.said.add(lights.current);
