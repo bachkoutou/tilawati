@@ -471,3 +471,27 @@ body:not([data-view="listening"]) .hero { padding-bottom: calc(var(--tabbar) + m
 body[data-view="ready"] .hero { height: 100svh; }
 .sessions-page { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 24px); z-index: 60; }
 body[data-view="ready"] .hint { display: none; }
+
+/* Tilawati: ▶ in the bar, the main action: a gold disc. */
+.tab-play { display: grid; place-items: center; width: 34px; height: 34px; margin-top: -4px; border-radius: 50%; background: var(--gold); color: var(--blue-deep); box-shadow: 0 4px 12px rgb(227 194 122 / 0.35); }
+#tab-play { color: var(--gold); }
+#view-ready:empty { display: none; }
+
+/* "More": a vertical menu that rises from its tab. */
+.tab-more-wrap { position: relative; }
+.more-menu {
+  position: absolute; bottom: calc(100% + 14px); inset-inline-end: -2px; min-width: 190px; padding: 6px;
+  display: grid; gap: 2px; border-radius: 18px;
+  background: rgb(6 51 42 / 0.94); border: 1px solid rgb(227 194 122 / 0.25);
+  box-shadow: 0 18px 40px -8px rgb(0 0 0 / 0.6);
+  backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  transform-origin: bottom left; animation: menu-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.more-menu[hidden] { display: none; }
+.more-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px;
+  background: none; color: var(--white); font-size: 16px; font-weight: 600; text-align: start;
+}
+.more-menu button svg { color: var(--gold); flex: none; }
+.more-menu button:active { background: rgb(252 251 247 / 0.1); }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } }

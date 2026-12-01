@@ -615,7 +615,6 @@ $("btn-start").addEventListener("click", () => {
   closePages();
   void start(undefined, undefined, null); // inside the tap: iOS opens the microphone
 });
-$("btn-again").addEventListener("click", () => void start(undefined, undefined, activeSessionId));
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-stop").addEventListener("click", () => void stop());
@@ -720,7 +719,6 @@ const homeView = (): View => (loadSessions().length ? "ready" : "idle");
 function previewSession() {
   const latest = loadSessions()[0];
   if (!latest) return;
-  $("ready-label").textContent = latest.name || "تابِع من حيث توقّفت";
   const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
@@ -767,10 +765,11 @@ function goHome() {
   show(homeView());
 }
 
-/** The bar's current tab. */
+/** The bar's current tab (settings live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
-  const current = page ?? "home";
-  for (const t of ["home", "new", "sessions", "settings"]) {
+  const current = page === "settings" ? "more" : page;
+  document.getElementById("tab-play-label")!.textContent = loadSessions().length ? "تابِع" : "ابدأ";
+  for (const t of ["new", "sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
     if (t === current) b.setAttribute("aria-current", "page");
@@ -778,14 +777,32 @@ function markTab() {
   }
 }
 
-$("btn-resume").addEventListener("click", () => {
-  const latest = loadSessions()[0];
-  void start(undefined, undefined, latest?.id ?? null); // inside the tap: iOS opens the microphone
+// ▶ continues the session just recited, or the latest one; on a first launch it starts one.
+$("tab-play").addEventListener("click", () => {
+  closeMenu();
+  closePages();
+  const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
+  void start(undefined, undefined, id); // inside the tap: iOS opens the microphone
 });
-$("tab-home").addEventListener("click", goHome);
-$("tab-new").addEventListener("click", () => (page === "new" ? goHome() : openPage("new")));
-$("tab-sessions").addEventListener("click", () => openPage("sessions"));
-$("tab-settings").addEventListener("click", () => openPage("settings"));
+$("tab-new").addEventListener("click", () => { closeMenu(); page === "new" ? goHome() : openPage("new"); });
+$("tab-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
+
+// "More": a small menu above the bar, with reading mode and the settings.
+function closeMenu() {
+  $("more-menu").hidden = true;
+  $("tab-more").setAttribute("aria-expanded", "false");
+}
+$("tab-more").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = $("more-menu").hidden;
+  $("more-menu").hidden = !open;
+  $("tab-more").setAttribute("aria-expanded", String(open));
+});
+$("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
+$("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
+document.addEventListener("click", (e) => {
+  if (!$("more-menu").hidden && !(e.target as Element).closest?.(".tab-more-wrap")) closeMenu();
+});
 
 show(homeView());
 
