@@ -2,7 +2,7 @@
 .hero-mushaf :is(#field, #field-tip, #example-verse, #ayah) { display: none; }
 .hero-mushaf .layer { z-index: 3; }
 .hero-mushaf .verse-wrap { pointer-events: none; align-content: end; mask-image: none; padding-block: 0 18px; }
-.hero-mushaf .hint { font-size: 16px; box-shadow: 0 10px 30px -10px rgb(5 8 60 / 0.6); }
+.hero-mushaf .hint { font-size: 16px; box-shadow: 0 10px 30px -10px rgb(2 30 24 / 0.6); }
 .hero-mushaf .stage { min-height: 58svh; }
 .hero-mushaf .dock, .hero-mushaf .notes-wrap { position: relative; z-index: 4; }
 

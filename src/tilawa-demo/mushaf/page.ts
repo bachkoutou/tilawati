@@ -11,7 +11,7 @@ export const PH = 1470;
 export const FONT = '"Amiri Quran"';
 
 const INK = "#1f1a12";
-const COBALT = "#1c2ad2";
+const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
 const GOLD = "#b48632";
 const GOLD_LIGHT = "#dcbc75";
 const PAPER = "#f5edd9";
@@ -331,7 +331,7 @@ function cartouche(g: Ctx, line: Line, L: number, R: number, f: number) {
   g.fillStyle = "#efdfb4"; g.fillRect(L, y0, R - L, h);
   // A lattice of small lozenges.
   g.beginPath(); g.rect(L, y0, R - L, h); g.clip();
-  g.strokeStyle = "rgba(28, 42, 210, 0.16)"; g.lineWidth = 1;
+  g.strokeStyle = "rgba(11, 107, 82, 0.16)"; g.lineWidth = 1;
   for (let x = L - h; x < R + h; x += 14) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + h, y0 + h); g.moveTo(x + h, y0); g.lineTo(x, y0 + h); g.stroke(); }
   g.restore();
   g.strokeStyle = COBALT; g.lineWidth = 2.6; g.strokeRect(L, y0, R - L, h);
@@ -591,7 +591,7 @@ export class PageArt {
     for (const [w, look] of touching) {
       if (look.marker > 0.002) {
         const [x, y, bw, bh] = box(w, 0.2, 0.62, 0.42);
-        g.fillStyle = `rgba(28, 42, 210, ${look.marker})`;
+        g.fillStyle = `rgba(11, 107, 82, ${look.marker})`;
         g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.14); g.fill();
       }
       // Tilawati: a word flagged as a mistake gets a red background, from the moment it is suspected.
@@ -605,13 +605,13 @@ export class PageArt {
       }
       if (look.hover) {
         const [x, y, bw, bh] = box(w);
-        g.fillStyle = "rgba(28, 42, 210, 0.08)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
+        g.fillStyle = "rgba(11, 107, 82, 0.08)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }
     }
     if (pill) {
       g.save();
       g.globalAlpha = pill.alpha;
-      g.shadowColor = pill.heat ? "rgba(211, 18, 28, 0.45)" : "rgba(28, 42, 210, 0.45)";
+      g.shadowColor = pill.heat ? "rgba(211, 18, 28, 0.45)" : "rgba(11, 107, 82, 0.45)";
       g.shadowBlur = f * 0.5 * this.scale; g.shadowOffsetY = f * 0.12 * this.scale;
       g.fillStyle = pill.heat ? HEAT : COBALT;
       g.beginPath(); g.roundRect(...pill.r, f * 0.32); g.fill();

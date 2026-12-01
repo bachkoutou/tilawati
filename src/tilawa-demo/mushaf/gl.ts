@@ -256,9 +256,9 @@ void main() {
     vec3 c = mix(vec3(0.93, 0.88, 0.76), vec3(0.80, 0.72, 0.55), lines * 0.45 + noise(vPos.xz * vec2(0.02, 2.0)) * 0.25);
     o = vec4(c * light(n, sh), 1.0);
   } else if (uMode == 2) {
-    // The cover: cobalt cloth, with a gilt rule tooled near its edge.
+    // The cover: cobalt cloth, with a gilt rule tooled near its edge. Tilawati: deep green (upstream 0.07, 0.10, 0.50); gold ribbon (upstream 0.82, 0.38, 0.07).
     float grain = noise(vPos.xy * 1.3) * 0.5 + noise(vPos.xy * 0.18) * 0.5;
-    vec3 c = vec3(0.07, 0.10, 0.50) * (0.85 + grain * 0.3);
+    vec3 c = vec3(0.03, 0.20, 0.15) * (0.85 + grain * 0.3);
     float edge = min(uCover.x - abs(vPos.x), uCover.y - abs(vPos.y));
     float rule = (1.0 - smoothstep(0.35, 0.9, abs(edge - 3.4))) * step(0.5, n.z);
     c = mix(c, vec3(0.80, 0.62, 0.28), rule);
@@ -268,7 +268,7 @@ void main() {
     // The ribbon: satin, with a swallowtail end.
     if (1.0 - vUV.y < 0.09 * (1.0 - abs(vUV.x * 2.0 - 1.0))) discard;
     float across = abs(vUV.x * 2.0 - 1.0);
-    vec3 c = vec3(0.82, 0.38, 0.07) * (0.82 + 0.22 * (1.0 - across * across));
+    vec3 c = vec3(0.78, 0.58, 0.22) * (0.82 + 0.22 * (1.0 - across * across));
     float spec = pow(max(dot(reflect(-uL, n), V), 0.0), 30.0) * 0.35;
     o = vec4(c * light(n, sh) + spec, 1.0);
   } else {

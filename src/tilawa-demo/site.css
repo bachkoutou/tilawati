@@ -1,9 +1,10 @@
 /* tilawa.dev: the hero is cobalt. Below it the page is greyscale, with cobalt only where Tilawa itself is
    (the current word, its column, its links). Orange (--heat) appears only where a mistake is. */
 :root {
-  --blue: #1b29e0;
-  --blue-lit: #2536f5;
-  --blue-deep: #0f1899;
+  --blue: #0d5c4a; /* Tilawati: emerald (upstream blue #1b29e0) */
+  --blue-lit: #17795f;
+  --blue-deep: #06332a;
+  --gold: #e3c27a; /* Tilawati: illumination gold */
   --white: #fcfbf7;
   --heat: #ff6b6b; /* Tilawati: red (upstream #ffa34d) */
   --heat-ink: #d3121c;
@@ -400,3 +401,6 @@ h1.app-title, body.hero-mushaf h1.app-title {
 body.has-session #example { display: none; }
 body.has-session #btn-resume { order: -1; border: 0; background: var(--white); color: var(--blue); }
 body.has-session #btn-start { background: none; border: 1.5px solid var(--white); color: var(--white); }
+
+/* Tilawati: the emerald and gold theme. */
+h1.app-title { color: var(--gold); }
