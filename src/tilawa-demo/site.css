@@ -433,10 +433,15 @@ body.sessions-open { overflow: hidden; }
 
 /* Tilawati: the logo, on the first-launch home page only (reading mode has the place line instead). */
 .top { display: none; }
-body[data-view="idle"] .top { display: flex; justify-content: center; height: auto; padding: max(14px, env(safe-area-inset-top)) 0 6px; }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--gold); }
-.brand img { border-radius: 10px; box-shadow: 0 3px 10px rgb(0 0 0 / 0.3); }
-.brand span { font: 400 34px/1 var(--quran); padding-top: 6px; }
+body[data-view="idle"] .top { display: flex; justify-content: center; height: auto; padding: calc(env(safe-area-inset-top) + 18px) 0 26px; }
+.brand { display: flex; align-items: center; gap: 14px; color: var(--gold); }
+.brand img { width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+/* Amiri Quran sits high in its line box: a tall line and a nudge put the word on the icon's middle. */
+.brand span { display: block; font: 400 46px/1.5 var(--quran); transform: translateY(-8px); }
+
+/* Tilawati: green edge to edge. No near-black page showing above or below the app. */
+html, body { background: var(--blue-deep); }
+main { min-height: 100svh; }
 #status { display: none; }
 
 /* Tilawati: the bottom bar. A floating pill, icons over labels; it steps aside while reciting. */
