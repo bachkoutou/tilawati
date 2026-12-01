@@ -20,6 +20,7 @@ import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { applySitting, getSession, loadSessions, newSession, putSession, ayahRuns, type SessionRecord } from "../sessions";
 import { renderSessions, sessionTitle, type SessionsDeps } from "../sessions-ui";
+import { offerInstall } from "../install";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Setup
@@ -765,3 +766,6 @@ void loadQuran().then((q) => {
   surahNames = surahList(q).map((s) => (AR ? s.name.replace(/^\S+\s/, "") : s.nameEn));
   refreshResume();
 }, () => {});
+
+// Tilawati: invite to add the app to the home screen (iOS: the steps; Android: the browser's prompt).
+offerInstall();

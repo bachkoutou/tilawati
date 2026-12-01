@@ -404,3 +404,35 @@ body.has-session #btn-start { background: none; border: 1.5px solid var(--white)
 
 /* Tilawati: the emerald and gold theme. */
 h1.app-title { color: var(--gold); }
+
+/* Tilawati: "add to home screen" sheet. */
+.install-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; align-items: end;
+  background: rgb(2 20 16 / 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  animation: install-fade 0.25s ease-out;
+}
+.install-backdrop.leaving { animation: install-fade 0.25s ease-in reverse forwards; }
+.install-sheet {
+  position: relative; margin: 0 10px max(10px, env(safe-area-inset-bottom)); padding: 26px 22px 20px;
+  border-radius: 26px; background: linear-gradient(170deg, var(--blue-lit), var(--blue) 45%, var(--blue-deep));
+  border: 1px solid rgb(227 194 122 / 0.35); box-shadow: 0 20px 60px -10px rgb(0 0 0 / 0.6);
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  animation: install-rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.install-backdrop.leaving .install-sheet { animation: install-rise 0.25s ease-in reverse forwards; }
+.install-logo { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+.install-sheet h2 { font-size: 21px; line-height: 1.3; }
+.install-why { font-size: 14px; opacity: 0.85; max-width: 26em; }
+.install-steps { list-style: none; display: grid; gap: 10px; width: 100%; text-align: start; counter-reset: s; }
+.install-steps li { display: flex; align-items: center; gap: 12px; font-size: 15px; background: rgb(252 251 247 / 0.07); border-radius: 14px; padding: 10px 12px; }
+.install-steps b { color: var(--gold); font-weight: 650; }
+.install-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--white); color: #0a7aff; }
+.install-app { background: var(--blue-deep); color: var(--gold); font: 400 20px/1 var(--quran); border: 1px solid var(--gold); }
+.install-text { font-size: 15px; }
+.install-text b { color: var(--gold); }
+.install-actions { display: grid; gap: 8px; width: 100%; padding-top: 4px; }
+.install-actions .primary-btn, .install-actions .secondary-btn { height: 50px; font-size: 16px; }
+/* Points at Safari's Share button, under the sheet. */
+.install-arrow { position: absolute; bottom: -9px; left: 50%; width: 18px; height: 18px; background: var(--blue-deep); border-right: 1px solid rgb(227 194 122 / 0.35); border-bottom: 1px solid rgb(227 194 122 / 0.35); transform: translateX(-50%) rotate(45deg); }
+@keyframes install-fade { from { opacity: 0; } }
+@keyframes install-rise { from { transform: translateY(40px); opacity: 0; } }
