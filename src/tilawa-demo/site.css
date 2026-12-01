@@ -433,7 +433,10 @@ body.sessions-open { overflow: hidden; }
 
 /* Tilawati: the logo, on the first-launch home page only (reading mode has the place line instead). */
 .top { display: none; }
-body[data-view="idle"] .top { display: flex; justify-content: center; height: auto; padding: calc(env(safe-area-inset-top) + 18px) 0 26px; }
+body[data-view="idle"] .top { display: flex; flex-direction: column; align-items: center; height: auto; padding: calc(env(safe-area-inset-top) + 18px) 0 34px; }
+/* The promise, under the name: recitation, and nothing else. */
+.tagline { margin-top: 22px; font: 650 clamp(30px, 8.5vw, 44px) / 1.25 "IBM Plex Sans Arabic", var(--sans); letter-spacing: 0; text-align: center; color: var(--white); }
+.tagline-sub { margin-top: 8px; font-size: 16px; text-align: center; color: rgb(252 251 247 / 0.72); }
 .brand { display: flex; align-items: center; gap: 14px; color: var(--gold); }
 .brand img { width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
 /* Amiri Quran sits high in its line box: a tall line and a nudge put the word on the icon's middle. */
