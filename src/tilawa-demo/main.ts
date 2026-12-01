@@ -75,6 +75,8 @@ function showField() {
 
 function syncStage(view: View) {
   mushaf?.reading(view === "listening");
+  // Tilawati: with a saved session, the start screen opens on it instead of the example.
+  if (view === "idle" && previewSession()) return;
   if (view === "idle") return example?.start();
   example?.stop();
   if (view === "loading") field?.progress(0);
@@ -707,8 +709,30 @@ function refreshResume() {
   if (!latest) return;
   btn.dataset.id = latest.id;
   const runs = ayahRuns(latest.ayahs);
-  const where = runs.length ? runs.at(-1)! : null;
+  const where = latest.last ? { surah: latest.last.surah, to: latest.last.ayah } : runs.at(-1) ?? null;
   $("resume-label").textContent = latest.name || (where ? `${surahName(where.surah)} ${toArabicDigits(where.to)}` : sessionTitle(latest));
+}
+
+/**
+ * The start screen with a saved session: the mushaf opens where the latest one stopped, its ayahs in cobalt and its
+ * mistakes in soft red, and "continue" is the main button. False (the example plays) without a session or a mushaf.
+ */
+function previewSession(): boolean {
+  const latest = loadSessions()[0];
+  document.body.classList.toggle("has-session", !!latest);
+  if (!latest) mushaf?.past([]);
+  if (!latest || !mushaf) return false;
+  example?.stop();
+  const m = mushaf;
+  void loadQuran().then((q) => {
+    if (document.body.dataset.view !== "idle") return;
+    m.setText(q);
+    m.past(latest.mistakes.map((x) => `${x.surah}:${x.ayah}:${displayIndex(x.surah, x.ayah, x.word)}`));
+    const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
+    const first = m.index(here.surah, here.ayah);
+    m.lit([first, ...latest.ayahs.map((k) => { const [s, a] = k.split(":").map(Number); return m.index(s, a); }).filter((i) => i !== first)]);
+  }, () => {});
+  return true;
 }
 
 let surahNames: string[] = [];
@@ -723,6 +747,7 @@ function closeSessions() {
   $("sessions-page").hidden = true;
   document.body.classList.remove("sessions-open");
   refreshResume();
+  if (document.body.dataset.view === "idle") syncStage("idle");
 }
 
 $("btn-resume").addEventListener("click", (e) => {

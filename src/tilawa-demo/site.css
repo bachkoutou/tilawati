@@ -395,3 +395,8 @@ h1.app-title, body.hero-mushaf h1.app-title {
   font: 400 clamp(56px, 16vw, 96px) / 1.3 var(--quran); letter-spacing: 0; font-stretch: normal;
   text-align: center; max-width: none; padding-block: max(18px, env(safe-area-inset-top)) 4px;
 }
+
+/* Tilawati: a saved session on the start screen: no example line, and "continue" is the main button. */
+body.has-session #example { display: none; }
+body.has-session #btn-resume { order: -1; border: 0; background: var(--white); color: var(--blue); }
+body.has-session #btn-start { background: none; border: 1.5px solid var(--white); color: var(--white); }
