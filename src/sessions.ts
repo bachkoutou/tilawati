@@ -35,7 +35,7 @@ export interface SessionRecord {
 /** One sitting so far: what a take has gathered. */
 export interface Sitting {
   ayahs: { surah: number; ayah: number }[];
-  mistakes: { errorClass: string; location: Place; expected?: string }[];
+  mistakes: { errorClass: string; location: Place; expected?: string; at?: number }[];
   last: Place | null;
   seconds: number;
 }
@@ -67,7 +67,7 @@ export function applySitting(base: SessionRecord, s: Sitting, now: number): Sess
       word: m.location.word,
       errorClass: m.errorClass,
       ...(m.expected !== undefined ? { expected: m.expected } : {}),
-      at: now,
+      at: m.at ?? now,
     })),
   ];
   return {

@@ -31,6 +31,11 @@ export function enterPocket(root: HTMLElement, { onExit }: { onExit: () => void 
     if (done) return;
     done = true;
     clearTimeout(press);
+    // The finger lifting off (long press) or the click after the second tap would land on whatever sits under
+    // the layer, such as Stop: swallow it.
+    const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
+    document.addEventListener("click", swallow, true);
+    setTimeout(() => document.removeEventListener("click", swallow, true), 600);
     layer.remove();
     onExit();
   };

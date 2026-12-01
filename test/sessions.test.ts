@@ -49,6 +49,11 @@ describe("applySitting", () => {
     expect(second.last).toEqual({ surah: 3, ayah: 123, word: 2 });
   });
 
+  it("keeps the time each mistake was first seen, when the sitting gives one", () => {
+    const m = { errorClass: "omitted_word", location: { surah: 3, ayah: 122, word: 4 }, at: 3000 };
+    expect(applySitting(newSession(1000), sitting({ mistakes: [m] }), 9000).mistakes[0].at).toBe(3000);
+  });
+
   it("keeps the earlier place when the sitting never found one", () => {
     const first = applySitting(newSession(1000), sitting(), 5000);
     expect(applySitting(first, sitting({ ayahs: [], mistakes: [], last: null, seconds: 5 }), 6000).last).toEqual({ surah: 3, ayah: 122, word: 7 });

@@ -67,4 +67,21 @@ describe("enterPocket", () => {
     expect(document.querySelector("[data-pocket]")).toBeNull();
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it("swallows the click that follows the exiting tap, so it can't press a button underneath", () => {
+    const under = document.createElement("button");
+    const pressed = vi.fn();
+    under.addEventListener("click", pressed);
+    document.body.append(under);
+    enterPocket(document.body, { onExit: () => {} });
+    const layer = document.querySelector("[data-pocket]")!;
+    tap(layer);
+    vi.advanceTimersByTime(200);
+    tap(layer);
+    under.click();
+    expect(pressed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    under.click();
+    expect(pressed).toHaveBeenCalledOnce();
+  });
 });

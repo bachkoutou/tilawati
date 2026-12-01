@@ -203,6 +203,8 @@ interface Take {
   base: SessionRecord;
   startedAt: number;
   saveTimer: number;
+  /** Tilawati: when each shown mistake was first seen, by its place and kind. */
+  seen: Map<string, number>;
 }
 
 let take: Take | null = null;
@@ -237,7 +239,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0 };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
     session.subscribe((e) => {
       current.events.push(e);
       current.view.handle(e);
@@ -259,7 +261,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     show("listening");
   } catch (e) {
     prepared?.release();
-    if (e instanceof Error && e.name === "AbortError") return show("idle");
+    if (e instanceof Error && e.name === "AbortError") return show(homeView());
     console.error(e);
     $("load-error-detail").textContent = e instanceof Error ? e.message : String(e);
     show("load-error");
@@ -280,7 +282,9 @@ async function replay() {
   if (!t || starting) return;
   // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
   const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-  await stop(true);
+  await stop(true, false);
+  // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
+  if (getSession(t.base.id)) putSession(t.base);
   await start(t.passage ?? undefined, ready, t.base.id);
 }
 
@@ -288,7 +292,11 @@ async function replay() {
 function saveTake(t: Take) {
   const sitting = {
     ayahs: ayahsRecited(t.events),
-    mistakes: t.session.mistakes().filter(isShown),
+    mistakes: t.session.mistakes().filter(isShown).map((m) => {
+      const k = `${m.location.surah}:${m.location.ayah}:${m.location.word}:${m.errorClass}`;
+      if (!t.seen.has(k)) t.seen.set(k, Date.now());
+      return { ...m, at: t.seen.get(k)! };
+    }),
     last: t.view.last,
     seconds: (performance.now() - t.startedAt) / 1000,
   };
@@ -296,7 +304,7 @@ function saveTake(t: Take) {
   putSession(applySitting(t.base, sitting, Date.now()));
 }
 
-async function stop(quiet = false) {
+async function stop(quiet = false, save = true) {
   const t = take;
   if (!t) return;
   $<HTMLButtonElement>("btn-stop").disabled = true;
@@ -307,7 +315,7 @@ async function stop(quiet = false) {
   }
   take = null;
   clearInterval(t.saveTimer);
-  saveTake(t);
+  if (save) saveTake(t);
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -622,6 +630,10 @@ $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
 window.addEventListener("pagehide", () => {
   if (take) saveTake(take);
   void take?.mic?.stop();
+});
+// Tilawati: a page restored from the back-forward cache comes back with its microphone stopped: end the take.
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && take) void stop();
 });
 // Tilawati: iOS may kill the app once it's in the background: save the sitting on the way out.
 document.addEventListener("visibilitychange", () => {

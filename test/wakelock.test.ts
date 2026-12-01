@@ -39,6 +39,7 @@ describe("keepAwake", () => {
     const lock = keepAwake();
     await flush();
     setVisibility("hidden");
+    f.sentinels[0].released = true; // the browser drops the lock when the page hides
     setVisibility("visible");
     await flush();
     expect(f.request).toHaveBeenCalledTimes(2);
@@ -70,5 +71,16 @@ describe("keepAwake", () => {
     await flush();
     expect(lock.status()).toBe("refused");
     lock.release();
+  });
+
+  it("holds one lock at most, even when requests overlap", async () => {
+    const f = fakeWakeLock();
+    const lock = keepAwake();
+    setVisibility("hidden");
+    setVisibility("visible"); // before the first request resolved
+    await flush();
+    lock.release();
+    await flush();
+    expect(f.sentinels.every((s) => s.released)).toBe(true);
   });
 });

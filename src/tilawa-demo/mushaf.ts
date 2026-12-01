@@ -703,7 +703,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     progress() { wake(); },
     lit(indexes) {
       mode = "rest"; overview = false;
-      lights.said.clear(); lights.current = lights.from = null;
+      lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
       if (indexes.length) void show(indexes[0]);

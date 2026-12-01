@@ -14,6 +14,7 @@ export function keepAwake(onChange?: (status: WakeStatus) => void): Awake {
   let status: WakeStatus = api ? "pending" : "unsupported";
   let sentinel: WakeLockSentinel | null = null;
   let released = false;
+  let asking = false;
 
   const set = (s: WakeStatus) => {
     status = s;
@@ -21,7 +22,8 @@ export function keepAwake(onChange?: (status: WakeStatus) => void): Awake {
   };
 
   const request = async () => {
-    if (!api || released) return;
+    if (!api || released || asking || (sentinel && !sentinel.released)) return;
+    asking = true;
     try {
       const s = await api.request("screen");
       if (released) return void s.release().catch(() => {});
@@ -32,6 +34,8 @@ export function keepAwake(onChange?: (status: WakeStatus) => void): Awake {
       set("held");
     } catch {
       set("refused");
+    } finally {
+      asking = false;
     }
   };
 

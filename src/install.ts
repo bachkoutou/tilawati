@@ -26,8 +26,12 @@ export function isStandalone(): boolean {
 }
 
 export function dismissedAt(): number | null {
-  const v = Number(localStorage.getItem(KEY));
-  return Number.isFinite(v) && v > 0 ? v : null;
+  try {
+    const v = Number(localStorage.getItem(KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null; // storage blocked
+  }
 }
 
 export function dismiss(now: number): void {
