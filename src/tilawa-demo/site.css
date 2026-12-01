@@ -326,3 +326,5 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
+/* Tilawati: while reciting, only the mushaf. The list of mistakes waits for Stop. */
+body[data-view="listening"] #notes-wrap { display: none; }
