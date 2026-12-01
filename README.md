@@ -1,0 +1,51 @@
+# تلاوتي · Tilawati
+
+A personal, Arabic-first web app for reciting the Quran from memory on an iPhone. It follows the
+recitation word by word on a mushaf, marks a missed or wrong word in red the moment it happens, and beeps.
+
+Built on [Tilawa](https://tilawa.dev) (`@tilawa/core`): the speech model runs **on the device**. Audio
+never leaves the phone, and there is no backend.
+
+## Features
+
+- **Live mistakes:** a missed, extra or different word turns red on the mushaf with a beep; a self-correction
+  takes the red back off.
+- **Focus mode:** while reciting, the whole mushaf page fills the screen, with a small player (start over, stop,
+  pocket mode). The page turns on its own at the last word.
+- **Pocket mode:** a black screen that keeps listening (the screen stays awake; locking the phone stops the
+  microphone on iOS).
+- **Sessions:** each recitation is saved on the device. Resume where you stopped (earlier mistakes in a softer
+  red), or start a new one; rename and delete them.
+- **Installable:** add it to the home screen (PWA).
+
+## Develop
+
+Needs Node 22+ and pnpm (through corepack).
+
+```sh
+corepack pnpm install
+corepack pnpm dev        # http://localhost:5173 (and on the local network, for the phone)
+corepack pnpm test       # Vitest
+corepack pnpm typecheck
+corepack pnpm build      # dist/
+```
+
+The speech model and its runtime are fetched from `https://tilawa.dev/v2/` the first time and cached by the
+browser. They are not part of this repository or of the build.
+
+## Deploy
+
+Static files on Cloudflare Workers (`wrangler.jsonc`): `corepack pnpm build && corepack pnpm exec wrangler deploy`.
+
+## Project docs
+
+- Design: [`docs/superpowers/specs/2026-12-01-tilawati-design.md`](docs/superpowers/specs/2026-12-01-tilawati-design.md)
+- Plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
+
+## Credits and licence
+
+- Speech recognition: [Tilawa](https://github.com/yazinsai/tilawa) (© yazinsai). Code MIT, model weights
+  CC BY 4.0. The mushaf view and recitation UI in `src/tilawa-demo/` are forked from Tilawa's `web/frontend`;
+  see [`LICENSE.tilawa`](LICENSE.tilawa).
+- Fonts: Amiri Quran, IBM Plex Sans Arabic and Bricolage Grotesque (SIL Open Font License).
+- Tilawati: [MIT](LICENSE).
