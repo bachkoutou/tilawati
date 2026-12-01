@@ -332,23 +332,23 @@ body[data-view="listening"] #notes-wrap { display: none; }
 
 /* Tilawati focus mode: during a take the mushaf fills the screen. The header goes, the place shrinks to one thin
    line above the page, and a small player of round buttons sits under it. */
-body:is([data-view="listening"], [data-view="stopped"]) .top,
-body:is([data-view="listening"], [data-view="stopped"]) #status { display: none; }
-body:is([data-view="listening"], [data-view="stopped"]) .hero { min-height: 100svh; padding-top: env(safe-area-inset-top); }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .top,
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #status { display: none; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: env(safe-area-inset-top); }
 body[data-view="listening"] .hero { height: 100svh; }
 body[data-view="listening"] :is(.strip, footer) { display: none; }
-body:is([data-view="listening"], [data-view="stopped"]) .stage { min-height: 0; flex: 1; }
-body:is([data-view="listening"], [data-view="stopped"]) .dock { padding-top: 4px; }
-body:is([data-view="listening"], [data-view="stopped"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-body:is([data-view="listening"], [data-view="stopped"]) .layer { padding-block: 0; }
-body:is([data-view="listening"], [data-view="stopped"]) .mushaf { inset: 26px 0 0; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .dock { padding-top: 4px; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .layer { padding-block: 0; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf { inset: 26px 0 0; }
 /* The whole page shows: no fade at its top and bottom. */
-body:is([data-view="listening"], [data-view="stopped"]) .mushaf.leaning canvas { mask-image: none; }
-body:is([data-view="listening"], [data-view="stopped"]) .place-row { min-height: 26px; padding-inline-end: 0; }
-body:is([data-view="listening"], [data-view="stopped"]) .level { height: 18px; }
-body:is([data-view="listening"], [data-view="stopped"]) .place { font-size: 14px; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf.leaning canvas { mask-image: none; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { min-height: 26px; padding-inline-end: 0; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .level { height: 18px; }
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { font-size: 14px; }
 
-#view-listening, #view-stopped { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#view-listening, #view-stopped, #view-ready { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 #view-listening .live-text { display: none; }
 #view-listening .live-mic { width: 30px; height: 30px; }
 #view-listening .live-mic svg { width: 16px; height: 16px; }
@@ -361,11 +361,9 @@ body:is([data-view="listening"], [data-view="stopped"]) .place { font-size: 14px
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
 .round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
 .round-btn svg { width: 20px; height: 20px; }
-#view-stopped .summary { font-size: 15px; flex: 1; }
+#view-stopped .summary, #view-ready .summary { font-size: 15px; flex: 1; }
 
 /* Tilawati: sessions. */
-.text-btn { background: none; border: 0; color: var(--white); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; padding: 6px; justify-self: center; }
-#btn-resume > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessions-page {
   position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain;
   background: var(--blue-deep); color: var(--white);
@@ -389,21 +387,6 @@ body.sessions-open { overflow: hidden; }
 .session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
 .session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
 .session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }
-
-/* Tilawati: the name is the title. No tagline, no separate wordmark. */
-.top { display: none; }
-h1.app-title, body.hero-mushaf h1.app-title {
-  font: 400 clamp(56px, 16vw, 96px) / 1.3 var(--quran); letter-spacing: 0; font-stretch: normal;
-  text-align: center; max-width: none; padding-block: max(18px, env(safe-area-inset-top)) 4px;
-}
-
-/* Tilawati: a saved session on the start screen: no example line, and "continue" is the main button. */
-body.has-session #example { display: none; }
-body.has-session #btn-resume { order: -1; border: 0; background: var(--white); color: var(--blue); }
-body.has-session #btn-start { background: none; border: 1.5px solid var(--white); color: var(--white); }
-
-/* Tilawati: the emerald and gold theme. */
-h1.app-title { color: var(--gold); }
 
 /* Tilawati: "add to home screen" sheet. */
 .install-backdrop {
@@ -437,34 +420,6 @@ h1.app-title { color: var(--gold); }
 @keyframes install-fade { from { opacity: 0; } }
 @keyframes install-rise { from { transform: translateY(40px); opacity: 0; } }
 
-/* Tilawati: the app bar. Fixed on top of every page but the recitation (focus mode hides it). */
-:root { --appbar: 58px; }
-.appbar {
-  position: fixed; inset: 0 0 auto; z-index: 70;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: env(safe-area-inset-top) calc(var(--pad) - 8px) 0; height: calc(var(--appbar) + env(safe-area-inset-top));
-  background: rgb(6 51 42 / 0.82); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  border-bottom: 1px solid rgb(227 194 122 / 0.18);
-}
-body[data-view="listening"] .appbar { display: none; }
-.appbar-home { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--gold); padding: 6px 8px; }
-.appbar-home img { border-radius: 9px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
-.appbar-home span { font: 400 26px/1 var(--quran); padding-top: 4px; }
-.appbar-actions { display: flex; gap: 2px; }
-.appbar-btn {
-  display: grid; justify-items: center; gap: 1px; min-width: 56px; padding: 6px 6px 4px;
-  background: none; border: 0; border-radius: 12px; color: var(--white); font-size: 10.5px; font-weight: 600; line-height: 1.2;
-}
-.appbar-btn span { opacity: 0.85; }
-.appbar-btn:active, .appbar-home:active { background: rgb(252 251 247 / 0.1); }
-/* Room for the bar on every page it sits on. */
-body:not([data-view="listening"]) .hero { padding-top: calc(var(--appbar) + env(safe-area-inset-top) + 6px); }
-.sessions-page { padding-top: calc(var(--appbar) + env(safe-area-inset-top) + 14px); }
-
-/* Home: one main button. With a saved session it's "continue" (a new one is in the bar). */
-body.has-session #btn-start { display: none; }
-#status { display: none; }
-
 /* Settings page. */
 .settings-card { background: rgb(252 251 247 / 0.07); border: 1px solid rgb(252 251 247 / 0.14); border-radius: 16px; padding: 16px; display: grid; gap: 10px; font-size: 14px; }
 .settings-card h3 { font-size: 17px; font-weight: 650; color: var(--gold); }
@@ -475,3 +430,42 @@ body.has-session #btn-start { display: none; }
 .settings-card label.check input { width: 20px; height: 20px; accent-color: var(--gold); }
 .settings-card input[type="range"] { accent-color: var(--gold); height: 32px; border: 0; background: none; padding: 0; }
 .settings-card.tech dl { padding: 0; }
+
+/* Tilawati: the logo, on the first-launch home page only (reading mode has the place line instead). */
+.top { display: none; }
+body[data-view="idle"] .top { display: flex; justify-content: center; height: auto; padding: max(14px, env(safe-area-inset-top)) 0 6px; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--gold); }
+.brand img { border-radius: 10px; box-shadow: 0 3px 10px rgb(0 0 0 / 0.3); }
+.brand span { font: 400 34px/1 var(--quran); padding-top: 6px; }
+#status { display: none; }
+
+/* Tilawati: the bottom bar. A floating pill, icons over labels; it steps aside while reciting. */
+:root { --tabbar: 66px; }
+.tabbar {
+  position: fixed; inset-inline: 12px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 70; display: block;
+  max-width: 520px; margin-inline: auto;
+}
+.tabbar ul {
+  list-style: none; display: flex; justify-content: space-around; gap: 4px; padding: 6px;
+  border-radius: 999px; background: rgb(6 51 42 / 0.78); border: 1px solid rgb(227 194 122 / 0.22);
+  box-shadow: 0 14px 40px -10px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(252 251 247 / 0.06);
+  backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+}
+.tabbar li { flex: 1; }
+body:not(.has-session) .tabbar li[data-needs-session] { display: none; }
+.tab {
+  display: grid; justify-items: center; gap: 2px; width: 100%; padding: 7px 4px 6px; border: 0; border-radius: 999px;
+  background: none; color: rgb(252 251 247 / 0.72); font-size: 11px; font-weight: 600; line-height: 1.2;
+  transition: background-color 0.2s, color 0.2s;
+}
+.tab[aria-current="page"] { color: var(--gold); background: rgb(227 194 122 / 0.14); }
+.tab:active { transform: scale(0.96); }
+/* First launch: one wide "new session" pill. */
+body:not(.has-session) .tab { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 12px; font-size: 16px; color: var(--blue-deep); background: var(--gold); }
+body:is([data-view="listening"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
+
+/* Room for the bar under the player, and under the pages. */
+body:not([data-view="listening"]) .hero { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 10px); }
+body[data-view="ready"] .hero { height: 100svh; }
+.sessions-page { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 24px); z-index: 60; }
+body[data-view="ready"] .hint { display: none; }

@@ -57,7 +57,8 @@ export function offerInstall(): void {
   if (!shouldOfferInstall({ standalone: isStandalone(), dismissedAt: dismissedAt(), now: Date.now(), platform })) return;
 
   setTimeout(() => {
-    if (document.body.dataset.view !== "idle") return; // never over a recitation
+    const view = document.body.dataset.view;
+    if (view !== "idle" && view !== "ready") return; // never over a recitation
     const steps =
       platform === "ios-safari"
         ? `<ol class="install-steps">

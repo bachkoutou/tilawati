@@ -18,8 +18,8 @@ import { beep } from "../feedback/beep";
 import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
-import { applySitting, getSession, loadSessions, newSession, putSession, ayahRuns, type SessionRecord } from "../sessions";
-import { renderSessions, sessionTitle, type SessionsDeps } from "../sessions-ui";
+import { applySitting, getSession, loadSessions, newSession, putSession, type SessionRecord } from "../sessions";
+import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -38,8 +38,9 @@ void cleanupOldClient().then((r) => {
     console.info("tilawa: removed data from the previous demo", r);
 });
 
-type View = "idle" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";
-const VIEWS: View[] = ["idle", "loading", "load-error", "mic-pending", "mic-error", "listening", "stopped"];
+// Tilawati: "ready" is reading mode on the latest session, before ▶.
+type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";
+const VIEWS: View[] = ["idle", "ready", "loading", "load-error", "mic-pending", "mic-error", "listening", "stopped"];
 
 // The stage behind the demo (an open mushaf; the field with ?hero=field or without WebGL2), and the example recitation that
 // plays on it until a take starts.
@@ -75,10 +76,16 @@ function showField() {
 }
 
 function syncStage(view: View) {
-  mushaf?.reading(view === "listening");
-  // Tilawati: with a saved session, the start screen opens on it instead of the example.
-  if (view === "idle" && previewSession()) return;
-  if (view === "idle") return example?.start();
+  // Tilawati: reading mode (one page, in focus) while reciting, and around it.
+  mushaf?.reading(view === "listening" || view === "ready" || view === "stopped");
+  if (view === "ready") {
+    example?.stop();
+    return previewSession();
+  }
+  if (view === "idle") {
+    mushaf?.past([]);
+    return example?.start();
+  }
   example?.stop();
   if (view === "loading") field?.progress(0);
   else if (view === "listening") field?.search([]);
@@ -88,8 +95,10 @@ function syncStage(view: View) {
 function show(view: View) {
   syncStage(view);
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
-  $("recitation").hidden = view !== "listening" && view !== "stopped";
+  $("recitation").hidden = view !== "listening" && view !== "stopped" && view !== "ready";
   document.body.dataset.view = view;
+  document.body.classList.toggle("has-session", loadSessions().length > 0);
+  markTab();
   const passage = $<HTMLButtonElement>("btn-passage");
   passage.disabled = view === "loading" || view === "mic-pending" || view === "listening";
 }
@@ -587,9 +596,6 @@ function syncRange() {
   if (Number(to.value) > max || Number(to.value) < Number(from.value)) to.value = String(Math.min(max, Number(from.value) + 6));
 }
 
-$("passage").addEventListener("toggle", () => {
-  if (($("passage") as HTMLDetailsElement).open) void fillPassagePicker();
-});
 $("passage-surah").addEventListener("change", syncRange);
 $("passage-from").addEventListener("change", syncRange);
 $<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
@@ -598,13 +604,17 @@ $<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
   const fromAyah = Number($<HTMLInputElement>("passage-from").value);
   const toAyah = Number($<HTMLInputElement>("passage-to").value);
   if (!surah || !fromAyah || toAyah < fromAyah) return;
+  closePages();
   void start({ surah, fromAyah, toAyah }, undefined, null);
 });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-start").addEventListener("click", () => void start(undefined, undefined, null));
+$("btn-start").addEventListener("click", () => {
+  closePages();
+  void start(undefined, undefined, null); // inside the tap: iOS opens the microphone
+});
 $("btn-again").addEventListener("click", () => void start(undefined, undefined, activeSessionId));
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
@@ -685,10 +695,8 @@ $("btn-pocket").addEventListener("click", () => {
   t.pocket = enterPocket(document.body, { onExit: () => (t.pocket = null) });
 });
 
-show("idle");
-
 // ---------------------------------------------------------------------------------------------------------------
-// Tilawati: sessions. Resume the latest from the start screen; the sessions page lists, resumes, renames, deletes.
+// Tilawati: sessions, and the pages the bottom bar opens (new session, sessions, settings).
 
 function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
@@ -696,112 +704,90 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
     onResume: (id) => {
-      closeSessions();
+      closePages();
       void start(undefined, undefined, id);
     },
   };
 }
 
-/** The start screen's "continue" button, for the most recent session. */
-function refreshResume() {
-  const latest = loadSessions()[0];
-  const btn = $<HTMLButtonElement>("btn-resume");
-  btn.hidden = !latest;
-  if (!latest) return;
-  btn.dataset.id = latest.id;
-  const runs = ayahRuns(latest.ayahs);
-  const where = latest.last ? { surah: latest.last.surah, to: latest.last.ayah } : runs.at(-1) ?? null;
-  $("resume-label").textContent = latest.name || (where ? `${surahName(where.surah)} ${toArabicDigits(where.to)}` : sessionTitle(latest));
-}
+/** Where the app opens: reading mode on the latest session, or the home page on a first launch. */
+const homeView = (): View => (loadSessions().length ? "ready" : "idle");
 
 /**
- * The start screen with a saved session: the mushaf opens where the latest one stopped, its ayahs in cobalt and its
- * mistakes in soft red, and "continue" is the main button. False (the example plays) without a session or a mushaf.
+ * Reading mode on the latest session: the page where it stopped, its ayahs in green, its mistakes in soft red, and
+ * the surah and ayah on the line above.
  */
-function previewSession(): boolean {
+function previewSession() {
   const latest = loadSessions()[0];
-  document.body.classList.toggle("has-session", !!latest);
-  if (!latest) mushaf?.past([]);
-  if (!latest || !mushaf) return false;
-  example?.stop();
-  const m = mushaf;
+  if (!latest) return;
+  $("ready-label").textContent = latest.name || "تابِع من حيث توقّفت";
+  const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
-    if (document.body.dataset.view !== "idle") return;
+    if (document.body.dataset.view !== "ready") return;
+    $("place").textContent = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const m = mushaf;
+    if (!m) return;
     m.setText(q);
     m.past(latest.mistakes.map((x) => `${x.surah}:${x.ayah}:${displayIndex(x.surah, x.ayah, x.word)}`));
-    const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
     const first = m.index(here.surah, here.ayah);
     m.lit([first, ...latest.ayahs.map((k) => { const [s, a] = k.split(":").map(Number); return m.index(s, a); }).filter((i) => i !== first)]);
   }, () => {});
-  return true;
 }
 
-let surahNames: string[] = [];
-const surahName = (surah: number) => surahNames[surah - 1] ?? `سورة ${toArabicDigits(surah)}`;
+type Page = "new" | "sessions" | "settings";
+let page: Page | null = null;
 
-function openSessions() {
-  $("sessions-page").hidden = false;
+function openPage(p: Page) {
+  page = p;
+  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = x !== p;
   document.body.classList.add("sessions-open");
-  void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
-}
-function closeSessions() {
-  if ($("sessions-page").hidden) return;
-  $("sessions-page").hidden = true;
-  document.body.classList.remove("sessions-open");
-  refreshResume();
-  if (document.body.dataset.view === "idle") syncStage("idle");
+  if (p === "sessions") void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
+  if (p === "new") void fillPassagePicker();
+  markTab();
 }
 
-$("btn-resume").addEventListener("click", (e) => {
-  const id = (e.currentTarget as HTMLElement).dataset.id;
-  if (id) void start(undefined, undefined, id);
+/** Back to what's under the pages: the recitation views. Sessions may have changed (renamed, deleted). */
+function closePages() {
+  if (!page) return;
+  page = null;
+  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = true;
+  document.body.classList.remove("sessions-open");
+  const view = document.body.dataset.view as View;
+  if (view === "idle" || view === "ready") show(homeView());
+  else markTab();
+}
+
+/** Home: reading mode (or the first-launch page), with any page closed. Never interrupts a recitation. */
+function goHome() {
+  const view = document.body.dataset.view as View;
+  page = null;
+  for (const x of ["new", "sessions", "settings"] as const) $(`${x}-page`).hidden = true;
+  document.body.classList.remove("sessions-open");
+  if (view === "listening" || view === "loading" || view === "mic-pending") return markTab();
+  show(homeView());
+}
+
+/** The bar's current tab. */
+function markTab() {
+  const current = page ?? "home";
+  for (const t of ["home", "new", "sessions", "settings"]) {
+    const b = document.getElementById(`tab-${t}`);
+    if (!b) continue;
+    if (t === current) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+}
+
+$("btn-resume").addEventListener("click", () => {
+  const latest = loadSessions()[0];
+  void start(undefined, undefined, latest?.id ?? null); // inside the tap: iOS opens the microphone
 });
-$("btn-sessions-stopped").addEventListener("click", openSessions);
-$("btn-sessions-close").addEventListener("click", closeSessions);
-$("btn-new-session").addEventListener("click", () => {
-  closeSessions();
-  void start(undefined, undefined, null);
-});
-refreshResume();
-void loadQuran().then((q) => {
-  surahNames = surahList(q).map((s) => (AR ? s.name.replace(/^\S+\s/, "") : s.nameEn));
-  refreshResume();
-}, () => {});
+$("tab-home").addEventListener("click", goHome);
+$("tab-new").addEventListener("click", () => (page === "new" ? goHome() : openPage("new")));
+$("tab-sessions").addEventListener("click", () => openPage("sessions"));
+$("tab-settings").addEventListener("click", () => openPage("settings"));
+
+show(homeView());
 
 // Tilawati: invite to add the app to the home screen (iOS: the steps; Android: the browser's prompt).
 offerInstall();
-
-// ---------------------------------------------------------------------------------------------------------------
-// Tilawati: the app bar. Home, a new session, all sessions, settings. Hidden while reciting (focus mode).
-
-function openSettings() {
-  closeSessions();
-  $("settings-page").hidden = false;
-  document.body.classList.add("sessions-open");
-}
-function closeSettings() {
-  $("settings-page").hidden = true;
-  if ($("sessions-page").hidden) document.body.classList.remove("sessions-open");
-}
-
-/** Home: the start screen, with whatever page is open closed. Never interrupts a recitation. */
-function goHome() {
-  closeSettings();
-  closeSessions();
-  const view = document.body.dataset.view as View | undefined;
-  if (view === "stopped" || view === "mic-error" || view === "load-error") show("idle");
-  scrollTo({ top: 0, behavior: "smooth" });
-}
-
-$("nav-home").addEventListener("click", goHome);
-$("nav-new").addEventListener("click", () => {
-  closeSettings();
-  closeSessions();
-  void start(undefined, undefined, null); // inside the tap: iOS opens the microphone
-});
-$("nav-sessions").addEventListener("click", () => {
-  closeSettings();
-  openSessions();
-});
-$("nav-settings").addEventListener("click", openSettings);
-$("btn-settings-close").addEventListener("click", closeSettings);
