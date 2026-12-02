@@ -42,6 +42,10 @@ Static files on Cloudflare Workers (`wrangler.jsonc`): `corepack pnpm build && c
 - Design: [`docs/superpowers/specs/2026-12-01-tilawati-design.md`](docs/superpowers/specs/2026-12-01-tilawati-design.md)
 - Plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
 
+## Author
+
+Made by Anis Berejeb ([@bachkoutou](https://github.com/bachkoutou)).
+
 ## Credits and licence
 
 - Speech recognition: [Tilawa](https://github.com/yazinsai/tilawa) (© yazinsai). Code MIT, model weights

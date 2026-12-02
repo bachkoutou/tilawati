@@ -536,5 +536,6 @@ details.settings-card:not([open]) { gap: 0; }
 .about-tagline { font-size: 22px; font-weight: 650; margin-top: -4px; }
 #btn-share { background: var(--gold); color: var(--blue-deep); }
 .share-note { text-align: center; font-size: 14px; color: var(--gold); }
+.about-author { text-align: center; font-size: 15px; font-weight: 600; opacity: 0.85; }
 .about-links { text-align: center; font-size: 14px; opacity: 0.75; }
 .about-links a { text-decoration: underline; text-underline-offset: 3px; }
