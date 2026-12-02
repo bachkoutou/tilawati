@@ -2,6 +2,22 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var langs = ["ar", "en", "fr"], lang = "en", stored = null;
+        try { stored = localStorage.getItem("tilawati-site-lang"); } catch (e) {}
+        if (langs.indexOf(stored) >= 0) lang = stored;
+        else {
+          var nav = navigator.languages || [];
+          for (var i = 0; i < nav.length; i++) {
+            var base = String(nav[i]).toLowerCase().split("-")[0];
+            if (langs.indexOf(base) >= 0) { lang = base; break; }
+          }
+        }
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>تلاوتي · Tilawati</title>
     <meta name="description" content="تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة على المصحف، وينبّهك فور الخطأ. صوتك لا يغادر جهازك." />
@@ -63,59 +79,232 @@
 
       footer { padding: 28px 24px calc(env(safe-area-inset-bottom) + 36px); border-top: 1px solid rgb(227 194 122 / 0.14); text-align: center; font-size: 14px; color: rgb(252 251 247 / 0.6); }
       footer p + p { margin-top: 6px; }
+
+      /* The language: the switcher at the top, and what changes with the direction. */
+      .langs { position: absolute; top: calc(env(safe-area-inset-top) + 14px); inset-inline-end: 16px; z-index: 1; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(6 51 42 / 0.6); border: 1px solid rgb(227 194 122 / 0.2); }
+      .langs button { border: 0; background: none; color: rgb(252 251 247 / 0.7); font: 700 13px/1 var(--sans); padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+      .langs button[aria-pressed="true"] { background: var(--gold); color: var(--deep); }
+      button.btn { border: 1.5px solid rgb(252 251 247 / 0.4); background: none; color: inherit; font-family: inherit; cursor: pointer; }
+      .share-note { margin-top: 12px; font-size: 14px; color: var(--gold); }
+      html:not([lang="ar"]) .en { display: none; } /* the English line under the Arabic one */
+      html[dir="ltr"] .install li::before { content: counter(s); }
     </style>
   </head>
   <body>
+    <nav class="langs" aria-label="اللغة" data-i18n-label="languages">
+      <button type="button" data-lang="ar" lang="ar">العربية</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="fr" lang="fr">Français</button>
+    </nav>
     <header class="hero">
       <img class="logo" src="icon.png" alt="" width="112" height="112" />
       <h1 class="name">تلاوتي</h1>
-      <p class="tagline">تفرّغ لتلاوتك</p>
-      <p class="lead">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
+      <p class="tagline" data-i18n="tagline">تفرّغ لتلاوتك</p>
+      <p class="lead" data-i18n="lead">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
       <p class="en">Recite the Quran from memory. Tilawati follows you word by word, and flags a slip the moment it happens.</p>
       <div class="actions">
-        <a class="btn btn-main" href="https://tilawati.anisberejebzaytouna.workers.dev">افتح التطبيق</a>
-        <a class="btn btn-ghost" href="https://github.com/bachkoutou/tilawati">الشيفرة على GitHub</a>
+        <a class="btn btn-main" href="https://tilawati.anisberejebzaytouna.workers.dev" data-i18n="open">افتح التطبيق</a>
+        <a class="btn btn-ghost" href="https://github.com/bachkoutou/tilawati" data-i18n="code">الشيفرة على GitHub</a>
+        <button id="share" class="btn btn-ghost" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" /></svg><span data-i18n="share">شارك</span></button>
       </div>
+      <p id="share-note" class="share-note" role="status" hidden data-i18n="copied">نُسخ الرابط. ألصقه حيث تشاء.</p>
     </header>
 
-    <p class="ayah">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا<small>المزمّل ٤</small></p>
+    <p class="ayah">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا<small data-i18n="surah-ref">المزمّل ٤</small></p>
 
-    <section class="features" aria-label="المزايا">
+    <section class="features" aria-label="المزايا" data-i18n-label="features">
       <article class="card">
         <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></svg></span>
-        <h3>يتابعك على المصحف</h3>
-        <p>صفحة المصحف كاملة أمامك، والكلمة التي تقرؤها مضاءة، وتُقلب الصفحة وحدها عند آخر كلمة.</p>
+        <h3 data-i18n="f1">يتابعك على المصحف</h3>
+        <p data-i18n="f1-text">صفحة المصحف كاملة أمامك، والكلمة التي تقرؤها مضاءة، وتُقلب الصفحة وحدها عند آخر كلمة.</p>
       </article>
       <article class="card">
         <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 3v10M12 17.5v.5" /><circle cx="12" cy="12" r="10" /></svg></span>
-        <h3>تنبيه فوري عند الخطأ</h3>
-        <p>كلمة ناقصة أو زائدة أو مختلفة؟ تظهر <span class="red">بالأحمر</span> مع صفّارة، وتعود إن صحّحت.</p>
+        <h3 data-i18n="f2">تنبيه فوري عند الخطأ</h3>
+        <p data-i18n-html="f2-text">كلمة ناقصة أو زائدة أو مختلفة؟ تظهر <span class="red">بالأحمر</span> مع صفّارة، وتعود إن صحّحت.</p>
       </article>
       <article class="card">
         <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg></span>
-        <h3>وضع الجيب</h3>
-        <p>شاشة سوداء والاستماع مستمر: ضع الهاتف جانبًا واقرأ، وتسمع التنبيه إن أخطأت.</p>
+        <h3 data-i18n="f3">وضع الجيب</h3>
+        <p data-i18n="f3-text">شاشة سوداء والاستماع مستمر: ضع الهاتف جانبًا واقرأ، وتسمع التنبيه إن أخطأت.</p>
       </article>
       <article class="card">
         <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
-        <h3>صوتك لا يغادر جهازك</h3>
-        <p>التعرّف على التلاوة يجري على هاتفك. لا حسابات، ولا خوادم، ولا تسجيل. جلساتك محفوظة عندك.</p>
+        <h3 data-i18n="f4">صوتك لا يغادر جهازك</h3>
+        <p data-i18n="f4-text">التعرّف على التلاوة يجري على هاتفك. لا حسابات، ولا خوادم، ولا تسجيل. جلساتك محفوظة عندك.</p>
       </article>
     </section>
 
     <section class="install">
-      <h2>ثبّته على الآيفون</h2>
+      <h2 data-i18n="install">ثبّته على الآيفون</h2>
       <ol>
-        <li>افتح التطبيق في Safari.</li>
-        <li>اضغط زر المشاركة (أو ⋯ ثم مشاركة).</li>
-        <li>اختر «إضافة إلى الشاشة الرئيسية»، وافتحه من أيقونته.</li>
+        <li data-i18n="i1">افتح التطبيق في Safari.</li>
+        <li data-i18n="i2">اضغط زر المشاركة (أو ⋯ ثم مشاركة).</li>
+        <li data-i18n="i3">اختر «إضافة إلى الشاشة الرئيسية»، وافتحه من أيقونته.</li>
       </ol>
     </section>
 
     <footer>
-      <p>صنعه <bdi>Anis Berejeb</bdi></p>
-      <p>مبني على مشروع <a href="https://tilawa.dev">Tilawa</a> المفتوح المصدر (الشيفرة MIT، والنموذج CC BY 4.0).</p>
-      <p>تلاوتي مفتوح المصدر بترخيص MIT · <a href="https://github.com/bachkoutou/tilawati">GitHub</a></p>
+      <p data-i18n-html="author">صنعه <bdi>Anis Berejeb</bdi></p>
+      <p data-i18n-html="credit">مبني على مشروع <a href="https://tilawa.dev">Tilawa</a> المفتوح المصدر (الشيفرة MIT، والنموذج CC BY 4.0).</p>
+      <p data-i18n-html="license">تلاوتي مفتوح المصدر بترخيص MIT · <a href="https://github.com/bachkoutou/tilawati">GitHub</a></p>
     </footer>
+    <script id="site-texts">
+      // The page's English and French (its Arabic is written above). data-i18n: text; data-i18n-html: text with
+      // markup (from this table only); data-i18n-label: aria-label. test/site.test.ts checks every key has both.
+      var TEXTS = {
+        "tagline": {
+          "en": "Focus on your recitation",
+          "fr": "Concentrez-vous sur votre récitation"
+        },
+        "lead": {
+          "en": "Recite the Quran from memory, and تلاوتي Tilawati follows you word by word on the mushaf. If a word is dropped or different, it lights up in red with a beep: you correct it and go on.",
+          "fr": "Récitez le Coran de mémoire, et تلاوتي Tilawati vous suit mot à mot sur le mushaf. Si un mot manque ou diffère, il s'allume en rouge avec un bip : vous corrigez et continuez."
+        },
+        "open": {
+          "en": "Open the app",
+          "fr": "Ouvrir l'application"
+        },
+        "code": {
+          "en": "Code on GitHub",
+          "fr": "Code sur GitHub"
+        },
+        "surah-ref": {
+          "en": "Al-Muzzammil 4",
+          "fr": "Al-Muzzammil 4"
+        },
+        "features": {
+          "en": "Features",
+          "fr": "Fonctionnalités"
+        },
+        "f1": {
+          "en": "Follows you on the mushaf",
+          "fr": "Vous suit sur le mushaf"
+        },
+        "f1-text": {
+          "en": "The whole mushaf page in front of you, the word you're reciting lit, and the page turns by itself at its last word.",
+          "fr": "La page entière du mushaf devant vous, le mot récité éclairé, et la page se tourne d'elle-même au dernier mot."
+        },
+        "f2": {
+          "en": "A warning the moment you slip",
+          "fr": "Une alerte dès l'erreur"
+        },
+        "f2-text": {
+          "en": "A missing, extra or different word? It shows <span class=\"red\">in red</span> with a beep, and clears if you correct it.",
+          "fr": "Un mot manquant, ajouté ou différent ? Il apparaît <span class=\"red\">en rouge</span> avec un bip, et s'efface si vous corrigez."
+        },
+        "f3": {
+          "en": "Pocket mode",
+          "fr": "Mode poche"
+        },
+        "f3-text": {
+          "en": "A black screen that keeps listening: put the phone aside and recite; you'll hear the beep if you slip.",
+          "fr": "Un écran noir qui continue d'écouter : posez le téléphone et récitez ; vous entendrez le bip en cas d'erreur."
+        },
+        "f4": {
+          "en": "Your voice never leaves your device",
+          "fr": "Votre voix ne quitte jamais votre appareil"
+        },
+        "f4-text": {
+          "en": "The recognition runs on your phone. No accounts, no servers, no recordings. Your sessions stay with you.",
+          "fr": "La reconnaissance se fait sur votre téléphone. Ni compte, ni serveur, ni enregistrement. Vos séances restent chez vous."
+        },
+        "install": {
+          "en": "Install it on iPhone",
+          "fr": "Installez-la sur iPhone"
+        },
+        "i1": {
+          "en": "Open the app in Safari.",
+          "fr": "Ouvrez l'application dans Safari."
+        },
+        "i2": {
+          "en": "Tap the Share button (or ⋯ then Share).",
+          "fr": "Touchez le bouton Partager (ou ⋯ puis Partager)."
+        },
+        "i3": {
+          "en": "Choose “Add to Home Screen”, and open it from its icon.",
+          "fr": "Choisissez « Sur l'écran d'accueil », puis ouvrez-la depuis son icône."
+        },
+        "author": {
+          "en": "Made by <bdi>Anis Berejeb</bdi>",
+          "fr": "Créé par <bdi>Anis Berejeb</bdi>"
+        },
+        "credit": {
+          "en": "Built on the open-source <a href=\"https://tilawa.dev\">Tilawa</a> project (code MIT, model CC BY 4.0).",
+          "fr": "Construit sur le projet open source <a href=\"https://tilawa.dev\">Tilawa</a> (code MIT, modèle CC BY 4.0)."
+        },
+        "license": {
+          "en": "تلاوتي Tilawati is open source under the MIT licence · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>",
+          "fr": "تلاوتي Tilawati est open source sous licence MIT · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>"
+        },
+        "share": {
+          "en": "Share",
+          "fr": "Partager"
+        },
+        "copied": {
+          "en": "Link copied. Paste it wherever you like.",
+          "fr": "Lien copié. Collez-le où vous voulez."
+        },
+        "share-text": {
+          "en": "تلاوتي Tilawati: recite the Quran from memory; it follows you word by word and tells you when you slip.",
+          "fr": "تلاوتي Tilawati : récitez le Coran de mémoire ; elle vous suit mot à mot et vous signale les erreurs."
+        },
+        "languages": {
+          "en": "Language",
+          "fr": "Langue"
+        }
+      };
+      (function () {
+        var root = document.documentElement;
+        var marked = document.querySelectorAll("[data-i18n], [data-i18n-html], [data-i18n-label]");
+        var arabic = new Map();
+        marked.forEach(function (el) {
+          arabic.set(el, { text: el.innerHTML, label: el.getAttribute("aria-label") });
+        });
+        var arTitle = document.title;
+        function apply(lang) {
+          root.lang = lang;
+          root.dir = lang === "ar" ? "rtl" : "ltr";
+          marked.forEach(function (el) {
+            var a = arabic.get(el), key;
+            if ((key = el.getAttribute("data-i18n-label"))) el.setAttribute("aria-label", lang === "ar" ? a.label : TEXTS[key][lang]);
+            if ((key = el.getAttribute("data-i18n"))) {
+              if (lang === "ar") el.innerHTML = a.text; else el.textContent = TEXTS[key][lang];
+            }
+            if ((key = el.getAttribute("data-i18n-html"))) el.innerHTML = lang === "ar" ? a.text : TEXTS[key][lang];
+          });
+          document.title = arTitle;
+          document.querySelectorAll(".langs button").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+          });
+        }
+        apply(root.lang);
+        document.querySelectorAll(".langs button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var lang = b.getAttribute("data-lang");
+            try { localStorage.setItem("tilawati-site-lang", lang); } catch (e) {}
+            apply(lang);
+          });
+        });
+        // Share this page: the system's share sheet where there is one, else the link copied.
+        document.getElementById("share").addEventListener("click", function () {
+          var lang = root.lang;
+          var data = {
+            title: document.title,
+            text: lang === "ar" ? "تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة وينبّهك عند الخطأ." : TEXTS["share-text"][lang],
+            url: location.href.split("#")[0],
+          };
+          if (navigator.share) {
+            navigator.share(data).catch(function () {});
+            return;
+          }
+          var note = document.getElementById("share-note");
+          Promise.resolve(navigator.clipboard && navigator.clipboard.writeText(data.url)).then(function () {
+            note.hidden = false;
+            setTimeout(function () { note.hidden = true; }, 3000);
+          }, function () {});
+        });
+      })();
+    </script>
   </body>
 </html>
