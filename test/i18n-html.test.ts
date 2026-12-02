@@ -28,6 +28,14 @@ describe("the page's texts", () => {
     expect(document.title).toBe("تلاوتي · Tilawati");
     expect(document.querySelector("#beep-on")).not.toBeNull(); // a label's input stays
   });
+  it("changes the page's title only for the whole page", () => {
+    document.title = "x";
+    const part = document.createElement("div");
+    part.innerHTML = '<p data-i18n="start">ابدأ</p>';
+    applyHtmlTexts("en", part);
+    expect(part.textContent).toBe("Start");
+    expect(document.title).toBe("x");
+  });
   it("leaves the Arabic page as written", () => {
     const before = document.documentElement.innerHTML;
     applyHtmlTexts("ar");

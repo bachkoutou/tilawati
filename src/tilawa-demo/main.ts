@@ -215,15 +215,17 @@ function loadTilawa(): Promise<Tilawa> {
 
 function renderTech(tl: Tilawa) {
   const backend = tl.model.backend;
-  const runsOn = backend.includes("webgpu") ? "WebGPU (your graphics chip)" : "WebAssembly (WASM, your processor)";
+  const runsOn = backend.includes("webgpu")
+    ? t("WebGPU (your graphics chip)", "WebGPU (معالج الرسوميات)", "WebGPU (votre puce graphique)")
+    : t("WebAssembly (WASM, your processor)", "WebAssembly (WASM، معالجك)", "WebAssembly (WASM, votre processeur)");
   const rows: [string, string][] = [
-    ["Runs on", runsOn],
-    ["Model", `${tl.model.id}@${tl.model.version} (${tl.model.tier} tier)`],
-    ["Engine", `@tilawa/core ${tl.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
-    ["Reference", tl.capabilities.referenceVersion],
-    ["Cross-origin isolated", globalThis.crossOriginIsolated ? "yes" : "no"],
+    [t("Runs on", "يعمل على", "Fonctionne avec"), runsOn],
+    [t("Model", "النموذج", "Modèle"), `${tl.model.id}@${tl.model.version} (${tl.model.tier})`],
+    [t("Engine", "المحرّك", "Moteur"), `@tilawa/core ${tl.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
+    [t("Reference", "المرجع", "Référence"), tl.capabilities.referenceVersion],
+    [t("Cross-origin isolated", "معزول عن المصادر الأخرى", "Isolé (cross-origin)"), globalThis.crossOriginIsolated ? t("yes", "نعم", "oui") : t("no", "لا", "non")],
   ];
-  if (tl.model.fallbacks.length) rows.splice(1, 0, ["Skipped", tl.model.fallbacks.join("; ")]);
+  if (tl.model.fallbacks.length) rows.splice(1, 0, [t("Skipped", "تُخطّي", "Ignoré"), tl.model.fallbacks.join("; ")]);
   const dl = $("tech-list");
   dl.replaceChildren(
     ...rows.flatMap(([k, v]) => {
@@ -620,10 +622,10 @@ function summary(quran: QuranText, recited: { surah: number; ayah: number }[], m
     while (i + 1 < recited.length && recited[i + 1].surah === first.surah && recited[i + 1].ayah === last.ayah + 1) last = recited[++i];
     i++;
     const name = surahLabel(quran.get(ayahKey(first.surah, first.ayah)), first.surah);
-    runs.push(`${name} ${first.surah}:${first.ayah}${last.ayah !== first.ayah ? `–${last.ayah}` : ""}`);
+    runs.push(`${name} ${num(first.surah)}:${num(first.ayah)}${last.ayah !== first.ayah ? `–${num(last.ayah)}` : ""}`);
   }
   if (AR) {
-    const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${mistakes} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
+    const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${num(mistakes)} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
     return `قرأتَ ${runs.join("، ")}. ${notes}`;
   }
   if (LANG === "fr") {
@@ -643,13 +645,13 @@ function surahLabel(ayah: { surahName: string; surahNameEn: string } | undefined
 const MIC_HELP_AR = {
   denied: ["الميكروفون محجوب.", "يحتاج تلاوة الميكروفون ليسمعك. اسمح به من الأيقونة بجانب شريط العنوان (أو من إعدادات الموقع في متصفحك)، ثم حاول مرة أخرى. على الآيفون: الإعدادات › Safari › الميكروفون."],
   unavailable: ["لم نجد ميكروفونًا.", "وصّل ميكروفونًا، أو أغلق التطبيقات التي قد تستخدمه، ثم حاول مرة أخرى."],
-  "insecure-context": ["هذه الصفحة لا تستطيع استخدام الميكروفون.", "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح https://tilawa.dev مباشرة."],
+  "insecure-context": ["هذه الصفحة لا تستطيع استخدام الميكروفون.", "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح التطبيق من عنوانه الآمن (https)."],
 } as const;
 
 const MIC_HELP_FR = {
   denied: ["L'accès au micro est bloqué.", "Tilawa a besoin du micro pour vous entendre. Autorisez-le depuis l'icône à côté de la barre d'adresse (ou dans les réglages du site de votre navigateur), puis réessayez. Sur iPhone : Réglages › Safari › Microphone."],
   unavailable: ["Aucun micro trouvé.", "Branchez un micro, ou fermez les applications qui pourraient l'utiliser, puis réessayez."],
-  "insecure-context": ["Cette page ne peut pas utiliser le micro.", "Les navigateurs n'autorisent le micro que sur les pages sécurisées (https). Ouvrez https://tilawa.dev directement."],
+  "insecure-context": ["Cette page ne peut pas utiliser le micro.", "Les navigateurs n'autorisent le micro que sur les pages sécurisées (https). Ouvrez l'application depuis son adresse sécurisée (https)."],
 } as const;
 
 const MIC_HELP = {
@@ -663,7 +665,7 @@ const MIC_HELP = {
   ],
   "insecure-context": [
     "This page can't use the microphone.",
-    "Browsers only allow the microphone on secure (https) pages. Open https://tilawa.dev directly.",
+    "Browsers only allow the microphone on secure (https) pages. Open the app from its secure (https) address.",
   ],
 } as const;
 
@@ -1252,16 +1254,18 @@ renderDiagnostics();
 // Tilawati: the interface's language. Applied by loading the page again: never during a recitation.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) {
   r.checked = r.value === LANG;
-  r.addEventListener("change", () => {
-    if (!r.checked || !isLang(r.value)) return;
+  // A click, not a change: tapping the language already shown (guessed from the browser) makes it the choice.
+  r.addEventListener("click", () => {
+    if (!isLang(r.value)) return;
     if (take || starting || switching) {
       for (const o of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) o.checked = o.value === LANG;
       $("lang-note").hidden = false;
       return;
     }
+    $("lang-note").hidden = true;
     settings.lang = r.value;
     saveSettings(settings);
-    location.reload();
+    if (r.value !== LANG) location.reload();
   });
 }
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
@@ -1433,6 +1437,7 @@ function openPage(p: Page) {
   document.body.classList.add("sessions-open");
   if (p === "sessions") void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
   if (p === "new") void fillPassagePicker();
+  if (p === "settings" && !take) $("lang-note").hidden = true; // the recitation it waited for is over
   markTab();
 }
 

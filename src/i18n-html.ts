@@ -108,5 +108,5 @@ export function applyHtmlTexts(lang: Lang, root: ParentNode = document): void {
     const v = text(el.dataset.i18nTitle);
     if (v !== null) el.setAttribute("title", v);
   }
-  document.title = HTML_TEXTS.name[lang];
+  if (root === document) document.title = HTML_TEXTS.name[lang];
 }
