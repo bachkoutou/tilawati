@@ -253,11 +253,29 @@ interface Take {
   seen: Map<string, number>;
   /** Tilawati: harakat warnings on: what follows the early layer through the take (see harakat.ts). */
   harakat: { watch: HarakatWatch; reference: Reference; carry: Parameters<typeof decodeEarly>[1]; seen: number } | null;
+  /** Tilawati: how the microphone's sound came through (diagnostics' «mic:» line): to tell a deaf take from a lost one. */
+  sound: Sound;
   /** Tilawati: diagnostics on: what the engine said during the take, for the report. */
   diag: { model: string; checker: string[]; places: string[]; last: string } | null;
 }
 
 let take: Take | null = null;
+
+interface Sound {
+  /** Level readings (50 a second), those above -50 dB, and the loudest. */
+  levels: number;
+  loud: number;
+  maxDb: number;
+  context: AudioContext | null;
+  track: MediaStreamTrack | null;
+  start: string;
+  end: string;
+}
+
+function audioState(s: Sound, beepCtx: AudioContext | null): string {
+  const c = s.context, k = s.track;
+  return `mic ${c ? `${c.state} ${c.sampleRate}Hz` : "?"}, track ${k ? `${k.readyState}${k.muted ? " muted" : ""}${k.enabled ? "" : " disabled"}` : "?"}, beep ${beepCtx?.state ?? "-"}`;
+}
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
 let lastStart: { passage?: MemorizationPassage; sessionId: string | null } = { sessionId: null };
@@ -266,6 +284,7 @@ let starting = false;
 async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: string | null = null) {
   if (starting || take) {
     ready?.prepared?.release();
+    closeLater(ready?.audio ?? null);
     return;
   }
   starting = true;
@@ -275,6 +294,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
   // on stop *before* the session's final events, so mistakes confirmed at the end would beep into a closed context.
   const audio = ready ? ready.audio : beepContext();
+  let owned = false; // the take owns `audio` (stop() closes it)
   try {
     show("loading");
     const [tilawa, quran, reference] = await Promise.all([
@@ -297,6 +317,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
+      sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null }, seen: 0 } : null,
       diag: evidenceOn && settings.diagnostics ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
     session.subscribe((e) => {
@@ -309,15 +330,30 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       else if (!current.harakat) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
     });
     try {
-      const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };
+      const sound = current.sound;
+      const onLevel = (db: number) => {
+        meter(db);
+        sound.levels++;
+        if (db > -50) sound.loud++;
+        sound.maxDb = Math.max(sound.maxDb, db);
+      };
+      const mine = prepared;
+      const mic = prepared ? { onLevel, prepared } : { onLevel };
       prepared = null;
       current.mic = await tilawa.listen(session, mic);
+      if (mine) {
+        sound.context = mine.context;
+        sound.track = (await mine.stream).getAudioTracks()[0] ?? null;
+      }
+      sound.start = audioState(sound, audio);
     } catch (e) {
       session.dispose();
+      closeLater(audio);
       showMicError(e);
       return;
     }
     take = current;
+    owned = true;
     current.startedAt = performance.now();
     current.saveTimer = window.setInterval(() => {
       saveTake(current);
@@ -331,6 +367,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     show("listening");
   } catch (e) {
     prepared?.release();
+    if (!owned) closeLater(audio);
     if (e instanceof Error && e.name === "AbortError") return show(homeView());
     console.error(e);
     $("load-error-detail").textContent = e instanceof Error ? e.message : String(e);
@@ -361,6 +398,7 @@ async function replay() {
       await stopped;
     } catch (e) {
       ready.prepared?.release();
+      closeLater(ready.audio);
       throw e;
     }
     // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
@@ -406,6 +444,7 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
       saved = await stopping;
     } catch (e) {
       ready.prepared?.release();
+      closeLater(ready.audio);
       throw e;
     }
     await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
@@ -511,6 +550,7 @@ function reportTake(t: Take) {
       recited: ayahsRecited(t.events).map((a) => `${a.surah}:${a.ayah}`),
       checker: t.diag.checker,
       places: t.diag.places,
+      mic: `start: ${t.sound.start} · end: ${t.sound.end} · levels ${t.sound.levels} (${t.sound.loud} above -50 dB), loudest ${Math.round(t.sound.maxDb)} dB`,
       evidence: t.session.evidence(),
     }));
   } catch (e) {
@@ -524,6 +564,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   const t = take;
   if (!t) { micFree?.(); return false; }
   $<HTMLButtonElement>("btn-stop").disabled = true;
+  t.sound.end = audioState(t.sound, t.audio);
   try {
     await t.mic?.stop(); // ends the session: its final events arrive through subscribe
   } catch (e) {
@@ -542,6 +583,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   reportTake(t);
   t.pocket?.exit();
   t.awake?.release();
+  closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
   const mistakes = t.view.mistakes();
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
@@ -1195,13 +1237,21 @@ $("beep-volume").addEventListener("change", () => {
   saveSettings(settings);
 });
 
-let beepCtx: AudioContext | null = null;
-/** Call inside a tap: iOS only lets a context play if it was created or resumed in a user gesture. */
+/**
+ * Call inside a tap: iOS only lets a context play if it was created or resumed in a user gesture. A new one each
+ * time, closed when its take ends (closeLater): on iOS, a context kept from the take before left the next take's
+ * microphone silent (only the first take after opening the app heard anything).
+ */
 function beepContext(): AudioContext | null {
   if (typeof AudioContext === "undefined") return null;
-  if (!beepCtx || beepCtx.state === "closed") beepCtx = new AudioContext();
-  void beepCtx.resume().catch(() => {});
-  return beepCtx;
+  const ctx = new AudioContext();
+  void ctx.resume().catch(() => {});
+  return ctx;
+}
+
+/** Closes a beep's context once its last beep has played. */
+function closeLater(ctx: AudioContext | null) {
+  if (ctx) setTimeout(() => void ctx.close().catch(() => {}), 1000);
 }
 
 function mistakeBeep() {
@@ -1237,6 +1287,7 @@ if (DEBUG) debugLog("debug on");
 $("btn-test-beep").addEventListener("click", () => {
   const ctx = beepContext();
   if (ctx) beep(ctx, { volume: Number($<HTMLInputElement>("beep-volume").value) });
+  closeLater(ctx);
 });
 
 $("btn-hifz").addEventListener("click", () => {
