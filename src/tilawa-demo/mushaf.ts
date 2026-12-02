@@ -43,8 +43,10 @@ export interface Mushaf {
   follow(surah: number, ayah: number, word: number): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
   mark(surah: number, ayah: number, word: number, on: boolean): void;
-  /** Tilawati: erases every mistake drawn: this take's and earlier sittings'. */
+  /** Tilawati: erases every mistake drawn: this take's and earlier sittings', and the warnings. */
   clearMarks(): void;
+  /** Tilawati: a harakat or madd warning on a word (display index), in orange. */
+  warn(surah: number, ayah: number, word: number): void;
   /** Tilawati: mistakes from earlier sittings ("surah:ayah:displayWord"), in a softer red until replaced. */
   past(keys: string[]): void;
   /** The whole text, from the engine's display text. */
@@ -144,7 +146,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
+  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -664,7 +666,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   // ------------------------------------------------------------------------------------------- The take's lights
   const bump = () => { version++; wake(); };
   function clear() {
-    lights.said.clear(); lights.marks.clear(); lights.lits.clear(); lights.glows.clear();
+    lights.said.clear(); lights.marks.clear(); lights.warns.clear(); lights.lits.clear(); lights.glows.clear();
     lights.current = lights.from = null;
     ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
     bump();
@@ -740,6 +742,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     clearMarks() {
       lights.marks.clear();
       lights.pasts.clear();
+      lights.warns.clear();
+      bump();
+    },
+    warn(s, a, w) {
+      lights.warns.add(`${s}:${a}:${w}`);
       bump();
     },
     past(keys) {

@@ -16,6 +16,7 @@ const GOLD = "#b48632";
 const GOLD_LIGHT = "#dcbc75";
 const PAPER = "#f5edd9";
 const HEAT = "#d3121c"; // Tilawati: mistakes in red (upstream: orange #c9560a)
+const WARN = "#c9560a"; // Tilawati: harakat and madd warnings in orange
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
@@ -448,6 +449,8 @@ export interface Lights {
   marks: Set<string>;
   /** Tilawati: mistakes from earlier sittings of the session ("surah:ayah:word"). */
   pasts: Set<string>;
+  /** Tilawati: words with a harakat or madd warning (orange). */
+  warns: Set<string>;
   lits: Set<string>;
   current: string | null;
   /** The word the cursor glides from, and when it set off. */
@@ -525,7 +528,7 @@ export class PageArt {
       }
       // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
       const mark = l.marks.has(w.k) || l.pasts.has(w.k);
-      const ink = mark ? HEAT : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
+      const ink = mark ? HEAT : l.warns.has(w.k) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 
@@ -598,6 +601,10 @@ export class PageArt {
       if ((l.marks.has(w.k) || l.pasts.has(w.k)) && w.k !== l.current) {
         const [x, y, bw, bh] = box(w);
         g.fillStyle = "rgba(211, 18, 28, 0.2)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
+      }
+      else if (l.warns.has(w.k) && w.k !== l.current) {
+        const [x, y, bw, bh] = box(w);
+        g.fillStyle = "rgba(201, 86, 10, 0.18)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }
       if (look.hover) {
         const [x, y, bw, bh] = box(w);

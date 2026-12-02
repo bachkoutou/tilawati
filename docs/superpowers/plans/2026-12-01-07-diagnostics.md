@@ -13,6 +13,6 @@ the correct readings with the right one. Word-final vowels (case endings) are no
 - [x] 2. Setting «التشخيص (تجريبي)»: record on/off (reloads the engine with `recordEvidence`), copy the report (or a
   text box to copy by hand), clear.
 - [x] 3. `/code-review` and fixes.
-- [ ] 4. On the iPhone: recite with deliberate harakat and madd mistakes, copy the report, and compare offline with
+- [x] 4. On the iPhone: recite with deliberate harakat and madd mistakes, copy the report, and compare offline with
   ref-v3.
 - [ ] 5. If the early layer holds up on a real voice: orange, non-blocking warnings (experimental setting).
