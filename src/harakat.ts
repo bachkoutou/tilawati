@@ -6,9 +6,10 @@
  *
  * - "haraka": a vowel inside a word heard as another short vowel (نَعْبَدُ for نَعْبُدُ, المستقَيم for المستقِيم).
  * - "madd": a long vowel heard short (الرَّحِمِ for الرَّحِيمِ).
+ * - "added": a madd at a word's end that isn't there (صراطا for صراطَ, عليهمو for عليهم).
  *
  * A word's last short vowel is never judged: stopping on a word (waqf) or joining it drops or changes it (case
- * endings, tanween). A madd there is (الرَّحِيم). The early
+ * endings, tanween), unless it is said long. A madd there is judged (الرَّحِيم). The early
  * layer must be clearly sure of what it heard, and clearly unsure of the expected vowel.
  */
 
@@ -28,7 +29,7 @@ export interface EarlyToken {
 export interface Warning {
   /** Global word index (see Words). */
   word: number;
-  kind: "haraka" | "madd";
+  kind: "haraka" | "madd" | "added";
   expected: string;
   heard: string;
 }
@@ -37,6 +38,8 @@ export interface Warning {
 export interface Words {
   count: number;
   sounds(word: number): string | null;
+  /** Whether the word's last vowel, short here (joined to the next word), is said long at a stop (أنا، إلا، في). */
+  longAtStop?(word: number): boolean;
 }
 
 /** Decodes the early layer's rows: per frame its likeliest token, blanks skipped, repeats merged. */
@@ -73,6 +76,15 @@ export const HEARD_MIN = 0.5;
 /** At the first lock of a take, how many words before it may be judged. */
 const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
+/** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
+export const ADDED_MIN = 0.5;
+export const ADDED_SHORT_MAX = 0.5;
+/** How long a pause on a word before it is judged (ms). */
+export const PAUSE_MS = 1200;
+/** And how long nothing has been said (40 ms frames). */
+const SILENT_FRAMES = 12;
+/** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
+const AFTER_FRAMES = 10;
 
 type Exp = { tok: string; word: number; judged: boolean };
 
@@ -92,7 +104,8 @@ function align(exp: Exp[], heard: EarlyToken[]): [number, number][] {
     for (let j = 1; j <= m; j++) {
       const s = Math.max(0, H[i - 1][j - 1] + score(exp[i - 1].tok, heard[j - 1].tok), H[i - 1][j] + GAP, H[i][j - 1] + GAP);
       H[i][j] = s;
-      if (s > bs) { bs = s; bi = i; bj = j; }
+      // Ties go to the later cell: a last vowel said differently (score 0) stays in the match, where it is judged.
+      if (s > 0 && s >= bs) { bs = s; bi = i; bj = j; }
     }
   const pairs: [number, number][] = [];
   let i = bi, j = bj;
@@ -129,8 +142,9 @@ export function judge(e: string, h: EarlyToken): Warning["kind"] | null {
 }
 
 /**
- * Follows a take: the early layer's tokens as they come, and each word Tilawa locks on. Words are judged once the
- * reciter is two words past them, against the early tokens heard since a little before the earliest word in play.
+ * Follows a take: the early layer's tokens as they come, and each word Tilawa locks on. A word is judged as soon as
+ * the reciter is on the next one, or once they have paused on it (a stop, waqf, at the end of an ayah), against the
+ * early tokens heard since a little before the earliest word in play.
  */
 export class HarakatWatch {
   private readonly heard: EarlyToken[] = [];
@@ -139,6 +153,11 @@ export class HarakatWatch {
   /** Where the next stretch of early tokens starts: frames before it belong to judged words. */
   private from = 0;
   private last = -1;
+  private lastMs = 0;
+  /** How much had been heard when a pause last found nothing lined up (not tried again until there's more). */
+  private triedAt = -1;
+  /** Locks in a row that found nothing lined up past the words to judge. */
+  private waits = 0;
   private readonly flagged = new Set<number>();
   /** The frame each word was locked at (the word's sounds come a little before). */
   private readonly locks = new Map<number, number>();
@@ -149,48 +168,104 @@ export class HarakatWatch {
     this.heard.push(...tokens);
   }
 
-  /** A locked word (global index) at this time. Returns new warnings for words now behind the reciter. */
+  /** A locked word (global index) at this time. Returns new warnings for the words now behind the reciter. */
   lock(word: number, timeMs: number): Warning[] {
-    return this.judgeUpTo(word, timeMs, false);
-  }
-
-  private judgeUpTo(word: number, timeMs: number, end: boolean): Warning[] {
     if (word === this.last) return [];
     const prev = this.last;
     this.last = word;
+    this.lastMs = timeMs;
     const frame = Math.floor(timeMs / this.frameMs);
     if (!this.locks.has(word)) this.locks.set(word, frame);
-    // Went back (repeating) or jumped ahead: start over from here.
-    if (word <= this.done || (prev >= 0 && word > prev + 3)) {
+    // The first lock, going back (repeating) or jumping ahead: start over from here.
+    if (prev < 0 || word <= this.done || word > prev + 3) {
       this.locks.clear();
       this.locks.set(word, frame);
-      this.done = word - 1;
-      this.from = Math.max(0, frame - 25);
+      this.waits = 0;
+      // The first lock: Tilawa found the place a few words in, and those words can still be judged.
+      this.done = prev < 0 ? Math.max(-1, word - FIRST_BACK - 1) : word - 1;
+      if (prev >= 0) this.from = Math.max(0, frame - 25);
       this.trim();
       return [];
     }
-    const until = word - 2; // the last word to judge now
+    return this.judge(word - 1, frame, false);
+  }
+
+  /**
+   * Time going by with no new word: once the reciter has paused on the place for PAUSE_MS, the word they stopped on
+   * is judged (they may be stopping at the end of an ayah, and the next lock can be a while).
+   */
+  settle(timeMs: number): Warning[] {
+    if (this.last < 0 || this.last <= this.done || timeMs - this.lastMs < PAUSE_MS) return [];
+    // A pause: nothing but word gaps heard for a while (a long madd is still being said).
+    const frame = Math.floor(timeMs / this.frameMs);
+    let k = this.heard.length - 1;
+    while (k >= 0 && this.heard[k].tok === "|") k--;
+    if (k < 0 || frame - this.heard[k].frame < SILENT_FRAMES) return [];
+    // Tried at this pause already, and nothing new heard since.
+    if (this.triedAt === this.heard.length) return [];
+    return this.judge(this.last, frame, true);
+  }
+
+  /** The take is over: judges the words left, up to the last one locked. */
+  finish(): Warning[] {
+    if (this.last < 0) return [];
+    const out = this.judge(this.last, Number.MAX_SAFE_INTEGER, true);
+    this.last = -1;
+    return out;
+  }
+
+  /**
+   * Judges the words up to `until`, with what was heard up to `frame`. `end`: nothing comes after `until` yet (a
+   * pause, the end of the take), so the sounds need only reach it.
+   */
+  private judge(until: number, frame: number, end: boolean): Warning[] {
     if (until <= this.done) return [];
-    // The first lock: Tilawa found the place a few words in. Only those few words before it are judged, and only
-    // where the sounds line up without a break up to the place (repeated phrases elsewhere in the ayah can't match).
-    const first = prev < 0 ? Math.max(0, word - FIRST_BACK) : Math.max(this.done + 1, until - 10);
-    // The words before `first` and around `word` give the alignment room on both sides.
-    const exp = expected(this.words, Math.max(0, first - 2), Math.min(this.words.count - 1, word));
+    // Only where the sounds line up without a break up to the place (repeated phrases elsewhere can't match).
+    const first = Math.max(this.done + 1, until - 10);
+    // The words before `first` and after `until` give the alignment room on both sides.
+    const exp = expected(this.words, Math.max(0, first - 2), Math.min(this.words.count - 1, until + 1));
     const stretch = this.heard.filter((t) => t.frame >= this.from && t.frame <= frame);
-    const out: Warning[] = [];
     const pairs = align(exp, stretch);
-    // The stretch that matched must reach past the words judged, up to where the reciter is: otherwise it matched
-    // something else (a phrase that repeats), and nothing is judged.
     const reached = pairs.length ? exp[pairs[pairs.length - 1][0]].word : -1;
-    // At the end of the take, the last word is the place itself.
-    for (const [i, j] of reached > until || (end && reached === until) ? pairs : []) {
-      const e = exp[i];
-      if (!e.judged || e.word < first || e.word > until || this.flagged.has(e.word)) continue;
-      const kind = judge(e.tok, stretch[j]);
-      if (!kind) continue;
-      this.flagged.add(e.word);
-      out.push({ word: e.word, kind, expected: e.tok, heard: stretch[j].tok });
+    // Nothing heard yet past the word: wait for more (the next lock, a pause). A few words on and still nothing
+    // lines up: what was said doesn't match here, those words are let go.
+    if (!(reached > until || (end && reached === until))) {
+      if (end) this.triedAt = this.heard.length;
+      if (!end && ++this.waits > 3) { this.waits = 0; this.advance(until); }
+      return [];
     }
+    this.waits = 0;
+    const out: Warning[] = [];
+    const flag = (word: number, kind: Warning["kind"], e: string, h: string) => {
+      if (word < first || word > until || this.flagged.has(word)) return;
+      this.flagged.add(word);
+      out.push({ word, kind, expected: e, heard: h });
+    };
+    for (let k = 0; k < pairs.length; k++) {
+      const [i, j] = pairs[k];
+      const e = exp[i];
+      if (e.judged) {
+        const kind = judge(e.tok, stretch[j]);
+        if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
+      }
+      // The word's end: a long vowel said there that isn't in the word (صراطا for صراطَ, عليهمو for عليهم).
+      const endOfWord = exp[i + 1]?.word !== e.word;
+      if (!endOfWord) continue;
+      if (SHORT.includes(e.tok)) {
+        if (!this.words.longAtStop?.(e.word) && added(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+        continue;
+      }
+      if (VOWELS.includes(e.tok)) continue; // a long vowel heard in pieces is still the word's own
+      // Ending on a consonant: what was heard right after it, before the next word (a gap, or the next match).
+      const nextJ = pairs[k + 1]?.[1] ?? stretch.length;
+      for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
+        if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+    }
+    this.advance(until);
+    return out;
+  }
+
+  private advance(until: number) {
     this.done = until;
     // The next stretch starts a second before the first word still to judge was locked (a pause can come after it).
     // If the tracker skipped that word, the stretch stays where it was, so its sounds aren't lost.
@@ -198,15 +273,6 @@ export class HarakatWatch {
     if (next !== undefined) this.from = Math.max(0, next - 25);
     for (const w of this.locks.keys()) if (w <= until) this.locks.delete(w);
     this.trim();
-    return out;
-  }
-
-  /** The take is over: judges the words left, up to the last one locked. */
-  finish(): Warning[] {
-    if (this.last < 0) return [];
-    const last = this.last;
-    this.last = -1;
-    return this.judgeUpTo(last + 2, Number.MAX_SAFE_INTEGER / 2, true);
   }
 
   /** Forgets what is well behind. */
@@ -218,6 +284,16 @@ export class HarakatWatch {
   }
 }
 
+/**
+ * Whether a heard token at a word's end is a madd that isn't there: a long vowel, clearly heard, where the word ends
+ * on `short` (said long) or on a consonant (`short` empty: a vowel added after it).
+ */
+function added(h: EarlyToken, short: string): boolean {
+  if (!LONG.includes(h.tok) || h.p < ADDED_MIN) return false;
+  if (!short) return true;
+  return h.tok.toLowerCase() === short && (h.vowels[short] ?? 0) < ADDED_SHORT_MAX;
+}
+
 /** The reference as served (phonemes.txt): the words in order, and the way between a word's place and its index. */
 export interface Reference extends Words {
   index(surah: number, ayah: number, word: number): number;
@@ -226,6 +302,7 @@ export interface Reference extends Words {
 
 export function parseReference(text: string): Reference {
   const sounds: string[] = [];
+  const long = new Set<number>();
   const firstOf = new Map<string, number>();
   const where: [number, number, number][] = [];
   for (const line of text.split("\n")) {
@@ -234,11 +311,16 @@ export function parseReference(text: string): Reference {
     const key = line.slice(0, tab);
     const [s, a] = key.split(":").map(Number);
     firstOf.set(key, sounds.length);
-    line.slice(tab + 1).split("|").forEach((p, i) => { sounds.push(p); where.push([s, a, i + 1]); });
+    line.slice(tab + 1).split("|").forEach((p, i) => {
+      if (p.endsWith("+")) long.add(sounds.length);
+      sounds.push(p.replace(/\+$/, ""));
+      where.push([s, a, i + 1]);
+    });
   }
   return {
     count: sounds.length,
     sounds: (i) => sounds[i] ?? null,
+    longAtStop: (i) => long.has(i),
     index: (s, a, w) => { const f = firstOf.get(`${s}:${a}`); return f === undefined ? -1 : f + w - 1; },
     place: (i) => { const p = where[i]; return p ? { surah: p[0], ayah: p[1], word: p[2] } : null; },
   };
