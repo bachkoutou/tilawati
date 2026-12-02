@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { decodeEarly, HarakatWatch, judge, parseReference, TOKENS, type EarlyToken, type Warning, type Words } from "../src/harakat";
+import { decodeEarly, HarakatWatch, judge, parseReference, PAUSE_MS, TOKENS, type EarlyToken, type Warning, type Words } from "../src/harakat";
 
 // Tilawa's reference (the sounds expected for each word), as the app gets it: one line per ayah, words split by "|".
 const ref = JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
@@ -13,8 +13,8 @@ const name = (w: Warning) => `${flat[w.word].s}:${flat[w.word].a}:${flat[w.word]
 
 /** A report's early line: `f:tok`, `(p)` when under .6 sure, `/v.p` the runner-up vowel. */
 function parseEarly(line: string): EarlyToken[] {
-  return line.split(" ").filter(Boolean).map((t) => {
-    const m = /^(\d+):(\S)(?:\(([.\d]+)\))?(?:\/(\S)([.\d]+))?$/.exec(t)!;
+  return line.split(" ").filter((t) => t && !t.startsWith("_")).map((t) => {
+    const m = /^(\d+):(\S)(?:\^\d+)?(?:\(([.\d]+)\))?(?:\/(\S)([.\d]+))?(?:~[.\d]+)?$/.exec(t)!;
     const p = m[3] ? Number(m[3]) : 0.9;
     const vowels: Record<string, number> = { [m[2]]: p };
     if (m[4]) vowels[m[4]] = Number(m[5]);
@@ -25,21 +25,34 @@ function parseEarly(line: string): EarlyToken[] {
 const fixtures = JSON.parse(readFileSync("test/fixtures/recitations.json", "utf8")) as Record<string, { places: string; early: string }>;
 
 /** Replays a recorded take: the early tokens as they came, each lock in turn, then the end. */
-function replay(key: string): string[] {
+function replay(key: string, log = false, times: string[] = []): string[] {
   const f = fixtures[key];
   const early = parseEarly(f.early);
   const watch = new HarakatWatch(words);
   const out: Warning[] = [];
-  let k = 0;
+  let k = 0, clock = 0;
   for (const p of f.places.split(" | ")) {
     const [t, ref] = p.split(" ");
     const ms = parseFloat(t) * 1000;
     const [s, a, w] = ref.split(":").map(Number);
     const upTo = ms / 40 + 10; // the early layer runs a little ahead of the lock
     const batch: EarlyToken[] = [];
+    // Time going by until this lock, as the engine's events come (every 320 ms), the early layer a little ahead.
+    for (; clock < ms; clock += 320) {
+      const now: EarlyToken[] = [];
+      while (k < early.length && early[k].frame <= clock / 40 + 10) now.push(early[k++]);
+      watch.add(now);
+      const got = watch.settle(clock);
+      for (const g of got) times.push(`${(clock / 1000).toFixed(1)}s ${name(g)}`);
+      if (log) for (const g of got) console.log(`${(clock / 1000).toFixed(1)}s pause: ${name(g)}`);
+      out.push(...got);
+    }
     while (k < early.length && early[k].frame <= upTo) batch.push(early[k++]);
     watch.add(batch);
-    out.push(...watch.lock(indexOf(s, a, w), ms));
+    const got = watch.lock(indexOf(s, a, w), ms);
+    for (const g of got) times.push(`${t} ${name(g)}`);
+    if (log) for (const g of got) console.log(`${t} at ${ref}: ${name(g)}`);
+    out.push(...got);
   }
   watch.add(early.slice(k));
   out.push(...watch.finish());
@@ -55,7 +68,17 @@ describe("HarakatWatch on real recitations", () => {
     const got = replay("fatiha-errors");
     // الحِمد، الرَّحِم، نعبَد، نُستعين
     expect(got).toEqual(expect.arrayContaining(["1:2:1 haraka", "1:3:2 madd", "1:5:2 haraka", "1:5:4 haraka"]));
-    expect(got.length).toBeLessThanOrEqual(6); // a false warning or two at most
+    expect(got.length).toBeLessThanOrEqual(8); // a false warning or two at most (الرحمن، مالك: unsure)
+  });
+
+  it("finds the added and shortened madds of a recitation on the iPhone, a moment after each word", () => {
+    const log: string[] = [];
+    const got = replay("fatiha-added", false, log);
+    // الصراطا، المستقِم، صراطا، الذِن، عليهمو، الضالِن، لَم
+    expect(got).toEqual(expect.arrayContaining(["1:6:2 added", "1:6:3 madd", "1:7:1 added", "1:7:2 madd", "1:7:4 added", "1:7:9 madd", "2:1:1 madd"]));
+    expect(got.length).toBeLessThanOrEqual(8);
+    // Before the next ayah: الضالين (said at 35s) by 38s, not after al-Baqara's page is up (41s).
+    expect(log.find((l) => l.endsWith("1:7:9 madd"))).toMatch(/^3[5-8]\./);
   });
 
   it("finds تُعقلون in an-Nur 61, and judges nothing before where the reciter began (word 26)", () => {
@@ -80,12 +103,68 @@ describe("HarakatWatch locks", () => {
     expect(w.lock(i + 3, 50 * 40).map(name)).toEqual(["1:2:1 haraka"]);
   });
 
+  it("judges a word once the next one starts", () => {
+    const w = new HarakatWatch(words);
+    const i = indexOf(1, 2, 1);
+    w.add(tokens(10));
+    expect(w.lock(i, 0)).toEqual([]);
+    expect(w.lock(i + 1, 30 * 40).map(name)).toEqual(["1:2:1 haraka"]);
+  });
+
+  it("judges the word the reciter paused on, once nothing has been said for a while", () => {
+    const w = new HarakatWatch(words);
+    const i = indexOf(1, 2, 1);
+    // Only الحِمد, then a stop.
+    w.add([...said.slice(0, 8)].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
+    expect(w.lock(i, 20 * 40)).toEqual([]);
+    expect(w.settle(20 * 40 + PAUSE_MS - 40)).toEqual([]); // not long enough
+    expect(w.settle(20 * 40 + PAUSE_MS).map(name)).toEqual(["1:2:1 haraka"]);
+  });
+
+  it("doesn't judge a word while it is still being said (a long madd), only once it's quiet", () => {
+    const w = new HarakatWatch(words);
+    const i = indexOf(1, 2, 1);
+    w.add([...said.slice(0, 8)].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
+    w.lock(i, 20 * 40);
+    w.add([{ frame: 45, tok: "ل", p: 0.9, vowels: {} }]);
+    expect(w.settle(48 * 40)).toEqual([]);
+  });
+
   it("judges nothing when the sounds don't line up up to the place", () => {
     const w = new HarakatWatch(words);
     w.add(tokens(10));
     // Locked far away from what was said: nothing matches there.
     expect(w.lock(indexOf(2, 255, 10), 60 * 40)).toEqual([]);
     expect(w.finish()).toEqual([]);
+  });
+});
+
+describe("added madd", () => {
+  // 1:7: صiرAطa|لaذIنa|ءaنعaمتa|عaلaيهiم|غaيرi …
+  const run = (text: string, long: Record<number, number> = {}) => {
+    const w = new HarakatWatch(words);
+    const toks = [...text].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9, [tok.toLowerCase()]: long[k] ?? 0.05 } as Record<string, number> }));
+    w.add(toks);
+    const i = indexOf(1, 7, 1);
+    w.lock(i, 0);
+    return [...w.lock(i + 2, 40 * 40), ...w.finish()].map(name);
+  };
+  it("flags a short vowel at a word's end said long (صراطا)", () => {
+    expect(run("صiرAطAلaذIنaءaنعaمتa")).toEqual(["1:7:1 added"]);
+  });
+  it("lets it go when the short vowel was close", () => {
+    expect(run("صiرAطAلaذIنaءaنعaمتa", { 5: 0.55 })).toEqual([]);
+  });
+  it("flags a long vowel said after a word that ends on a consonant (عليهمو)", () => {
+    const w = new HarakatWatch(words);
+    const text = "ءaنعaمتaعaلaيهiمUغaيرiلمaغضUبi";
+    w.add([...text].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
+    const i = indexOf(1, 7, 3);
+    w.lock(i, 0);
+    expect([...w.lock(i + 2, 40 * 40), ...w.lock(i + 3, 60 * 40), ...w.finish()].map(name)).toEqual(["1:7:4 added"]);
+  });
+  it("says nothing on the words said right", () => {
+    expect(run("صiرAطaلaذIنaءaنعaمتa")).toEqual([]);
   });
 });
 

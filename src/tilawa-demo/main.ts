@@ -419,14 +419,21 @@ function saveTake(t: Take): boolean {
 
 /**
  * Tilawati: harakat warnings: reads the early layer as the engine records it, then each lock at the reciter's place
- * judges the words behind. Without diagnostics, what was read is let go at once, so a long take stays light.
+ * judges the words behind, and so does a pause. Without diagnostics, what was read is let go at once, so a long take
+ * stays light.
  */
 function followHarakat(t: Take, e: EngineEvent, kept: boolean) {
   const h = t.harakat!;
   readEarly(t);
-  if (e.type !== "position" || e.state !== "locked" || !e.expected || !kept) return;
+  if (e.type !== "position") return;
+  if (e.state !== "locked" || !e.expected || !kept) {
+    // No new word: a pause on the last one judges it (the next lock can be a while, at the end of an ayah).
+    showWarnings(t, h.watch.settle(e.timeMs));
+    return;
+  }
   const i = h.reference.index(e.expected.surah, e.expected.ayah, e.expected.word);
   if (i >= 0) showWarnings(t, h.watch.lock(i, e.timeMs));
+  showWarnings(t, h.watch.settle(e.timeMs));
 }
 
 /** The early layer's new rows, since the last read. */
@@ -1244,6 +1251,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
 const WARNING_LABELS: Record<string, string> = {
   haraka: t("A different vowel inside the word", "حركة مختلفة داخل الكلمة"),
   madd: t("A madd said short", "مدّ قصير"),
+  added: t("A madd that isn't there", "مدّ زائد"),
 };
 
 /** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
