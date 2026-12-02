@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { annotate } from "../src/phonemes";
 import { describe, expect, it } from "vitest";
-import { decodeEarly, HarakatWatch, judge, judgeLast, parseReference, PAUSE_MS, TOKENS, type EarlyToken, type Warning, type Words } from "../src/harakat";
+import { AYAH_END_MIN, decodeEarly, EXPECTED_MAX, HarakatWatch, judge, judgeLast, parseReference, PAUSE_MS, TOKENS, type EarlyToken, type Warning, type Words } from "../src/harakat";
 
 // Tilawa's reference (the sounds expected for each word), as the app gets it: one line per ayah, words split by "|".
 const ref = JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
@@ -244,7 +244,11 @@ describe("judgeLast", () => {
     expect(judgeLast("i", tok("i", 0.9, {}))).toBe(false);
     expect(judgeLast("a", tok("A", 0.9, {}))).toBe(false);
     expect(judgeLast("i", tok("u", 0.55, { u: 0.55, i: 0.26 }))).toBe(false);
-    expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.35 }))).toBe(false);
+    // The bar for the right ending: under .3 inside an ayah; under .25 at an ayah's end (heard less surely).
+    expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.29 }))).toBe(true);
+    expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.3 }))).toBe(false);
+    expect(judgeLast("a", tok("u", 0.5, { u: 0.5, a: 0.24 }), AYAH_END_MIN, EXPECTED_MAX)).toBe(true);
+    expect(judgeLast("a", tok("u", 0.5, { u: 0.5, a: 0.27 }), AYAH_END_MIN, EXPECTED_MAX)).toBe(false);
   });
 });
 
