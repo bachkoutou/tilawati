@@ -2,10 +2,12 @@ export interface Settings {
   beepOn: boolean;
   /** 0.05 to 1. */
   volume: number;
+  /** After a mistake: keep following ("continue"), or hold on its word until it is recited again ("stop"). */
+  onMistake: "continue" | "stop";
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 1 };
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "continue" };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
@@ -17,6 +19,7 @@ export function loadSettings(): Settings {
   return {
     beepOn: typeof raw.beepOn === "boolean" ? raw.beepOn : DEFAULTS.beepOn,
     volume: typeof raw.volume === "number" && raw.volume > 0 && raw.volume <= 1 ? raw.volume : DEFAULTS.volume,
+    onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
   };
 }
 
