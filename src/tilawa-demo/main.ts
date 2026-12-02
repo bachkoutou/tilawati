@@ -13,7 +13,7 @@ import { EXPLAIN, isShown } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { feedbackUrl, systemName } from "../feedback";
 import { prepareMic } from "./lib/mic";
-import { cleanupOldClient } from "./migrate";
+import { cleanupThenRegister } from "./migrate";
 // Tilawati additions: beep on mistakes, screen kept awake while listening, pocket mode.
 import { beep } from "../feedback/beep";
 import { enterPocket, type Pocket } from "../pocket";
@@ -45,15 +45,13 @@ const params = new URLSearchParams(location.search);
 // Not in the UI: lets tests and developers pin a tier (?tier=lite).
 const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : "auto";
 
-void cleanupOldClient().then((r) => {
+// The old demo's leftovers go first; then Tilawati's service worker, which makes the app work offline once loaded
+// (src/sw.js keeps the app's files and Tilawa's runtime on the device). Only in the built app: in development it
+// would serve stale files.
+void cleanupThenRegister(import.meta.env.PROD ? "/tilawati-sw.js" : null).then((r) => {
   if (r.databases.length || r.caches.length || r.serviceWorkers)
     console.info("tilawa: removed data from the previous demo", r);
 });
-
-// Tilawati: works offline once loaded (src/sw.js keeps the app's files and Tilawa's runtime on the device). Only in
-// the built app: in development it would serve stale files. At once, not after "load": the sooner it installs, the
-// sooner the runtime is kept (it also keeps it itself while installing).
-if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
 
 // Tilawati: "ready" is reading mode on the latest session, before ▶.
 type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";

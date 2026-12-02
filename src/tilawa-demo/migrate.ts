@@ -73,6 +73,16 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
   return result;
 }
 
+/**
+ * The cleanup, then Tilawati's worker registered (`script`, or none). In this order: a registration only just made
+ * has no worker yet to tell it's ours, and the cleanup would remove it.
+ */
+export async function cleanupThenRegister(script: string | null, env: CleanupEnv & { serviceWorker?: Pick<ServiceWorkerContainer, "register"> } = browserEnv()): Promise<CleanupResult> {
+  const result = await cleanupOldClient(env);
+  if (script && env.serviceWorker) await env.serviceWorker.register(script).catch(console.error);
+  return result;
+}
+
 function isOwn(r: ServiceWorkerRegistration): boolean {
   // One registration per scope: the old demo's worker and ours can both be in it (ours waiting, say).
   return [r.active, r.waiting, r.installing].some((w) => {
@@ -84,7 +94,7 @@ function isOwn(r: ServiceWorkerRegistration): boolean {
   });
 }
 
-function browserEnv(): CleanupEnv {
+function browserEnv(): CleanupEnv & { serviceWorker?: Pick<ServiceWorkerContainer, "getRegistrations" | "register"> } {
   const g = globalThis as typeof globalThis & { indexedDB?: IDBFactory; caches?: CacheStorage };
   return {
     indexedDB: g.indexedDB,

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { cleanupOldClient, type CleanupEnv } from "../src/tilawa-demo/migrate";
+import { cleanupOldClient, cleanupThenRegister, type CleanupEnv } from "../src/tilawa-demo/migrate";
 import { swFiles, swSource } from "../vite.config";
 
 /** A Cache API in memory: caches by name, entries by URL (the search ignored on request). */
@@ -151,5 +151,26 @@ describe("offline", () => {
     expect(shared.unregister).not.toHaveBeenCalled();
     expect(unregister.old).toHaveBeenCalled();
     expect(deleted).toEqual(["workbox-precache"]);
+  });
+
+  it("registers Tilawati's worker only once the cleanup is done, so the cleanup never removes it", async () => {
+    const order: string[] = [];
+    const regs: ServiceWorkerRegistration[] = [];
+    const env = {
+      serviceWorker: {
+        // A registration only just made: no worker attached yet, nothing tells it's ours.
+        getRegistrations: async () => (order.push("look"), regs),
+        register: vi.fn(async () => {
+          order.push("register");
+          const r = { active: null, waiting: null, installing: null, unregister: vi.fn(async () => (order.push("unregister"), true)) } as unknown as ServiceWorkerRegistration;
+          regs.push(r);
+          return r;
+        }),
+      },
+    };
+    await cleanupThenRegister("/tilawati-sw.js", env);
+    expect(order).toEqual(["look", "register"]);
+    await cleanupThenRegister(null, env);
+    expect(env.serviceWorker.register).toHaveBeenCalledTimes(1); // development: none
   });
 });
