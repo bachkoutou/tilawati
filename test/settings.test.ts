@@ -16,7 +16,14 @@ describe("settings", () => {
   it("falls back to defaults for broken or out-of-range values", () => {
     localStorage.setItem("tilawati-settings", "{not json");
     expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false });
-    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1, harakat: "on", hideWords: 0 }));
+    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1, harakat: 0, hideWords: 0, v: 2 }));
     expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false });
+  });
+
+  it("turns the orange warnings on once for settings saved before they were on by default, then keeps the choice", () => {
+    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: false, volume: 0.5, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false }));
+    expect(loadSettings()).toMatchObject({ beepOn: false, harakat: true });
+    saveSettings({ ...loadSettings(), harakat: false });
+    expect(loadSettings().harakat).toBe(false);
   });
 });
