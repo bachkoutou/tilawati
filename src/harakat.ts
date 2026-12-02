@@ -82,6 +82,11 @@ export const EXPECTED_MAX = 0.25;
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
 export const LAST_MIN = 0.6;
 /**
+ * And how unsure of the right ending, inside an ayah: the model leans toward it, so a little more of it is let through
+ * (يؤمنونُ heard with the right one at .27). At an ayah's end, heard less surely, the bar stays EXPECTED_MAX.
+ */
+export const LAST_EXPECTED_MAX = 0.3;
+/**
  * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
  * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
  */
@@ -154,9 +159,9 @@ function expected(words: Words, from: number, to: number): Exp[] {
  * Whether a word's case ending was said as another vowel: clearly heard, short or long (فيهُ for فيهِ, أنزلُو for
  * أنزلَ). Not heard at all is a stop (waqf); the same vowel said long is an added madd (see `added`).
  */
-export function judgeLast(e: string, h: EarlyToken, min = LAST_MIN): boolean {
+export function judgeLast(e: string, h: EarlyToken, min = LAST_MIN, rightMax = LAST_EXPECTED_MAX): boolean {
   if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < min) return false;
-  return (h.vowels[e] ?? 0) < EXPECTED_MAX && (h.vowels[e.toUpperCase()] ?? 0) < EXPECTED_MAX;
+  return (h.vowels[e] ?? 0) < rightMax && (h.vowels[e.toUpperCase()] ?? 0) < rightMax;
 }
 
 /** Whether what the early layer heard for an expected vowel is a warning, and which kind. */
@@ -302,7 +307,7 @@ export class HarakatWatch {
       if (added(h, ending)) {
         // صراطا; at an ayah's end, going on with يوقنونا. Not a word said long at a stop (إلا، ما).
         if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok);
-      } else if (judgeLast(ending, h, inWord ? LAST_MIN : AYAH_END_MIN)) flag(e.word, "haraka", ending, h.tok);
+      } else if ((inWord ? judgeLast(ending, h) : judgeLast(ending, h, AYAH_END_MIN, EXPECTED_MAX))) flag(e.word, "haraka", ending, h.tok);
     }
     this.advance(until);
     return out;
