@@ -352,15 +352,30 @@ async function replay() {
   if (!t || starting || switching) return;
   switching = true;
   try {
-    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-    await stop(true, false);
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture. The microphone itself is asked
+    // for once this take has let its own go (see prepareMic).
+    const { freed, micFree } = micGate();
+    const stopped = stop(true, false, micFree);
+    const ready: Ready = { prepared: prepareMic(freed), audio: beepContext() };
+    try {
+      await stopped;
+    } catch (e) {
+      ready.prepared?.release();
+      throw e;
+    }
     // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
     if (getSession(t.base.id)) putSession(t.base);
     await start(t.passage ?? undefined, ready, t.base.id);
   } finally {
     switching = false;
   }
+}
+
+/** Tilawati: resolves once stop() has let the old take's microphone go (not the rest of its wrap-up). */
+function micGate(): { freed: Promise<void>; micFree: () => void } {
+  let micFree!: () => void;
+  const freed = new Promise<void>((r) => (micFree = r));
+  return { freed, micFree };
 }
 
 /** Tilawati: replay or «+» is stopping one take and starting the next: the player's buttons wait. */
@@ -381,9 +396,18 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
   if (!take || starting || switching) return;
   switching = true;
   try {
-    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-    const saved = await stop(true);
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture. The microphone itself is asked
+    // for once this take has let its own go (see prepareMic).
+    const { freed, micFree } = micGate();
+    const stopping = stop(true, true, micFree);
+    const ready: Ready = { prepared: prepareMic(freed), audio: beepContext() };
+    let saved: boolean;
+    try {
+      saved = await stopping;
+    } catch (e) {
+      ready.prepared?.release();
+      throw e;
+    }
     await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
     if (take && !sessionId) {
       $("hint").hidden = false;
@@ -496,15 +520,16 @@ function reportTake(t: Take) {
 }
 
 /** Ends the take. Resolves with whether its session was saved. */
-async function stop(quiet = false, save = true): Promise<boolean> {
+async function stop(quiet = false, save = true, micFree?: () => void): Promise<boolean> {
   const t = take;
-  if (!t) return false;
+  if (!t) { micFree?.(); return false; }
   $<HTMLButtonElement>("btn-stop").disabled = true;
   try {
     await t.mic?.stop(); // ends the session: its final events arrive through subscribe
   } catch (e) {
     console.error(e);
   }
+  micFree?.(); // the microphone is let go: the next take can ask for its own
   take = null;
   disarmErase();
   clearInterval(t.saveTimer);
