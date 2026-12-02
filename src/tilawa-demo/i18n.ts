@@ -6,4 +6,4 @@ import { isLang, type Lang } from "../lang";
  */
 export const LANG: Lang = isLang(document.documentElement.lang) ? document.documentElement.lang : "ar";
 export const AR = LANG === "ar";
-export const t = (en: string, ar: string, fr?: string) => (LANG === "ar" ? ar : LANG === "fr" ? (fr ?? en) : en);
+export const t = (en: string, ar: string, fr: string) => (LANG === "ar" ? ar : LANG === "fr" ? fr : en);

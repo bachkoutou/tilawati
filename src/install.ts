@@ -1,3 +1,4 @@
+import { t } from "./tilawa-demo/i18n";
 /**
  * "Add to Home Screen". iOS has no install prompt: the sheet shows the steps (Share, then Add to Home Screen),
  * which only Safari offers. Android gets the browser's own prompt when it has one.
@@ -66,24 +67,24 @@ export function offerInstall(): void {
     const steps =
       platform === "ios-safari"
         ? `<ol class="install-steps">
-             <li><span class="install-icon">${SHARE_ICON}</span> اضغط زر <b>المشاركة</b> (أو ⋯ ثم مشاركة)</li>
-             <li><span class="install-icon">${ADD_ICON}</span> اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>
-             <li><span class="install-icon install-app">ت</span> افتح تلاوتي من أيقونتها</li>
+             <li><span class="install-icon">${SHARE_ICON}</span> ${t("Tap the <b>Share</b> button (or ⋯ then Share)", "اضغط زر <b>المشاركة</b> (أو ⋯ ثم مشاركة)", "Touchez le bouton <b>Partager</b> (ou ⋯ puis Partager)")}</li>
+             <li><span class="install-icon">${ADD_ICON}</span> ${t("Choose <b>“Add to Home Screen”</b>", "اختر <b>«إضافة إلى الشاشة الرئيسية»</b>", "Choisissez <b>« Sur l'écran d'accueil »</b>")}</li>
+             <li><span class="install-icon install-app">ت</span> ${t("Open تلاوتي Tilawati from its icon", "افتح تلاوتي من أيقونتها", "Ouvrez تلاوتي Tilawati depuis son icône")}</li>
            </ol>`
         : platform === "ios-other"
-          ? `<p class="install-text">على الآيفون تتم الإضافة من <b>Safari</b>: افتح هذه الصفحة فيه، ثم اضغط زر المشاركة واختر «إضافة إلى الشاشة الرئيسية».</p>`
-          : `<p class="install-text">من قائمة المتصفح ⋮ اختر <b>«تثبيت التطبيق»</b> أو «إضافة إلى الشاشة الرئيسية».</p>`;
+          ? `<p class="install-text">${t("On iPhone it's added from <b>Safari</b>: open this page there, then tap Share and choose “Add to Home Screen”.", "على الآيفون تتم الإضافة من <b>Safari</b>: افتح هذه الصفحة فيه، ثم اضغط زر المشاركة واختر «إضافة إلى الشاشة الرئيسية».", "Sur iPhone, l'ajout se fait depuis <b>Safari</b> : ouvrez-y cette page, puis touchez Partager et choisissez « Sur l'écran d'accueil ».")}</p>`
+          : `<p class="install-text">${t("From the browser's ⋮ menu, choose <b>“Install app”</b> or “Add to Home screen”.", "من قائمة المتصفح ⋮ اختر <b>«تثبيت التطبيق»</b> أو «إضافة إلى الشاشة الرئيسية».", "Dans le menu ⋮ du navigateur, choisissez <b>« Installer l'application »</b> ou « Ajouter à l'écran d'accueil ».")}</p>`;
     const sheet = document.createElement("div");
     sheet.className = "install-backdrop";
     sheet.innerHTML = `
       <section class="install-sheet" role="dialog" aria-modal="true" aria-labelledby="install-title">
         <img class="install-logo" src="/icon-192.png" alt="" width="64" height="64" />
-        <h2 id="install-title">أضف تلاوتي إلى شاشتك الرئيسية</h2>
-        <p class="install-why">تفتح بملء الشاشة كتطبيق، أسرع، ومستعدّة للتنبيهات القادمة.</p>
+        <h2 id="install-title">${t("Add تلاوتي Tilawati to your Home Screen", "أضف تلاوتي إلى شاشتك الرئيسية", "Ajoutez تلاوتي Tilawati à votre écran d'accueil")}</h2>
+        <p class="install-why">${t("It opens full screen like an app, faster, and ready for what comes next.", "تفتح بملء الشاشة كتطبيق، أسرع، ومستعدّة للتنبيهات القادمة.", "Elle s'ouvre en plein écran comme une application, plus vite, et prête pour la suite.")}</p>
         ${steps}
         <div class="install-actions">
-          <button type="button" class="primary-btn" data-install="go" hidden>ثبّت التطبيق</button>
-          <button type="button" class="secondary-btn" data-install="later">لاحقًا</button>
+          <button type="button" class="primary-btn" data-install="go" hidden>${t("Install the app", "ثبّت التطبيق", "Installer l'application")}</button>
+          <button type="button" class="secondary-btn" data-install="later">${t("Later", "لاحقًا", "Plus tard")}</button>
         </div>
         ${platform === "ios-safari" ? `<div class="install-arrow" aria-hidden="true"></div>` : ""}
       </section>`;

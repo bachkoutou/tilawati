@@ -1,6 +1,6 @@
 import type { Field } from "./field";
 import type { Mushaf } from "./mushaf";
-import { AR, t } from "./i18n";
+import { AR, LANG, t } from "./i18n";
 
 /**
  * The example recitation on the idle page: a scripted loop that searches, locks and follows three passages, with one
@@ -59,7 +59,7 @@ export function createExample(field: Field, el: { layer: HTMLElement; verse: HTM
     el.status.textContent = `${field.names[p.surah - 1]} ${p.surah}:${words[current].ayah}`;
     const missed = p.miss !== undefined && current > p.miss;
     el.note.hidden = !missed;
-    if (missed) el.note.innerHTML = `${t("Missed word", "كلمة ناقصة")} <span lang="ar" dir="rtl">${words[p.miss!].el.textContent}</span>`;
+    if (missed) el.note.innerHTML = `${t("Missed word", "كلمة ناقصة", "Mot manquant")} <span lang="ar" dir="rtl">${words[p.miss!].el.textContent}</span>`;
   }
 
   async function loop(id: number) {
@@ -69,10 +69,10 @@ export function createExample(field: Field, el: { layer: HTMLElement; verse: HTM
       setVerse(p);
       field.survey();
       el.note.hidden = true;
-      el.status.textContent = `${field.total.toLocaleString("en")} ${t("words. Start anywhere.", "كلمة. ابدأ من أي موضع.")}`;
+      el.status.textContent = `${field.total.toLocaleString(LANG === "fr" ? "fr" : "en")} ${t("words. Start anywhere.", "كلمة. ابدأ من أي موضع.", "mots. Commencez où vous voulez.")}`;
       await sleep(SURVEY);
       if (!live()) return;
-      el.status.textContent = t("Listening…", "جارٍ الاستماع…");
+      el.status.textContent = t("Listening…", "جارٍ الاستماع…", "À l'écoute…");
       // Many places at first, then fewer and closer to the true one.
       for (let t = 0; t < SEARCH && live(); t += 90) {
         const q = t / SEARCH, spread = (0.5 * (1 - q) ** 1.5 + 0.004) * 6236;
@@ -82,7 +82,7 @@ export function createExample(field: Field, el: { layer: HTMLElement; verse: HTM
       }
       if (!live()) return;
       field.lock(target);
-      el.status.textContent = `${t("Found you:", "وجدناك:")} ${field.names[p.surah - 1]} ${p.surah}:${p.from}`;
+      el.status.textContent = `${t("Found you:", "وجدناك:", "Trouvé :")} ${field.names[p.surah - 1]} ${p.surah}:${p.from}`;
       // The dive hands over to the verse: its words appear as marks, then resolve into text.
       el.verse.className = "verse forming";
       await sleep(LOCK * 0.45);
@@ -132,18 +132,18 @@ export function createMushafExample(m: Mushaf, el: { status: HTMLElement; note: 
       const p = PASSAGES[n], name = `${m.names[p.surah - 1]} ${p.surah}`;
       m.survey();
       el.note.hidden = true;
-      el.status.textContent = t("604 pages. Start anywhere.", "٦٠٤ صفحات. ابدأ من أي موضع.");
+      el.status.textContent = t("604 pages. Start anywhere.", "٦٠٤ صفحات. ابدأ من أي موضع.", "604 pages. Commencez où vous voulez.");
       await sleep(SURVEY);
       if (!live()) return;
-      el.status.textContent = t("Listening…", "جارٍ الاستماع…");
+      el.status.textContent = t("Listening…", "جارٍ الاستماع…", "À l'écoute…");
       m.search([]);
       await sleep(1100);
       if (!live()) return;
-      m.onTurn = (page) => live() && (el.status.textContent = `${t("Searching, page", "جارٍ البحث، صفحة")} ${AR ? arabicDigits(page) : page}`);
+      m.onTurn = (page) => live() && (el.status.textContent = `${t("Searching, page", "جارٍ البحث، صفحة", "Recherche, page")} ${AR ? arabicDigits(page) : page}`);
       await m.lock(m.index(p.surah, p.from));
       m.onTurn = null;
       if (!live()) return;
-      el.status.textContent = `${t("Found you:", "وجدناك:")} ${name}:${p.from}`;
+      el.status.textContent = `${t("Found you:", "وجدناك:", "Trouvé :")} ${name}:${p.from}`;
       await sleep(LOCK * 1.2);
       // Word by word through the passage; the skipped word is marked once the reciter is past it.
       const words = p.ayahs.flatMap((text, a) => text.split(" ").map((_, w) => [p.from + a, w] as const));
@@ -155,7 +155,7 @@ export function createMushafExample(m: Mushaf, el: { status: HTMLElement; note: 
         if (p.miss !== undefined && i === p.miss + 1) {
           m.mark(p.surah, words[p.miss][0], words[p.miss][1], true);
           el.note.hidden = false;
-          el.note.innerHTML = `${t("Missed word", "كلمة ناقصة")} <span lang="ar" dir="rtl">${p.ayahs.join(" ").split(" ")[p.miss]}</span>`;
+          el.note.innerHTML = `${t("Missed word", "كلمة ناقصة", "Mot manquant")} <span lang="ar" dir="rtl">${p.ayahs.join(" ").split(" ")[p.miss]}</span>`;
         }
         await sleep(WORD);
       }
@@ -182,7 +182,7 @@ export function createMushafExample(m: Mushaf, el: { status: HTMLElement; note: 
       api.stop();
       m.survey();
       el.note.hidden = true;
-      el.status.textContent = t("Turn the pages, or press Start and recite.", "قلّب الصفحات، أو اضغط ابدأ واقرأ.");
+      el.status.textContent = t("Turn the pages, or press Start and recite.", "قلّب الصفحات، أو اضغط ابدأ واقرأ.", "Tournez les pages, ou appuyez sur Commencer et récitez.");
       resume = window.setTimeout(api.start, 15000);
     },
   };

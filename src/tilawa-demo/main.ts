@@ -200,10 +200,10 @@ function loadTilawa(): Promise<Tilawa> {
         $("progress-track").setAttribute("aria-valuenow", String(pct));
         $("progress-label").textContent = `${pct}%`;
         $("loading-detail").textContent = cached
-          ? t("Loading from this device.", "جارٍ التحميل من جهازك.")
+          ? t("Loading from this device.", "جارٍ التحميل من جهازك.", "Chargement depuis cet appareil.")
           : p.stage === "warmup"
-            ? t("Almost there.", "اقتربنا.")
-            : t("Downloading once. Next time Tilawa starts straight away, even offline.", "تنزيل لمرة واحدة. في المرة القادمة يبدأ تلاوة فورًا، حتى بدون إنترنت.");
+            ? t("Almost there.", "اقتربنا.", "Presque prêt.")
+            : t("Downloading once. Next time Tilawa starts straight away, even offline.", "تنزيل لمرة واحدة. في المرة القادمة يبدأ تلاوة فورًا، حتى بدون إنترنت.", "Un seul téléchargement. La prochaine fois, Tilawa démarre aussitôt, même hors ligne.");
       },
     });
   });
@@ -212,17 +212,17 @@ function loadTilawa(): Promise<Tilawa> {
   return p;
 }
 
-function renderTech(t: Tilawa) {
-  const backend = t.model.backend;
+function renderTech(tl: Tilawa) {
+  const backend = tl.model.backend;
   const runsOn = backend.includes("webgpu") ? "WebGPU (your graphics chip)" : "WebAssembly (WASM, your processor)";
   const rows: [string, string][] = [
     ["Runs on", runsOn],
-    ["Model", `${t.model.id}@${t.model.version} (${t.model.tier} tier)`],
-    ["Engine", `@tilawa/core ${t.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
-    ["Reference", t.capabilities.referenceVersion],
+    ["Model", `${tl.model.id}@${tl.model.version} (${tl.model.tier} tier)`],
+    ["Engine", `@tilawa/core ${tl.capabilities.sdkVersion ?? ""}, onnxruntime-web ${ortVersion}`],
+    ["Reference", tl.capabilities.referenceVersion],
     ["Cross-origin isolated", globalThis.crossOriginIsolated ? "yes" : "no"],
   ];
-  if (t.model.fallbacks.length) rows.splice(1, 0, ["Skipped", t.model.fallbacks.join("; ")]);
+  if (tl.model.fallbacks.length) rows.splice(1, 0, ["Skipped", tl.model.fallbacks.join("; ")]);
   const dl = $("tech-list");
   dl.replaceChildren(
     ...rows.flatMap(([k, v]) => {
@@ -234,7 +234,7 @@ function renderTech(t: Tilawa) {
     }),
   );
   dl.dataset.backend = backend;
-  setStatus(`${AR ? "على جهازك" : "On-device"}${backend.includes("webgpu") ? " · WebGPU" : ""}`);
+  setStatus(`${t("On-device", "على جهازك", "Sur l'appareil")}${backend.includes("webgpu") ? " · WebGPU" : ""}`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -367,7 +367,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       saveTake(current);
       // Tilawati: diagnostics keep every frame the model saw: a take ends after DIAG_MAX_MS so the phone keeps up.
       if (current.diag && take === current && !switching && performance.now() - current.startedAt > DIAG_MAX_MS) void stop().then(() => {
-        $("summary").textContent += " " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.");
+        $("summary").textContent += " " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.", "Diagnostic : une récitation enregistre 10 minutes au plus.");
       });
     }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
@@ -459,8 +459,8 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
     if (take && !sessionId) {
       $("hint").hidden = false;
       $("hint").textContent = saved
-        ? t("Saved. A new session: recite from the new place.", "حُفظت الجلسة. جلسة جديدة: اقرأ من الموضع الجديد.")
-        : t("A new session: recite from the new place.", "جلسة جديدة: اقرأ من الموضع الجديد.");
+        ? t("Saved. A new session: recite from the new place.", "حُفظت الجلسة. جلسة جديدة: اقرأ من الموضع الجديد.", "Séance enregistrée. Nouvelle séance : récitez depuis le nouveau passage.")
+        : t("A new session: recite from the new place.", "جلسة جديدة: اقرأ من الموضع الجديد.", "Nouvelle séance : récitez depuis le nouveau passage.");
     }
   } finally {
     switching = false;
@@ -610,7 +610,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
 
 function summary(quran: QuranText, recited: { surah: number; ayah: number }[], mistakes: number): string {
   if (!recited.length)
-    return t("Tilawa didn't find your place this time. Try a little longer, a little louder, or closer to the microphone.", "لم يتعرّف تلاوة على موضعك هذه المرة. جرّب قراءة أطول، أو بصوت أعلى، أو اقترب من الميكروفون.");
+    return t("Tilawa didn't find your place this time. Try a little longer, a little louder, or closer to the microphone.", "لم يتعرّف تلاوة على موضعك هذه المرة. جرّب قراءة أطول، أو بصوت أعلى، أو اقترب من الميكروفون.", "Tilawa n'a pas trouvé votre passage cette fois. Récitez un peu plus longtemps, un peu plus fort, ou plus près du micro.");
   const runs: string[] = [];
   let i = 0;
   while (i < recited.length) {
@@ -625,13 +625,17 @@ function summary(quran: QuranText, recited: { surah: number; ayah: number }[], m
     const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${mistakes} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
     return `قرأتَ ${runs.join("، ")}. ${notes}`;
   }
+  if (LANG === "fr") {
+    const notes = mistakes === 0 ? "Rien à revoir." : mistakes === 1 ? "Un mot est à revoir." : `${mistakes} mots sont à revoir.`;
+    return `Vous avez récité ${runs.join(", ")}. ${notes}`;
+  }
   const notes = mistakes === 0 ? "Nothing to look at again." : mistakes === 1 ? "One word is worth a second look." : `${mistakes} words are worth a second look.`;
   return `You recited ${runs.join(", ")}. ${notes}`;
 }
 
 /** A surah's name in the page's language (the Arabic name drops the leading "سورة"). */
 function surahLabel(ayah: { surahName: string; surahNameEn: string } | undefined, surah: number): string {
-  if (!ayah) return t(`Surah ${surah}`, `سورة ${surah}`);
+  if (!ayah) return t(`Surah ${surah}`, `سورة ${surah}`, `Sourate ${surah}`);
   return AR ? ayah.surahName.replace(/^\S+\s/, "") : ayah.surahNameEn;
 }
 
@@ -639,6 +643,12 @@ const MIC_HELP_AR = {
   denied: ["الميكروفون محجوب.", "يحتاج تلاوة الميكروفون ليسمعك. اسمح به من الأيقونة بجانب شريط العنوان (أو من إعدادات الموقع في متصفحك)، ثم حاول مرة أخرى. على الآيفون: الإعدادات › Safari › الميكروفون."],
   unavailable: ["لم نجد ميكروفونًا.", "وصّل ميكروفونًا، أو أغلق التطبيقات التي قد تستخدمه، ثم حاول مرة أخرى."],
   "insecure-context": ["هذه الصفحة لا تستطيع استخدام الميكروفون.", "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح https://tilawa.dev مباشرة."],
+} as const;
+
+const MIC_HELP_FR = {
+  denied: ["L'accès au micro est bloqué.", "Tilawa a besoin du micro pour vous entendre. Autorisez-le depuis l'icône à côté de la barre d'adresse (ou dans les réglages du site de votre navigateur), puis réessayez. Sur iPhone : Réglages › Safari › Microphone."],
+  unavailable: ["Aucun micro trouvé.", "Branchez un micro, ou fermez les applications qui pourraient l'utiliser, puis réessayez."],
+  "insecure-context": ["Cette page ne peut pas utiliser le micro.", "Les navigateurs n'autorisent le micro que sur les pages sécurisées (https). Ouvrez https://tilawa.dev directement."],
 } as const;
 
 const MIC_HELP = {
@@ -658,7 +668,7 @@ const MIC_HELP = {
 
 function showMicError(e: unknown) {
   const reason = (e as { reason?: keyof typeof MIC_HELP }).reason;
-  const [title, detail] = (AR ? MIC_HELP_AR : MIC_HELP)[reason && reason in MIC_HELP ? reason : "unavailable"];
+  const [title, detail] = (AR ? MIC_HELP_AR : LANG === "fr" ? MIC_HELP_FR : MIC_HELP)[reason && reason in MIC_HELP ? reason : "unavailable"];
   $("mic-error-title").textContent = title;
   $("mic-error-detail").textContent = detail;
   show("mic-error");
@@ -706,11 +716,11 @@ class RecitationView {
     delete this.ayah.dataset.word;
     $("notes").replaceChildren();
     $("notes-wrap").hidden = true;
-    $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع");
-    $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.");
+    $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
+    $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = false;
     delete $("hint").dataset.tone; // a new take starts calm
-    $("live-title").textContent = t("Listening", "جارٍ الاستماع");
+    $("live-title").textContent = t("Listening", "جارٍ الاستماع", "À l'écoute");
   }
 
   /** Returns false for what was recited away from the reciter's place, which the take doesn't keep. */
@@ -778,8 +788,8 @@ class RecitationView {
     $("hint").hidden = false;
     $("hint").dataset.tone = "error";
     $("hint").textContent = w
-      ? t(`Stopped at the mistake. Go back to «${w}».`, `توقّف عند الخطأ. أعد من «${w}».`)
-      : t("Stopped at the mistake. Go back and recite it again.", "توقّف عند الخطأ. ارجع وأعد قراءته.");
+      ? t(`Stopped at the mistake. Go back to «${w}».`, `توقّف عند الخطأ. أعد من «${w}».`, `Arrêt à l'erreur. Reprenez à « ${w} ».`)
+      : t("Stopped at the mistake. Go back and recite it again.", "توقّف عند الخطأ. ارجع وأعد قراءته.", "Arrêt à l'erreur. Revenez en arrière et récitez-le à nouveau.");
   }
 
   private unhold() {
@@ -836,6 +846,7 @@ class RecitationView {
     $("hint").textContent = t(
       `That's another place. Go back to ${this.surahName(next.surah)} ${next.ayah}.`,
       `هذا موضع آخر. عُد إلى ${this.surahName(next.surah)}، الآية ${toArabicDigits(next.ayah)}.`,
+      `C'est un autre passage. Revenez à ${this.surahName(next.surah)} ${next.ayah}.`,
     );
   }
 
@@ -849,17 +860,17 @@ class RecitationView {
     // Tilawati: away from the place, the mushaf and the "go back" hint wait there until a lock comes back.
     if (this.guard.isAway && !(top && e.state === "locked")) return false;
     if (this.holding) { /* the "go back" hint stays */ }
-    else if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
-    else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…");
+    else if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.", "Passage perdu. Continuez à réciter et Tilawa le retrouvera.");
+    else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…", "Recherche de votre passage…");
     if (e.state === "ambiguous" && !this.holding) {
       $("hint").hidden = false;
-      $("hint").textContent = t("A few places match. Keep going.", "أكثر من موضع يطابق. واصل القراءة.");
+      $("hint").textContent = t("A few places match. Keep going.", "أكثر من موضع يطابق. واصل القراءة.", "Plusieurs passages correspondent. Continuez.");
     }
     // Only a locked position moves the display: ambiguous candidates would flicker between ayahs.
     // The field shows them instead: every candidate flashes where it is in the Quran.
     const locked = !!top && e.state === "locked";
     // Said only when it changes: the badge is a live region.
-    const live = locked ? t("Following you", "يتابعك") : t("Listening", "جارٍ الاستماع");
+    const live = locked ? t("Following you", "يتابعك", "Vous suit") : t("Listening", "جارٍ الاستماع", "À l'écoute");
     if ($("live-title").textContent !== live) $("live-title").textContent = live;
     // Coming out of a search, the words appear as marks first, then resolve into text (as the field fades).
     if (locked && (!this.shown || this.ayah.classList.contains("adrift"))) {
@@ -1073,6 +1084,8 @@ class RecitationView {
 }
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+/** A number in the interface: Arabic-Indic digits in Arabic, Western ones otherwise. */
+const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 
 // ---------------------------------------------------------------------------------------------------------------
 // Declared passage picker
@@ -1094,7 +1107,7 @@ async function fillPassagePicker() {
     select.dataset.ready = "1";
     syncRange();
   } catch {
-    select.firstElementChild!.textContent = t("Couldn't load the surah list", "تعذّر تحميل قائمة السور");
+    select.firstElementChild!.textContent = t("Couldn't load the surah list", "تعذّر تحميل قائمة السور", "Impossible de charger la liste des sourates");
   }
 }
 
@@ -1157,20 +1170,20 @@ $("btn-erase").addEventListener("click", () => {
   delete hint.dataset.tone;
   if (!tk.view.hasMistakes && !tk.base.mistakes.length && !tk.base.warnings.length) {
     hint.hidden = false;
-    hint.textContent = t("No mistakes to erase in this session.", "لا أخطاء لمسحها في هذه الجلسة.");
+    hint.textContent = t("No mistakes to erase in this session.", "لا أخطاء لمسحها في هذه الجلسة.", "Aucune erreur à effacer dans cette séance.");
     return;
   }
   if (!eraseArmed) {
     $("btn-erase").dataset.armed = "true";
     eraseArmed = window.setTimeout(disarmErase, 4000);
     hint.hidden = false;
-    hint.textContent = t("Tap again to erase this session's mistakes.", "اضغط مجددًا لمسح أخطاء هذه الجلسة.");
+    hint.textContent = t("Tap again to erase this session's mistakes.", "اضغط مجددًا لمسح أخطاء هذه الجلسة.", "Touchez encore pour effacer les erreurs de cette séance.");
     return;
   }
   disarmErase();
   eraseSession(tk.base.id);
   hint.hidden = false;
-  hint.textContent = t("Mistakes erased. Carry on.", "مُسحت الأخطاء. تابع القراءة.");
+  hint.textContent = t("Mistakes erased. Carry on.", "مُسحت الأخطاء. تابع القراءة.", "Erreurs effacées. Continuez.");
 });
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
 window.addEventListener("pagehide", () => {
@@ -1197,7 +1210,9 @@ function renderDiagnostics() {
   const n = loadReports().length;
   $<HTMLButtonElement>("btn-diag-copy").disabled = !n;
   $<HTMLButtonElement>("btn-diag-clear").disabled = !n;
-  $("diag-count").textContent = n ? `تقارير محفوظة: ${toArabicDigits(n)} (آخر التلاوات)` : "لا تقارير بعد.";
+  $("diag-count").textContent = n
+    ? t(`Saved reports: ${n} (the latest recitations)`, `تقارير محفوظة: ${toArabicDigits(n)} (آخر التلاوات)`, `Rapports enregistrés : ${n} (les dernières récitations)`)
+    : t("No reports yet.", "لا تقارير بعد.", "Pas encore de rapport.");
 }
 $<HTMLInputElement>("harakat-on").checked = settings.harakat;
 $("harakat-on").addEventListener("change", () => {
@@ -1216,14 +1231,14 @@ $("btn-diag-copy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(text);
     box.hidden = true;
-    $("diag-count").textContent = "نُسخ التقرير. الصقه في المحادثة.";
+    $("diag-count").textContent = t("Report copied. Paste it in the conversation.", "نُسخ التقرير. الصقه في المحادثة.", "Rapport copié. Collez-le dans la conversation.");
   } catch {
     // No clipboard: the text, selected, to copy by hand.
     box.hidden = false;
     box.value = text;
     box.focus();
     box.select();
-    $("diag-count").textContent = "تعذّر النسخ التلقائي: انسخ النص من المربع.";
+    $("diag-count").textContent = t("Couldn't copy it: copy the text from the box.", "تعذّر النسخ التلقائي: انسخ النص من المربع.", "Copie impossible : copiez le texte depuis la zone.");
   }
 });
 $("btn-diag-clear").addEventListener("click", () => {
@@ -1316,8 +1331,8 @@ $("btn-hifz").addEventListener("click", () => {
   $("hint").hidden = false;
   delete $("hint").dataset.tone;
   $("hint").textContent = settings.hideWords
-    ? t("Hifz mode: each word appears as you recite it.", "وضع الحفظ: تظهر كل كلمة حين تقرؤها.")
-    : t("All the words are shown.", "الكلمات كلها ظاهرة.");
+    ? t("Hifz mode: each word appears as you recite it.", "وضع الحفظ: تظهر كل كلمة حين تقرؤها.", "Mode hifz : chaque mot apparaît quand vous le récitez.")
+    : t("All the words are shown.", "الكلمات كلها ظاهرة.", "Tous les mots sont affichés.");
 });
 
 $("btn-pocket").addEventListener("click", () => {
@@ -1331,9 +1346,9 @@ $("btn-pocket").addEventListener("click", () => {
 
 function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
-    runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
+    runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(r.from)}${r.to !== r.from ? `–${num(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
-    mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
+    mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
     onResume: (id) => startFresh(undefined, id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,
@@ -1343,9 +1358,9 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
 
 /** Tilawati: how the harakat warnings read (see harakat.ts). */
 const WARNING_LABELS: Record<string, string> = {
-  haraka: t("A different vowel inside the word", "حركة مختلفة داخل الكلمة"),
-  madd: t("A madd said short", "مدّ قصير"),
-  added: t("A madd that isn't there", "مدّ زائد"),
+  haraka: t("A different vowel inside the word", "حركة مختلفة داخل الكلمة", "Une haraka différente dans le mot"),
+  madd: t("A madd said short", "مدّ قصير", "Un madd trop court"),
+  added: t("A madd that isn't there", "مدّ زائد", "Un madd ajouté"),
 };
 
 /** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
@@ -1429,7 +1444,7 @@ function goHome() {
 /** The bar's current tab (settings live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
   const current = page === "settings" || page === "about" ? "more" : page;
-  document.getElementById("tab-play-label")!.textContent = loadSessions().length ? "تابِع" : "ابدأ";
+  document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
   for (const t of ["new", "sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
@@ -1472,7 +1487,15 @@ $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about")
 
 // Share the app: the system share sheet where there is one (iPhone, Android), the link copied otherwise.
 $("btn-share").addEventListener("click", async () => {
-  const data = { title: "تلاوتي", text: "تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة وينبّهك عند الخطأ.", url: location.origin + "/" };
+  const data = {
+    title: t("تلاوتي · Tilawati", "تلاوتي", "تلاوتي · Tilawati"),
+    text: t(
+      "تلاوتي Tilawati: recite the Quran from memory; it follows you word by word and tells you when you slip.",
+      "تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة وينبّهك عند الخطأ.",
+      "تلاوتي Tilawati : récitez le Coran de mémoire ; il vous suit mot à mot et vous signale les erreurs.",
+    ),
+    url: location.origin + "/",
+  };
   try {
     if (navigator.share) return await navigator.share(data);
     await navigator.clipboard.writeText(data.url);
