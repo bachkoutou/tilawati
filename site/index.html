@@ -8,7 +8,7 @@
         try { stored = localStorage.getItem("tilawati-site-lang"); } catch (e) {}
         if (langs.indexOf(stored) >= 0) lang = stored;
         else {
-          var nav = navigator.languages || [];
+          var nav = navigator.languages || [navigator.language || ""];
           for (var i = 0; i < nav.length; i++) {
             var base = String(nav[i]).toLowerCase().split("-")[0];
             if (langs.indexOf(base) >= 0) { lang = base; break; }
@@ -16,6 +16,8 @@
         }
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        // Not Arabic: the page waits hidden for its texts (the script at its end), never Arabic laid out left to right.
+        if (lang !== "ar") document.documentElement.classList.add("i18n-wait");
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -88,6 +90,7 @@
       .share-note { margin-top: 12px; font-size: 14px; color: var(--gold); }
       html:not([lang="ar"]) .en { display: none; } /* the English line under the Arabic one */
       html[dir="ltr"] .install li::before { content: counter(s); }
+      html.i18n-wait body { visibility: hidden; }
     </style>
   </head>
   <body>
@@ -98,9 +101,9 @@
     </nav>
     <header class="hero">
       <img class="logo" src="icon.png" alt="" width="112" height="112" />
-      <h1 class="name">تلاوتي</h1>
+      <h1 class="name" lang="ar">تلاوتي</h1>
       <p class="tagline" data-i18n="tagline">تفرّغ لتلاوتك</p>
-      <p class="lead" data-i18n="lead">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
+      <p class="lead" data-i18n-html="lead">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
       <p class="en">Recite the Quran from memory. Tilawati follows you word by word, and flags a slip the moment it happens.</p>
       <div class="actions">
         <a class="btn btn-main" href="https://tilawati.anisberejebzaytouna.workers.dev" data-i18n="open">افتح التطبيق</a>
@@ -110,7 +113,7 @@
       <p id="share-note" class="share-note" role="status" hidden data-i18n="copied">نُسخ الرابط. ألصقه حيث تشاء.</p>
     </header>
 
-    <p class="ayah">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا<small data-i18n="surah-ref">المزمّل ٤</small></p>
+    <p class="ayah" lang="ar">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا<small data-i18n="surah-ref">المزمّل ٤</small></p>
 
     <section class="features" aria-label="المزايا" data-i18n-label="features">
       <article class="card">
@@ -158,8 +161,8 @@
           "fr": "Concentrez-vous sur votre récitation"
         },
         "lead": {
-          "en": "Recite the Quran from memory, and تلاوتي Tilawati follows you word by word on the mushaf. If a word is dropped or different, it lights up in red with a beep: you correct it and go on.",
-          "fr": "Récitez le Coran de mémoire, et تلاوتي Tilawati vous suit mot à mot sur le mushaf. Si un mot manque ou diffère, il s'allume en rouge avec un bip : vous corrigez et continuez."
+          "en": "Recite the Quran from memory, and <bdi lang=\"ar\">تلاوتي</bdi> Tilawati follows you word by word on the mushaf. If a word is dropped or different, it lights up in red with a beep: you correct it and go on.",
+          "fr": "Récitez le Coran de mémoire, et <bdi lang=\"ar\">تلاوتي</bdi> Tilawati vous suit mot à mot sur le mushaf. Si un mot manque ou diffère, il s'allume en rouge avec un bip : vous corrigez et continuez."
         },
         "open": {
           "en": "Open the app",
@@ -234,8 +237,8 @@
           "fr": "Construit sur le projet open source <a href=\"https://tilawa.dev\">Tilawa</a> (code MIT, modèle CC BY 4.0)."
         },
         "license": {
-          "en": "تلاوتي Tilawati is open source under the MIT licence · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>",
-          "fr": "تلاوتي Tilawati est open source sous licence MIT · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>"
+          "en": "<bdi lang=\"ar\">تلاوتي</bdi> Tilawati is open source under the MIT licence · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>",
+          "fr": "<bdi lang=\"ar\">تلاوتي</bdi> Tilawati est open source sous licence MIT · <a href=\"https://github.com/bachkoutou/tilawati\">GitHub</a>"
         },
         "share": {
           "en": "Share",
@@ -249,7 +252,11 @@
           "en": "تلاوتي Tilawati: recite the Quran from memory; it follows you word by word and tells you when you slip.",
           "fr": "تلاوتي Tilawati : récitez le Coran de mémoire ; elle vous suit mot à mot et vous signale les erreurs."
         },
-        "languages": {
+        "copy-this": {
+        "en": "Copy this link: ",
+        "fr": "Copiez ce lien : "
+      },
+      "languages": {
           "en": "Language",
           "fr": "Langue"
         }
@@ -274,6 +281,7 @@
             if ((key = el.getAttribute("data-i18n-html"))) el.innerHTML = lang === "ar" ? a.text : TEXTS[key][lang];
           });
           document.title = arTitle;
+          root.classList.remove("i18n-wait");
           document.querySelectorAll(".langs button").forEach(function (b) {
             b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
           });
@@ -295,15 +303,29 @@
             url: location.href.split("#")[0],
           };
           if (navigator.share) {
-            navigator.share(data).catch(function () {});
+            // Cancelled: nothing more. Refused (no permission, unsupported data): the link copied instead.
+            navigator.share(data).catch(function (e) { if (!e || e.name !== "AbortError") copy(data.url); });
             return;
           }
-          var note = document.getElementById("share-note");
-          Promise.resolve(navigator.clipboard && navigator.clipboard.writeText(data.url)).then(function () {
-            note.hidden = false;
-            setTimeout(function () { note.hidden = true; }, 3000);
-          }, function () {});
+          copy(data.url);
         });
+        var noteTimer = 0;
+        function copy(url) {
+          var note = document.getElementById("share-note");
+          var lang = root.lang;
+          function show(text, ms) {
+            note.textContent = text;
+            note.hidden = false;
+            clearTimeout(noteTimer);
+            noteTimer = setTimeout(function () { note.hidden = true; }, ms);
+          }
+          // No clipboard (an old browser, a page not on https): the link itself, to copy by hand.
+          function byHand() { show((lang === "ar" ? "انسخ هذا الرابط: " : TEXTS["copy-this"][lang]) + url, 15000); }
+          if (!navigator.clipboard || !navigator.clipboard.writeText) return byHand();
+          navigator.clipboard.writeText(url).then(function () {
+            show(lang === "ar" ? arabic.get(note).text : TEXTS.copied[lang], 3000);
+          }, byHand);
+        }
       })();
     </script>
   </body>
