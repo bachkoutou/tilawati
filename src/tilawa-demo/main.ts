@@ -241,7 +241,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, !!base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       if (current.view.handle(e)) current.events.push(e);
@@ -411,7 +411,14 @@ class RecitationView {
   readonly strays: { id: string; errorClass: string; location: { surah: number; ayah: number; word: number } }[] = [];
   readonly quran: QuranText;
 
-  constructor(quran: QuranText, passage: MemorizationPassage | null) {
+  /**
+   * Tilawati: resuming a session, the mushaf already shows the reciter's page: it stays there while Tilawa searches,
+   * rather than turning through every candidate page. The first lock turns to the place in one go if it's elsewhere.
+   */
+  private readonly resuming: boolean;
+
+  constructor(quran: QuranText, passage: MemorizationPassage | null, resuming = false) {
+    this.resuming = resuming;
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
@@ -569,7 +576,7 @@ class RecitationView {
     this.ayah.classList.toggle("adrift", !locked);
     if (!top || !locked) {
       // Tilawati: once the place is found, the page stays on it while Tilawa searches (see PlaceGuard).
-      if (this.guard.anchor === null) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
+      if (this.guard.anchor === null && !this.resuming) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
       return true;
     }
     // Tilawati: stopped at a mistake, the page waits on its word, and the place stays there too.
