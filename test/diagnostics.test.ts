@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildReport, clearReports, earlyLine, fullReport, heardLine, loadReports, saveReport, TOKENS } from "../src/diagnostics";
 
 const id = (t: string) => TOKENS.indexOf(t) + 1;
@@ -38,6 +38,22 @@ describe("earlyLine", () => {
   });
 });
 
+describe("reports when storage is full", () => {
+  it("drops the oldest reports one by one until the new one fits", () => {
+    saveReport("a");
+    saveReport("b");
+    const real = Storage.prototype.setItem;
+    let fails = 1;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (fails-- > 0) throw new DOMException("full", "QuotaExceededError");
+      real.call(this, k, v);
+    });
+    saveReport("c");
+    spy.mockRestore();
+    expect(loadReports()).toEqual(["b", "c"]);
+  });
+});
+
 describe("reports", () => {
   const log = { startedAt: 0, seconds: 61.4, model: "lite", mode: "free", recited: ["2:1", "2:2"], checker: ["3.1s confirmed wrong_word 2:2:1"], places: ["1.0s 2:1:1"], evidence: [] };
 
@@ -52,8 +68,8 @@ describe("reports", () => {
 
   it("keeps the latest takes and clears them", () => {
     for (let i = 0; i < 12; i++) saveReport(`take ${i}`);
-    expect(loadReports()).toHaveLength(8);
-    expect(loadReports()[7]).toBe("take 11");
+    expect(loadReports()).toHaveLength(6);
+    expect(loadReports()[5]).toBe("take 11");
     expect(fullReport("v1")).toContain("take 11");
     clearReports();
     expect(loadReports()).toEqual([]);

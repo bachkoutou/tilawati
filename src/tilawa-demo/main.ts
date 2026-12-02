@@ -139,17 +139,20 @@ let evidenceOn = false;
 
 function loadTilawa(): Promise<Tilawa> {
   // Tilawati: diagnostics turned on or off since the engine loaded: load it again (from the cache) the right way.
-  if (tilawaPromise && evidenceOn !== settings.diagnostics && !take) {
+  // Not between two takes (replay, «+»): only from a fresh start, so the mic prepared in the tap doesn't wait.
+  let disposed: Promise<unknown> = Promise.resolve();
+  if (tilawaPromise && evidenceOn !== settings.diagnostics && !take && !switching) {
     const old = tilawaPromise;
     tilawaPromise = null;
-    void old.then((t) => t.dispose(), () => {});
+    // The old engine is released before the new one loads.
+    disposed = old.then((t) => t.dispose(), () => {}).catch(() => {});
   }
   if (tilawaPromise) return tilawaPromise;
   evidenceOn = settings.diagnostics;
   const abort = (loadAbort = new AbortController());
   const done = { model: 0, reference: 0, warmup: 0 };
   let cached = true;
-  tilawaPromise = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all")]).then(([web, ort]) => {
+  const p: Promise<Tilawa> = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all"), disposed]).then(([web, ort]) => {
     ortVersion = ort.env.versions?.web ?? "";
     return web.createTilawa({
       assetBase: ASSET_BASE,
@@ -173,8 +176,9 @@ function loadTilawa(): Promise<Tilawa> {
       },
     });
   });
-  tilawaPromise.then(renderTech, () => (tilawaPromise = null));
-  return tilawaPromise;
+  tilawaPromise = p;
+  p.then(renderTech, () => { if (tilawaPromise === p) tilawaPromise = null; });
+  return p;
 }
 
 function renderTech(t: Tilawa) {
@@ -279,7 +283,13 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     }
     take = current;
     current.startedAt = performance.now();
-    current.saveTimer = window.setInterval(() => saveTake(current), 20_000);
+    current.saveTimer = window.setInterval(() => {
+      saveTake(current);
+      // Tilawati: diagnostics keep every frame the model saw: a take ends after DIAG_MAX_MS so the phone keeps up.
+      if (current.diag && take === current && !switching && performance.now() - current.startedAt > DIAG_MAX_MS) void stop().then(() => {
+        $("summary").textContent += " " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.");
+      });
+    }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
     show("listening");
@@ -367,11 +377,14 @@ function saveTake(t: Take): boolean {
   return true;
 }
 
+/** Tilawati: with diagnostics on, the longest take (its evidence stays in memory until it ends). */
+const DIAG_MAX_MS = 10 * 60_000;
+
 /** Tilawati: diagnostics: each new locked word, and every checker event (with whether the take kept it). */
 function noteForReport(d: NonNullable<Take["diag"]>, e: EngineEvent, kept: boolean) {
   const at = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
   if (e.type === "position") {
-    const w = e.observed[0]?.word;
+    const w = e.expected; // where the tracker is locked (the engine's own lock bookkeeping uses it too)
     if (e.state !== "locked" || !w) return;
     const k = `${w.surah}:${w.ayah}:${w.word}`;
     if (k !== d.last) d.places.push(`${at(e.timeMs)} ${(d.last = k)}${kept ? "" : " (ignored)"}`);

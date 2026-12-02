@@ -132,8 +132,9 @@ export function buildReport(log: TakeLog): string {
 
 const KEY = "tilawati-diagnostics";
 /** The latest takes only, and never more than this much text. */
-const MAX_TAKES = 8;
-const MAX_CHARS = 1_500_000;
+const MAX_TAKES = 6;
+/** Characters (about twice the bytes): leaves most of Safari's ~5 MB of localStorage to the sessions. */
+const MAX_CHARS = 400_000;
 
 export function loadReports(): string[] {
   try {
@@ -145,13 +146,16 @@ export function loadReports(): string[] {
 }
 
 export function saveReport(report: string): void {
-  const all = [...loadReports(), report].slice(-MAX_TAKES);
+  const all = [...loadReports(), report.slice(0, MAX_CHARS)].slice(-MAX_TAKES);
   while (all.length > 1 && all.reduce((n, r) => n + r.length, 0) > MAX_CHARS) all.shift();
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* full: keep only this one */
-    try { localStorage.setItem(KEY, JSON.stringify([report.slice(0, MAX_CHARS)])); } catch { /* give up */ }
+  // Storage full: the oldest reports go first, one by one.
+  while (all.length) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all));
+      return;
+    } catch {
+      all.shift();
+    }
   }
 }
 
