@@ -6,6 +6,8 @@
  * the page's ayahs fill its fifteen lines; the printed mushaf breaks its lines elsewhere.
  */
 
+import { hidden } from "../../hifz";
+
 export const PW = 1000;
 export const PH = 1470;
 export const FONT = '"Amiri Quran"';
@@ -461,7 +463,14 @@ export interface Lights {
   /** Ayahs lighting up on a lock: ayah key → start time. */
   glows: Map<string, number>;
   hover: string | null;
+  /** Tilawati: hifz mode: words not recited yet aren't drawn (see hifz.ts). */
+  hidden?: boolean;
+  /** Tilawati: hifz mode: the words recited in this take (see hifz.ts). Only a new take empties it. */
+  revealed: Set<string>;
 }
+
+/** Tilawati: the ink of a word hifz mode hides: nothing is drawn. */
+const HIDDEN = "none";
 
 const CURSOR_MS = 240, GLOW_MS = 2300, GLOW_STEP = 45;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -530,7 +539,7 @@ export class PageArt {
       }
       // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
       const mark = l.marks.has(w.k) || l.pasts.has(w.k);
-      const ink = mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
+      const ink = hidden(l, w) ? HIDDEN : mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 
@@ -592,7 +601,8 @@ export class PageArt {
     g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "alphabetic";
     const inside = (r: Rect) => r[0] < d[0] + d[2] && r[0] + r[2] > d[0] && r[1] < d[1] + d[3] && r[1] + r[3] > d[1];
     // Words whose ink can reach into the region (marks stack high above Arabic letters), redrawn clipped to it.
-    const touching = [...looks].filter(([w]) => inside(margin(box(w, 0.2), f * 0.5)));
+    // Tilawati: a word hifz mode hides isn't drawn at all: no ink, no marker, no mark.
+    const touching = [...looks].filter(([w, look]) => look.ink !== HIDDEN && inside(margin(box(w, 0.2), f * 0.5)));
     for (const [w, look] of touching) {
       if (look.marker > 0.002) {
         const [x, y, bw, bh] = box(w, 0.2, 0.62, 0.42);

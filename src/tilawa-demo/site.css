@@ -353,12 +353,15 @@ body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .pl
 #view-listening .live-text { display: none; }
 #view-listening .live-mic { width: 30px; height: 30px; }
 #view-listening .live-mic svg { width: 16px; height: 16px; }
-.listen-actions { display: flex; align-items: center; gap: 14px; }
+.listen-actions { display: flex; align-items: center; gap: 10px; }
 .round-btn {
   flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
   background: none; border: 1.5px solid var(--white); color: var(--white); transition: transform 0.15s;
 }
 .round-btn:active { transform: scale(0.94); }
+.round-btn[aria-pressed="true"] { background: var(--white); color: var(--blue); }
+/* Tilawati: hifz mode: the words of the ayah view appear as they are recited. */
+body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { color: transparent; text-shadow: none; }
 .diag-text { width: 100%; font: 12px/1.4 ui-monospace, monospace; direction: ltr; border-radius: 10px; padding: 8px; }
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
