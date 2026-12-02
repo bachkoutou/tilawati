@@ -612,7 +612,7 @@ class RecitationView {
     this.resuming = resumeAt !== null;
     // Where the reciter stopped: a jump away from it says where to go back to.
     if (this.resuming) this.last = resumeWord;
-    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt, resumeWord ? displayIndex(resumeWord.surah, resumeWord.ayah, resumeWord.word) : -1);
+    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt);
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;

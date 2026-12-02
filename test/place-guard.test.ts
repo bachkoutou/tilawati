@@ -21,7 +21,7 @@ describe("PlaceGuard", () => {
   it("starts on the resumed place: a lock elsewhere is a jump, not the first lock", () => {
     const g = new PlaceGuard(page, 12);
     expect(g.anchor).toBe(12);
-    expect(g.check(13, 0, 0, 9)).toBe("follow");
+    expect(g.check(14, 0, 6, 9)).toBe("follow"); // Tilawa needs a few words to find the place
     expect(g.check(400, 100)).toBe("pending");
   });
 
@@ -76,11 +76,27 @@ describe("PlaceGuard", () => {
     expect(g.check(13, 300 + LEAVE_MS, 10, 12)).toBe("left");
   });
 
+  it("follows on when Tilawa lost the place for a few words, even past LEAVE_MS, without a beep", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 5, 40);
+    expect(g.check(12, 1000, 11, 40)).toBe("pending");
+    expect(g.check(12, 2000, 12, 40)).toBe("pending");
+    expect(g.check(12, 3000, 13, 40)).toBe("follow");
+  });
+
+  it("measures forward from the furthest place reached: a stray lock back doesn't make the next word a jump", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 9, 17);
+    expect(g.check(11, 100, 3, 10)).toBe("follow");
+    expect(g.check(12, 200, 10, 17)).toBe("follow");
+  });
+
   it("follows the reciter back to repeat words, then on from there", () => {
     const g = new PlaceGuard(page);
     g.check(12, 0, 9, 17);
     expect(g.check(12, 100, 2, 17)).toBe("follow");
-    expect(g.check(12, 200, 9, 17)).toBe("pending"); // the place is word 2 now
+    for (let w = 3; w <= 11; w++) expect(g.check(12, 100 * w, w, 17)).toBe("follow");
+    expect(g.check(12, 2000, 16, 17)).toBe("pending"); // past the furthest reached by more than AHEAD_WORDS
   });
 
   it("calls a jump to another page or surah a mistake, once it holds, and stays put", () => {
