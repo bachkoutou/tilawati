@@ -81,7 +81,10 @@ const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
 export const LAST_MIN = 0.6;
-/** The same at the end of an ayah, going on into the next (an ending said there is said on its own, clearly). */
+/**
+ * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
+ * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
+ */
 export const AYAH_END_MIN = 0.5;
 /** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
 export const ADDED_MIN = 0.5;
@@ -92,6 +95,11 @@ export const PAUSE_MS = 1200;
 const SILENT_FRAMES = 12;
 /** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
 const AFTER_FRAMES = 10;
+/** A case ending is said at once after its consonant (40 ms frames): later, it is the next word starting. */
+const ENDING_FRAMES = 5;
+/** A short vowel inside a word said long: how sure of the long one, and how unsure of the short one. */
+export const INSIDE_MIN = 0.6;
+export const INSIDE_SHORT_MAX = 0.3;
 
 /** `last`: the word's last short vowel, its case ending (see judgeLast). */
 type Exp = { tok: string; word: number; judged: boolean; last: boolean };
@@ -274,16 +282,27 @@ export class HarakatWatch {
       if (e.last || VOWELS.includes(e.tok)) continue;
       // A consonant: is the case ending (or the end of the word) next? What was heard right after it, at once, says
       // what the reciter said there; after a stop, the vowel they start again with (on ٱل…) isn't it.
-      const ending = exp[i + 1]?.last && exp[i + 1].word === e.word ? exp[i + 1].tok : exp[i + 1]?.word !== e.word ? this.words.ending?.(e.word) ?? "" : null;
-      if (ending === null) continue;
-      const h = stretch[j + 1];
-      if (!h || h.tok === "|" || h.frame - stretch[j].frame > AFTER_FRAMES) continue;
+      const next = exp[i + 1];
+      const inWord = !!next && next.word === e.word;
+      if (inWord && !next.last) continue;
+      // The ending: the word's last short vowel; for an ayah's last word, the one said going on; "" for none (عليهمْ).
+      const ending = inWord ? next.tok : this.words.ending?.(e.word) ?? "";
+      // Heard after the consonant, up to what lines up with the next word (that is the next word's, not this one's).
+      const nextJ = pairs[k + 1] && exp[pairs[k + 1][0]].word !== e.word ? pairs[k + 1][1] : stretch.length;
       if (!ending) {
-        // Ending on a consonant (عليهمْ): a madd said after it isn't there (عليهمو).
-        if (added(h, "")) flag(e.word, "added", "", h.tok);
-      } else if (added(h, ending)) {
-        if (!this.words.longAtStop?.(e.word) && exp[i + 1]?.word === e.word) flag(e.word, "added", ending, h.tok); // صراطا
-      } else if (judgeLast(ending, h, exp[i + 1]?.word === e.word ? LAST_MIN : AYAH_END_MIN)) flag(e.word, "haraka", ending, h.tok);
+        // Ending on a consonant: a madd said after it isn't there (عليهمو), even after a doubled sound.
+        for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
+          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+        continue;
+      }
+      // At once after the consonant, whatever the alignment did with it (it can take an ending for the next word's
+      // vowel, its first consonant unmatched); a vowel to start again after a stop comes later than that.
+      const h = stretch[j + 1];
+      if (!h || h.frame - stretch[j].frame > ENDING_FRAMES) continue;
+      if (added(h, ending)) {
+        // صراطا; at an ayah's end, going on with يوقنونا. Not a word said long at a stop (إلا، ما).
+        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok);
+      } else if (judgeLast(ending, h, inWord ? LAST_MIN : AYAH_END_MIN)) flag(e.word, "haraka", ending, h.tok);
     }
     this.advance(until);
     return out;
@@ -310,7 +329,7 @@ export class HarakatWatch {
 
 /** Whether a short vowel inside a word was said long: clearly, and clearly not short (هودى for هُدى). */
 function addedInside(h: EarlyToken, short: string): boolean {
-  return h.tok === short.toUpperCase() && h.p >= LAST_MIN && (h.vowels[short] ?? 0) <= 0.3;
+  return h.tok === short.toUpperCase() && h.p >= INSIDE_MIN && (h.vowels[short] ?? 0) <= INSIDE_SHORT_MAX;
 }
 
 /**

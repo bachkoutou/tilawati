@@ -12,5 +12,8 @@ describe("annotate", () => {
     expect(annotate("ٱلرَّحِيمِ", "رaحIم", true)).toBe("رaحIم=i");
     expect(annotate("قَدِيرٌ", "قaدIر", true)).toBe("قaدIر=u");
     expect(annotate("ٱلْمُفْلِحُونَ", "لمuفلiحUن", false)).toBe("لمuفلiحUن");
+    // Only the last letter's haraka: these end on a sukun (or nothing written).
+    expect(annotate("وَٱقْتَرِب", "وaقتaرiب", true)).toBe("وaقتaرiب");
+    expect(annotate("حِسَابَهُم", "حiسAبaهuم", true)).toBe("حiسAبaهuم");
   });
 });

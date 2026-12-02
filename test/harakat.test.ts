@@ -193,6 +193,28 @@ describe("added madd", () => {
     w.lock(indexOf(1, 7, 8), 0);
     expect([...w.lock(indexOf(1, 7, 9), 14 * 40), ...w.finish()]).toEqual([]);
   });
+  const said = (text: string, gapAt = -1, gap = 0) => [...text].map((tok, k) => ({ frame: 10 + 2 * k + (gapAt >= 0 && k >= gapAt ? gap : 0), tok, p: 0.9, vowels: { [tok]: 0.9 } as Record<string, number> }));
+  it("at an ayah's end, going on: flags an ending said long (يوقنونا) or as another vowel (يوقنونُ)", () => {
+    for (const [v, kind] of [["A", "added"], ["u", "haraka"]]) {
+      const w = new HarakatWatch(words);
+      w.add(said(`هuميUقiنUن${v}ءuلAءiكa`));
+      w.lock(indexOf(2, 4, 11), 0);
+      expect([...w.lock(indexOf(2, 5, 1), 30 * 40), ...w.finish()].map(name)).toEqual([`2:4:12 ${kind}`]);
+    }
+  });
+  it("at an ayah's end, a stop then a vowel to start again isn't an ending", () => {
+    const w = new HarakatWatch(words);
+    // 1:3 …رaحIم, a stop, then "a" and مAلiكi (1:4).
+    w.add(said("رaحIمaمAلiكiيaومi", 5, 20));
+    w.lock(indexOf(1, 3, 2), 0);
+    expect([...w.lock(indexOf(1, 4, 2), 50 * 40), ...w.finish()]).toEqual([]);
+  });
+  it("flags عليهمو after a doubled sound", () => {
+    const w = new HarakatWatch(words);
+    w.add(said("ءaنعaمتaعaلaيهiممUغaيرiلمaغضUبi"));
+    w.lock(indexOf(1, 7, 3), 0);
+    expect([...w.lock(indexOf(1, 7, 6), 60 * 40), ...w.finish()].map(name)).toEqual(["1:7:4 added"]);
+  });
   it("says nothing on the words said right", () => {
     expect(run("صiرAطaلaذIنaءaنعaمتa")).toEqual([]);
   });

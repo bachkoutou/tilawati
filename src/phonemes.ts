@@ -15,8 +15,10 @@ export function annotate(text: string, sounds: string, ayahEnd: boolean): string
   let out = sounds;
   if (/[aiu]$/.test(sounds) && LONG_AT_END.test(text)) out += "+";
   if (ayahEnd && !/[aiuAIU]$/.test(sounds)) {
-    // The word's last haraka (tanween included), whatever marks follow it.
-    const last = [...text].reverse().find((c) => /[ً-ْ]/.test(c));
+    // The haraka on the word's last letter (tanween included): among the marks after it, not an earlier letter's
+    // (وَٱقْتَرِب ends on a sukun written as nothing).
+    const marks = new RegExp(`${MARKS}$`).exec(text)![0];
+    const last = [...marks].reverse().find((c) => /[ً-ْ]/.test(c));
     const e = last && ENDING[last];
     if (e) out += `=${e}`;
   }
