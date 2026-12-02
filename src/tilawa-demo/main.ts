@@ -352,9 +352,11 @@ async function replay() {
   if (!t || starting || switching) return;
   switching = true;
   try {
-    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-    await stop(true, false);
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture. The microphone itself is asked
+    // for once this take has let its own go (see prepareMic).
+    const stopped = stop(true, false);
+    const ready: Ready = { prepared: prepareMic(stopped), audio: beepContext() };
+    await stopped;
     // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
     if (getSession(t.base.id)) putSession(t.base);
     await start(t.passage ?? undefined, ready, t.base.id);
@@ -381,9 +383,11 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
   if (!take || starting || switching) return;
   switching = true;
   try {
-    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-    const saved = await stop(true);
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture. The microphone itself is asked
+    // for once this take has let its own go (see prepareMic).
+    const stopping = stop(true);
+    const ready: Ready = { prepared: prepareMic(stopping), audio: beepContext() };
+    const saved = await stopping;
     await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
     if (take && !sessionId) {
       $("hint").hidden = false;
