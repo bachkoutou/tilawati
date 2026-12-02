@@ -50,6 +50,22 @@ describe("applySitting", () => {
     expect(second.last).toEqual({ surah: 3, ayah: 123, word: 2 });
   });
 
+  it("keeps the harakat warnings apart, once per word and kind across sittings", () => {
+    const w = { errorClass: "haraka", location: { surah: 1, ayah: 5, word: 2 }, at: 3000 };
+    const first = applySitting(newSession(1000), sitting({ warnings: [w] }), 5000);
+    expect(first.warnings).toEqual([{ surah: 1, ayah: 5, word: 2, errorClass: "haraka", at: 3000 }]);
+    expect(first.mistakes).toHaveLength(1);
+    const second = applySitting(first, sitting({ mistakes: [], warnings: [{ ...w, at: 8000 }, { ...w, errorClass: "madd" }] }), 9000);
+    expect(second.warnings.map((x) => `${x.errorClass}@${x.at}`)).toEqual(["haraka@3000", "madd@3000"]);
+  });
+
+  it("reads sessions saved before warnings existed", () => {
+    const old = applySitting(newSession(1000), sitting(), 2000) as Partial<ReturnType<typeof applySitting>>;
+    delete old.warnings;
+    localStorage.setItem("tilawati-sessions", JSON.stringify([old]));
+    expect(loadSessions()[0].warnings).toEqual([]);
+  });
+
   it("keeps the time each mistake was first seen, when the sitting gives one", () => {
     const m = { errorClass: "omitted_word", location: { surah: 3, ayah: 122, word: 4 }, at: 3000 };
     expect(applySitting(newSession(1000), sitting({ mistakes: [m] }), 9000).mistakes[0].at).toBe(3000);
@@ -99,7 +115,7 @@ describe("storage", () => {
     putSession(a);
     putSession(b);
     clearMistakes(a.id);
-    expect(getSession(a.id)).toEqual({ ...a, mistakes: [] });
+    expect(getSession(a.id)).toEqual({ ...a, mistakes: [], warnings: [] });
     expect(getSession(b.id)?.mistakes).toHaveLength(1);
     clearMistakes("nope");
     expect(loadSessions()).toHaveLength(2);

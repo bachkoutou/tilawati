@@ -85,6 +85,23 @@ describe("renderSessions", () => {
     expect(words).toEqual([expect.stringContaining("w2"), expect.stringContaining("w9"), expect.stringContaining("w1")]);
   });
 
+  it("lists harakat warnings apart, each opening its page", () => {
+    const s = applySitting(newSession(1000), {
+      ayahs: [{ surah: 1, ayah: 5 }], mistakes: [], last: null, seconds: 60,
+      warnings: [{ errorClass: "madd", location: { surah: 1, ayah: 3, word: 2 } }, { errorClass: "haraka", location: { surah: 1, ayah: 2, word: 1 } }],
+    }, 2000);
+    putSession(s);
+    renderSessions(root, deps);
+    const list = items()[0].querySelector<HTMLElement>("[data-warnings]")!;
+    expect(list.hidden).toBe(false);
+    const buttons = [...list.querySelectorAll<HTMLButtonElement>('[data-action="review"]')];
+    expect(buttons.map((b) => b.textContent)).toEqual([expect.stringContaining("w1"), expect.stringContaining("w2")]);
+    expect(items()[0].querySelector("[data-mistakes]")!.hasAttribute("hidden")).toBe(true);
+    buttons[1].click();
+    expect(deps.onReview).toHaveBeenCalledWith(s.id, expect.objectContaining({ surah: 1, ayah: 3, word: 2, errorClass: "madd" }));
+    expect(button(items()[0], "erase")).not.toBeNull(); // warnings alone can be erased
+  });
+
   it("erases a session's mistakes only on a second tap", () => {
     const s = seed();
     renderSessions(root, deps);

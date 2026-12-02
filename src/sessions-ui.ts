@@ -35,6 +35,12 @@ function formatDate(ms: number): string {
   }
 }
 
+function warningCount(n: number): string {
+  if (n === 1) return "تنبيه واحد";
+  if (n === 2) return "تنبيهان";
+  return `${digits(n)} ${n <= 10 ? "تنبيهات" : "تنبيهًا"}`;
+}
+
 function mistakeCount(n: number): string {
   if (n === 0) return "بلا أخطاء";
   if (n === 1) return "خطأ واحد";
@@ -67,21 +73,26 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const title = el("h3", { className: "session-title" }, sessionTitle(s));
     const runs = ayahRuns(s.ayahs).map(deps.runLabel);
     const meta = el("p", { className: "session-meta" },
-      `${formatDate(s.updatedAt)} · ${formatDuration(s.seconds)} · ${mistakeCount(s.mistakes.length)}`);
+      `${formatDate(s.updatedAt)} · ${formatDuration(s.seconds)} · ${mistakeCount(s.mistakes.length)}${s.warnings.length ? ` · ${warningCount(s.warnings.length)}` : ""}`);
     const range = el("p", { className: "session-range" }, runs.length ? runs.join("، ") : "لم يُحدَّد موضع بعد");
 
-    // Each mistake opens its page in the mushaf, in mushaf order.
-    const ordered = [...s.mistakes].sort((a, b) => a.surah - b.surah || a.ayah - b.ayah || a.word - b.word);
-    const mistakes = el("details", { className: "session-mistakes", data: { mistakes: "" } },
-      el("summary", {}, "الأخطاء: اضغط كلمةً لتراها في المصحف"),
-      el("ol", {}, ...ordered.map((m) => {
-        const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
-          el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
-          ` ${digits(m.surah)}:${digits(m.ayah)} · ${deps.mistakeLabel(m.errorClass)}`);
-        b.addEventListener("click", () => deps.onReview(s.id, m));
-        return el("li", {}, b);
-      })));
-    if (!s.mistakes.length) mistakes.hidden = true;
+    // Each mistake (and each harakat warning) opens its page in the mushaf, in mushaf order.
+    const list = (all: SavedMistake[], summary: string, data: string, warn: boolean) => {
+      const ordered = [...all].sort((a, b) => a.surah - b.surah || a.ayah - b.ayah || a.word - b.word);
+      const d = el("details", { className: `session-mistakes${warn ? " session-warnings" : ""}`, data: { [data]: "" } },
+        el("summary", {}, summary),
+        el("ol", {}, ...ordered.map((m) => {
+          const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
+            el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
+            ` ${digits(m.surah)}:${digits(m.ayah)} · ${deps.mistakeLabel(m.errorClass)}`);
+          b.addEventListener("click", () => deps.onReview(s.id, m));
+          return el("li", {}, b);
+        })));
+      if (!all.length) d.hidden = true;
+      return d;
+    };
+    const mistakes = list(s.mistakes, "الأخطاء: اضغط كلمةً لتراها في المصحف", "mistakes", false);
+    const warnings = list(s.warnings, "تنبيهات التشكيل والمد (تجريبي)", "warnings", true);
 
     const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: "متابعة", data: { action: "resume" } });
     resume.addEventListener("click", () => deps.onResume(s.id));
@@ -106,11 +117,11 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     });
 
     const del = twoTap("delete", "session-delete", "حذف", "اضغط مجددًا للحذف", () => deleteSession(s.id));
-    const erasable = s.mistakes.length > 0 || !!deps.hasLiveMistakes?.(s.id);
+    const erasable = s.mistakes.length > 0 || s.warnings.length > 0 || !!deps.hasLiveMistakes?.(s.id);
     const erase = erasable ? [twoTap("erase", "session-erase", "مسح الأخطاء", "اضغط مجددًا للمسح", () => deps.onErase(s.id))] : [];
 
     return el("li", { className: "session", data: { session: s.id } },
-      title, range, meta, mistakes, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
+      title, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
   }
 
   /** A button that acts on a second tap within 4 s, then shows the list again. */
