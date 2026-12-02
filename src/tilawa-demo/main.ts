@@ -50,9 +50,9 @@ void cleanupOldClient().then((r) => {
     console.info("tilawa: removed data from the previous demo", r);
 });
 
-// Tilawati: works offline once loaded (src/sw.js keeps the app's files and Tilawa's runtime on the device). Only in
-// the built app: in development it would serve stale files. At once, not after "load": the sooner it installs, the
-// sooner the runtime is kept (it also keeps it itself while installing).
+// Tilawati: works offline once loaded (src/sw.js keeps the app's files and Tilawa's runtime on the device). At once:
+// the sooner it installs, the sooner the runtime is kept. The cleanup above leaves it alone (see isOld in
+// migrate.ts). Only in the built app: in development it would serve stale files.
 if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
 
 // Tilawati: "ready" is reading mode on the latest session, before ▶.

@@ -152,4 +152,13 @@ describe("offline", () => {
     expect(unregister.old).toHaveBeenCalled();
     expect(deleted).toEqual(["workbox-precache"]);
   });
+
+  it("leaves a registration with no worker yet: just registered, nothing says it's the old demo's", async () => {
+    const fresh = { active: null, waiting: null, installing: null, unregister: vi.fn(async () => true) };
+    const old = { active: { scriptURL: "https://app.test/sw.js" }, waiting: null, installing: null, unregister: vi.fn(async () => true) };
+    const r = await cleanupOldClient({ serviceWorker: { getRegistrations: async () => [fresh, old] as unknown as ServiceWorkerRegistration[] } });
+    expect(fresh.unregister).not.toHaveBeenCalled();
+    expect(old.unregister).toHaveBeenCalled();
+    expect(r.serviceWorkers).toBe(1);
+  });
 });

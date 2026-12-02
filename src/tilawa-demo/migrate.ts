@@ -45,7 +45,7 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
     jobs.push(
       env.serviceWorker
         .getRegistrations()
-        .then((regs) => Promise.all(regs.filter((r) => !isOwn(r)).map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
+        .then((regs) => Promise.all(regs.filter(isOld).map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
         .catch(() => {}),
     );
   }
@@ -73,11 +73,16 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
   return result;
 }
 
-function isOwn(r: ServiceWorkerRegistration): boolean {
-  // One registration per scope: the old demo's worker and ours can both be in it (ours waiting, say).
-  return [r.active, r.waiting, r.installing].some((w) => {
+/**
+ * Tilawati: only a registration that visibly holds the old demo's worker is removed. Ours is kept, also when it
+ * shares the registration with the old one (one per scope), and so is one with no worker attached yet (just
+ * registered, its script still loading): nothing says it's the old demo's.
+ */
+function isOld(r: ServiceWorkerRegistration): boolean {
+  const workers = [r.active, r.waiting, r.installing].filter((w): w is ServiceWorker => !!w);
+  return workers.length > 0 && !workers.some((w) => {
     try {
-      return !!w && new URL(w.scriptURL).pathname === OWN_WORKER;
+      return new URL(w.scriptURL).pathname === OWN_WORKER;
     } catch {
       return false;
     }
