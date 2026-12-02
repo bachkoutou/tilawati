@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADOPT_AYAHS, AHEAD, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
+import { ADOPT_AYAHS, AHEAD_WORDS, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
 
 // Ten ayahs a page: ayahs 0-9 on page 1, 10-19 on page 2, and so on.
 const page = (i: number) => Math.floor(i / 10) + 1;
@@ -21,7 +21,7 @@ describe("PlaceGuard", () => {
   it("starts on the resumed place: a lock elsewhere is a jump, not the first lock", () => {
     const g = new PlaceGuard(page, 12);
     expect(g.anchor).toBe(12);
-    expect(g.check(14, 0)).toBe("follow");
+    expect(g.check(13, 0, 0, 9)).toBe("follow");
     expect(g.check(400, 100)).toBe("pending");
   });
 
@@ -37,11 +37,31 @@ describe("PlaceGuard", () => {
     expect(g.check(20, 20)).toBe("follow"); // the top of the page
   });
 
-  it("allows a short skip ahead (the checker reports it), but not a long one", () => {
+  it("follows a few words ahead, in the ayah or into the next one", () => {
     const g = new PlaceGuard(page);
-    g.check(18, 0);
-    expect(g.near(18 + AHEAD)).toBe(true);
-    expect(g.near(18 + AHEAD + 10)).toBe(false);
+    g.check(18, 0, 4, 10);
+    expect(g.check(18, 100, 5 + AHEAD_WORDS, 10)).toBe("follow"); // passed over AHEAD_WORDS words
+    expect(g.check(19, 200, 0, 8)).toBe("follow"); // the last word, then the next ayah
+    expect(g.check(19, 300, 4, 8)).toBe("follow");
+    expect(g.check(20, 400, 0, 8)).toBe("follow"); // three words left behind: across a page too
+  });
+
+  it("calls a lock further ahead a jump, even in the same ayah or the next one, or later on the page", () => {
+    const at = (word: number) => { const g = new PlaceGuard(page); g.check(12, 0, word, 17); return g; };
+    expect(at(4).check(12, 100, 5 + AHEAD_WORDS + 1, 17)).toBe("pending");
+    // The reciter at word 8 of 17; Tilawa locks on word 10 of the next ayah (al-Baqara 13 → 14).
+    const g = at(8);
+    expect(g.check(13, 100, 10, 12)).toBe("pending");
+    expect(g.check(13, 100 + LEAVE_MS, 10, 12)).toBe("left");
+    expect(g.anchor).toBe(12);
+    expect(at(16).check(15, 100, 0, 5)).toBe("pending"); // later on the same page
+  });
+
+  it("follows the reciter back to repeat words, then on from there", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 9, 17);
+    expect(g.check(12, 100, 2, 17)).toBe("follow");
+    expect(g.check(12, 200, 9, 17)).toBe("pending"); // the place is word 2 now
   });
 
   it("calls a jump to another page or surah a mistake, once it holds, and stays put", () => {

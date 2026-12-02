@@ -2,8 +2,10 @@
  * Keeps a take on the reciter's place. Once Tilawa has found where the reciter is, reciting far from there (another
  * page, another surah) is a mistake, not a move: the mushaf stays, the reciter hears a beep and goes back.
  *
- * Near means the same mushaf page, or a few ayahs either side (repeating the last ayahs, or crossing onto the next
- * page). Positions are ayah indexes in mushaf order, times are session ms.
+ * Going back, near means a few ayahs back or anywhere earlier on the same page (repeating). Going forward, near means
+ * the next few words only: a lock further ahead (in this ayah, the next one, or later on the page) is a jump, like
+ * any other, so the page never shows the reciter a place they haven't reached. Positions are ayah indexes in mushaf
+ * order, words are display indexes in their ayah, times are session ms.
  *
  * Two safety nets keep it from getting in the way:
  * - A lock far away must hold for LEAVE_MS before it counts: Tilawa sometimes locks for a moment on a look-alike ayah
@@ -12,9 +14,12 @@
  *   the take follows them there. The jump stays recorded as a mistake.
  */
 
-/** How many ayahs back (repeating) and ahead (a short skip, which the checker reports itself) still count as near. */
+/** How many ayahs back (repeating) still count as near. */
 export const BACK = 3;
-export const AHEAD = 2;
+/** How many words a step forward may pass over (Tilawa can lock a word or two late, or skip a short one). */
+export const AHEAD_WORDS = 3;
+/** For a checker's mistake: how many ayahs ahead it may be (it reports skipped words as it goes). */
+const AHEAD_AYAHS = 2;
 export const LEAVE_MS = 1500;
 export const ADOPT_AYAHS = 3;
 
@@ -35,18 +40,28 @@ export type Verdict =
 export class PlaceGuard {
   /** The last ayah followed: where the reciter is. Null until the first lock. */
   anchor: number | null = null;
+  /** The word followed in the anchor ayah, and that ayah's word count (-1: not known). */
+  private anchorWord = -1;
+  private anchorWords = -1;
   private away = false;
   private far: { since: number; ayahs: Set<number> } | null = null;
 
   /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
-  constructor(private readonly pageOf: (index: number) => number, start: number | null = null) {
+  constructor(private readonly pageOf: (index: number) => number, start: number | null = null, startWord = -1) {
     this.anchor = start;
+    if (start !== null) this.anchorWord = startWord;
   }
 
-  near(index: number): boolean {
+  /** Whether a lock at this ayah and word (-1: not known, so any word of the ayah) is near the place. */
+  near(index: number, word = -1): boolean {
     if (this.anchor === null) return true;
     const d = index - this.anchor;
-    return (d >= -BACK && d <= AHEAD) || this.pageOf(index) === this.pageOf(this.anchor);
+    if (d < 0) return d >= -BACK || this.pageOf(index) === this.pageOf(this.anchor);
+    if (d === 0) return this.anchorWord < 0 || word - this.anchorWord - 1 <= AHEAD_WORDS;
+    if (d > 1) return false;
+    // Into the next ayah: the words left in this one, and those before `word` in the next, were passed over.
+    const left = this.anchorWord < 0 || this.anchorWords < 0 ? 0 : Math.max(0, this.anchorWords - 1 - this.anchorWord);
+    return left + Math.max(0, word) <= AHEAD_WORDS;
   }
 
   /**
@@ -55,13 +70,15 @@ export class PlaceGuard {
    */
   accepts(index: number): boolean {
     if (this.away) return false;
-    return this.near(index) || (this.anchor !== null && this.pageOf(index) === this.pageOf(this.anchor) + 1);
+    if (this.near(index) || this.anchor === null) return true;
+    const d = index - this.anchor;
+    return d > 0 && (d <= AHEAD_AYAHS || this.pageOf(index) <= this.pageOf(this.anchor) + 1);
   }
 
-  /** A locked position at this ayah, at this time. */
-  check(index: number, timeMs: number): Verdict {
-    if (this.near(index)) {
-      this.anchor = index;
+  /** A locked position at this ayah and word (`words`: the ayah's word count), at this time. */
+  check(index: number, timeMs: number, word = -1, words = -1): Verdict {
+    if (this.near(index, word)) {
+      this.follow(index, word, words);
       this.far = null;
       if (!this.away) return "follow";
       this.away = false;
@@ -71,7 +88,7 @@ export class PlaceGuard {
     this.far.ayahs.add(index);
     if (this.far.ayahs.size >= ADOPT_AYAHS) {
       const wasAway = this.away;
-      this.anchor = index;
+      this.follow(index, word, words);
       this.away = false;
       this.far = null;
       // A wrong first lock is fixed without a fuss: only a real departure was a mistake.
@@ -81,6 +98,13 @@ export class PlaceGuard {
     if (timeMs - this.far.since < LEAVE_MS) return "pending";
     this.away = true;
     return "left";
+  }
+
+  private follow(index: number, word: number, words: number) {
+    // Going back within the ayah (repeating) moves the place back too.
+    this.anchor = index;
+    this.anchorWord = word;
+    this.anchorWords = words;
   }
 
   get isAway(): boolean {

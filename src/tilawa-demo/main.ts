@@ -612,7 +612,7 @@ class RecitationView {
     this.resuming = resumeAt !== null;
     // Where the reciter stopped: a jump away from it says where to go back to.
     if (this.resuming) this.last = resumeWord;
-    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt);
+    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt, resumeWord ? displayIndex(resumeWord.surah, resumeWord.ayah, resumeWord.word) : -1);
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
@@ -794,7 +794,8 @@ class RecitationView {
       return false;
     }
     if (mushaf) {
-      const verdict = this.guard.check(mushaf.index(top.word.surah, top.word.ayah), e.timeMs);
+      const w = top.word, words = this.quran.get(ayahKey(w.surah, w.ayah))?.words.length ?? -1;
+      const verdict = this.guard.check(mushaf.index(w.surah, w.ayah), e.timeMs, displayIndex(w.surah, w.ayah, w.word), words);
       if (verdict === "left") this.leftPlace();
       if (verdict === "left" || verdict === "away" || verdict === "pending") return false;
       if (verdict === "moved") {
