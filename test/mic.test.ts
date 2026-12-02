@@ -39,4 +39,11 @@ describe("prepareMic", () => {
     expect(gum).not.toHaveBeenCalled();
     expect((prepared.context as unknown as FakeContext).state).toBe("closed");
   });
+
+  it("is null, not a throw, when no more audio contexts can be opened (iOS)", () => {
+    vi.stubGlobal("AudioContext", class { constructor() { throw new Error("too many"); } });
+    expect(prepareMic()).toBeNull();
+    expect(gum).not.toHaveBeenCalled();
+    vi.stubGlobal("AudioContext", FakeContext);
+  });
 });

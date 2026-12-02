@@ -274,7 +274,8 @@ interface Sound {
 
 function audioState(s: Sound, beepCtx: AudioContext | null): string {
   const c = s.context, k = s.track;
-  return `mic ${c ? `${c.state} ${c.sampleRate}Hz` : "?"}, track ${k ? `${k.readyState}${k.muted ? " muted" : ""}${k.enabled ? "" : " disabled"}` : "?"}, beep ${beepCtx?.state ?? "-"}`;
+  if (!c) return `mic unprepared (opened by listen()), beep ${beepCtx?.state ?? "-"}`;
+  return `mic ${c.state} ${c.sampleRate}Hz, track ${k ? `${k.readyState}${k.muted ? " muted" : ""}${k.enabled ? "" : " disabled"}` : "?"}, beep ${beepCtx?.state ?? "-"}`;
 }
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
@@ -341,11 +342,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       const mic = prepared ? { onLevel, prepared } : { onLevel };
       prepared = null;
       current.mic = await tilawa.listen(session, mic);
-      if (mine) {
-        sound.context = mine.context;
-        sound.track = (await mine.stream).getAudioTracks()[0] ?? null;
-      }
-      sound.start = audioState(sound, audio);
+      sound.context = mine?.context ?? null;
+      sound.track = mine ? (await mine.stream.catch(() => null))?.getAudioTracks()[0] ?? null : null;
     } catch (e) {
       session.dispose();
       closeLater(audio);
@@ -354,6 +352,11 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     }
     take = current;
     owned = true;
+    try {
+      current.sound.start = audioState(current.sound, audio);
+    } catch {
+      current.sound.start = "?";
+    }
     current.startedAt = performance.now();
     current.saveTimer = window.setInterval(() => {
       saveTake(current);
@@ -396,13 +399,13 @@ async function replay() {
     const ready: Ready = { prepared: prepareMic(freed), audio: beepContext() };
     try {
       await stopped;
+      // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
+      if (getSession(t.base.id)) putSession(t.base);
     } catch (e) {
       ready.prepared?.release();
       closeLater(ready.audio);
       throw e;
     }
-    // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
-    if (getSession(t.base.id)) putSession(t.base);
     await start(t.passage ?? undefined, ready, t.base.id);
   } finally {
     switching = false;
@@ -570,7 +573,12 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   } catch (e) {
     console.error(e);
   }
-  micFree?.(); // the microphone is let go: the next take can ask for its own
+  if (micFree) {
+    // Replay, «+»: the old beep context goes too before the next take asks for the microphone (no audio change on
+    // iOS while the new capture starts). Its last beep doesn't matter: the next take begins.
+    await t.audio?.close().catch(() => {});
+    micFree();
+  }
   take = null;
   disarmErase();
   clearInterval(t.saveTimer);
@@ -583,7 +591,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   reportTake(t);
   t.pocket?.exit();
   t.awake?.release();
-  closeLater(t.audio); // after the session's final events (and their beeps)
+  if (!micFree) closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
   const mistakes = t.view.mistakes();
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
@@ -1244,9 +1252,14 @@ $("beep-volume").addEventListener("change", () => {
  */
 function beepContext(): AudioContext | null {
   if (typeof AudioContext === "undefined") return null;
-  const ctx = new AudioContext();
-  void ctx.resume().catch(() => {});
-  return ctx;
+  try {
+    const ctx = new AudioContext();
+    void ctx.resume().catch(() => {});
+    return ctx;
+  } catch (e) {
+    console.error(e); // too many contexts open (iOS): no beep, the take still runs
+    return null;
+  }
 }
 
 /** Closes a beep's context once its last beep has played. */
