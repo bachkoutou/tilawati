@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
+import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,10 +24,10 @@ const dropOrtWasm = (): Plugin => ({
 const phonemes = (): Plugin => {
   const text = () => {
     const ref = JSON.parse(readFileSync(path.join(root, "node_modules/@tilawa/core/assets/ref-v3.json"), "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
-    // A word written with a long letter at its end (ا ى ي و) that the reference says short (it is joined to the next
-    // word there) is said long at a stop: "+" marks it, so a madd heard there isn't taken for one added.
-    const longAtStop = (w: string, p: string) => /[aiu]$/.test(p) && /[اىيو][\u064B-\u065F\u0670\u06D6-\u06ED]*$/.test(w);
-    return ref.ayahs.map((x) => `${x.s}:${x.a}\t${x.p.split("|").map((p, i) => (longAtStop(x.w[i], p) ? p + "+" : p)).join("|")}`).join("\n") + "\n";
+    return ref.ayahs.map((x) => {
+      const words = x.p.split("|");
+      return `${x.s}:${x.a}\t${words.map((p, i) => annotate(x.w[i], p, i === words.length - 1)).join("|")}`;
+    }).join("\n") + "\n";
   };
   return {
     name: "tilawati-phonemes",
