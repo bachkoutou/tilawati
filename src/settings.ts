@@ -8,10 +8,12 @@ export interface Settings {
   diagnostics: boolean;
   /** Orange warnings for harakat and madd heard wrong (experimental, see harakat.ts). */
   harakat: boolean;
+  /** Hifz mode: while reciting, the words stay hidden until recited (a toggle in the player). */
+  hideWords: boolean;
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false };
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
@@ -26,6 +28,7 @@ export function loadSettings(): Settings {
     onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
     harakat: typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
+    hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
   };
 }
 

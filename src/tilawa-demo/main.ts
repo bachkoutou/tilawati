@@ -80,6 +80,18 @@ function showField() {
   }, console.error);
 }
 
+/**
+ * Tilawati: hifz mode (the player's eye button): while reciting, the page shows its frame and ayah numbers, and each
+ * word appears as it is recited (see hifz.ts). Off, or outside a recitation, the page is whole.
+ */
+function applyHifz() {
+  const view = document.body.dataset.view;
+  const on = settings.hideWords && (view === "listening" || view === "mic-pending");
+  mushaf?.hide(on);
+  document.body.classList.toggle("hifz", on);
+  $("btn-hifz").setAttribute("aria-pressed", String(settings.hideWords));
+}
+
 function syncStage(view: View) {
   // Tilawati: reading mode (one page, in focus) while reciting, and around it.
   mushaf?.reading(view === "listening" || view === "ready" || view === "stopped");
@@ -103,6 +115,7 @@ function show(view: View) {
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
   $("recitation").hidden = view !== "listening" && view !== "stopped" && view !== "ready";
   document.body.dataset.view = view;
+  applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
   markTab();
   const passage = $<HTMLButtonElement>("btn-passage");
@@ -1171,6 +1184,18 @@ if (DEBUG) debugLog("debug on");
 $("btn-test-beep").addEventListener("click", () => {
   const ctx = beepContext();
   if (ctx) beep(ctx, { volume: Number($<HTMLInputElement>("beep-volume").value) });
+});
+
+$("btn-hifz").addEventListener("click", () => {
+  settings.hideWords = !settings.hideWords;
+  saveSettings(settings);
+  applyHifz();
+  if (!take) return;
+  $("hint").hidden = false;
+  delete $("hint").dataset.tone;
+  $("hint").textContent = settings.hideWords
+    ? t("Hifz mode: each word appears as you recite it.", "وضع الحفظ: تظهر كل كلمة حين تقرؤها.")
+    : t("All the words are shown.", "الكلمات كلها ظاهرة.");
 });
 
 $("btn-pocket").addEventListener("click", () => {
