@@ -7,14 +7,18 @@ user wants it usable by people who don't read Arabic menus comfortably. The Qura
 
 ## Goals
 
-- A «اللغة · Language · Langue» choice in the settings: العربية, English, Français. Arabic by default.
+- A «اللغة · Language · Langue» choice in the settings: العربية, English, Français.
+- The first time (no language chosen yet), the browser's language: the first of `navigator.languages` that is
+  Arabic, English or French; another language opens in English (the user's call: browser language first; English
+  for the others is ours, as more likely read than Arabic there). Settings saved before this have no language: they
+  follow the browser too.
 - Every text the app shows, in the chosen language: index.html, every message from TypeScript (main.ts, sessions,
   install, pocket, harakat warning labels, mic help, summaries, the field's tooltips, the mushaf's aria-labels).
 - The page's direction follows the language: rtl for Arabic, ltr for English and French.
 
 ## Non-goals
 
-- Following the phone's language (the user picked the setting; Arabic stays the default).
+- Following the browser's language after a choice was made: the setting wins.
 - Translating the project page (`site/`), the README or the GitHub issue forms (already Arabic + English).
 - Any language beyond these three now (adding one later should be a new column, not a refactor).
 
@@ -35,17 +39,17 @@ user wants it usable by people who don't read Arabic menus comfortably. The Qura
 
 ## Approaches
 
-1. **A setting, applied by reloading the page** (picked by the user). One stored choice; at load the page sets
+1. **A setting, applied by reloading the page, the browser's language until then** (picked by the user). One stored choice; at load the page sets
    `lang`/`dir` and fills its texts. Simple and solid: everything that reads the language at load (mushaf names,
    field, digits) is right without a live re-render.
-2. **Follow the phone's language** (`navigator.language`): no setting, but a French iPhone couldn't have Arabic.
-   Rejected by the user.
+2. **Only the phone's language** (`navigator.language`), no setting: a French iPhone couldn't have Arabic.
 3. **A setting applied live, without reload**: every module would have to re-render on change. More code, more
    ways to leave a stale Arabic text, for a choice made once.
 
 ## Design
 
-- **Stored:** `settings.lang: "ar" | "en" | "fr"`, default `"ar"`; anything else reads as `"ar"`.
+- **Stored:** `settings.lang: "ar" | "en" | "fr" | null`; `null` (the default, and anything invalid) follows the
+  browser. The language used is `pickLang(settings.lang, navigator.languages)`.
 - **Before first paint:** a small inline script in `<head>` reads the stored settings and sets
   `<html lang dir>` (rtl only for ar), so the page opens in the right direction.
 - **i18n module** (`src/tilawa-demo/i18n.ts`): `LANG` from `<html lang>`; `AR` stays (`LANG === "ar"`) for
