@@ -10,7 +10,7 @@ import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown } from "./lib/explain";
-import { ayahKey, displayIndex, indexQuran, surahList, type QuranText, type QuranVerse } from "./lib/quran-words";
+import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { feedbackUrl, systemName } from "../feedback";
 import { prepareMic } from "./lib/mic";
 import { cleanupOldClient } from "./migrate";
@@ -127,8 +127,6 @@ function show(view: View) {
   applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
   markTab();
-  const passage = $<HTMLButtonElement>("btn-passage");
-  passage.disabled = view === "loading" || view === "mic-pending" || view === "listening";
 }
 
 function setStatus(text: string) {
@@ -431,17 +429,17 @@ function micGate(): { freed: Promise<void>; micFree: () => void } {
 let switching = false;
 
 /**
- * Tilawati: starts a take from a page (new session, a passage, a session to resume). During a recitation, the one
+ * Tilawati: starts a take from «+» (a new session) or from a session to resume. During a recitation, the one
  * under way is saved and ended first: start() alone would refuse, and the old take would keep listening.
  */
-function startFresh(passage?: MemorizationPassage, sessionId: string | null = null) {
+function startFresh(sessionId: string | null = null) {
   closePages();
-  if (take) void newTakeNow(passage, sessionId);
-  else void start(passage, undefined, sessionId); // inside the tap: iOS opens the microphone
+  if (take) void newTakeNow(sessionId);
+  else void start(undefined, undefined, sessionId); // inside the tap: iOS opens the microphone
 }
 
 /** Tilawati: saves this session and starts a new one at once, to recite from another place. */
-async function newTakeNow(passage?: MemorizationPassage, sessionId: string | null = null) {
+async function newTakeNow(sessionId: string | null = null) {
   if (!take || starting || switching) return;
   switching = true;
   try {
@@ -458,7 +456,7 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
       closeLater(ready.audio);
       throw e;
     }
-    await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
+    await start(undefined, ready, sessionId); // mic-pending clears the old place, its marks and lights
     if (take && !sessionId) {
       $("hint").hidden = false;
       $("hint").textContent = saved
@@ -1091,54 +1089,8 @@ const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣�
 const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 
 // ---------------------------------------------------------------------------------------------------------------
-// Declared passage picker
-
-async function fillPassagePicker() {
-  const select = $<HTMLSelectElement>("passage-surah");
-  if (select.dataset.ready) return;
-  try {
-    const list = surahList(await loadQuran());
-    select.replaceChildren(
-      ...list.map((s) => {
-        const o = document.createElement("option");
-        o.value = String(s.surah);
-        o.textContent = `${s.surah}. ${AR ? s.name.replace(/^\S+\s/, "") : s.nameEn}`;
-        o.dataset.ayahs = String(s.ayahs);
-        return o;
-      }),
-    );
-    select.dataset.ready = "1";
-    syncRange();
-  } catch {
-    select.firstElementChild!.textContent = t("Couldn't load the surah list", "تعذّر تحميل قائمة السور", "Impossible de charger la liste des sourates");
-  }
-}
-
-function syncRange() {
-  const select = $<HTMLSelectElement>("passage-surah");
-  const max = Number(select.selectedOptions[0]?.dataset.ayahs ?? 286);
-  const from = $<HTMLInputElement>("passage-from");
-  const to = $<HTMLInputElement>("passage-to");
-  from.max = to.max = String(max);
-  if (Number(from.value) > max) from.value = "1";
-  if (Number(to.value) > max || Number(to.value) < Number(from.value)) to.value = String(Math.min(max, Number(from.value) + 6));
-}
-
-$("passage-surah").addEventListener("change", syncRange);
-$("passage-from").addEventListener("change", syncRange);
-$<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
-  ev.preventDefault();
-  const surah = Number($<HTMLSelectElement>("passage-surah").value);
-  const fromAyah = Number($<HTMLInputElement>("passage-from").value);
-  const toAyah = Number($<HTMLInputElement>("passage-to").value);
-  if (!surah || !fromAyah || toAyah < fromAyah) return;
-  startFresh({ surah, fromAyah, toAyah });
-});
-
-// ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-start").addEventListener("click", () => startFresh());
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-stop").addEventListener("click", () => {
@@ -1369,7 +1321,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(r.from)}${r.to !== r.from ? `–${num(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
-    onResume: (id) => startFresh(undefined, id),
+    onResume: (id) => startFresh(id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,
     hasLiveMistakes: (id) => !!take && take.base.id === id && take.view.hasMistakes,
@@ -1428,15 +1380,14 @@ function previewSession() {
   }, () => {});
 }
 
-type Page = "new" | "sessions" | "settings" | "about";
+type Page = "sessions" | "settings" | "about";
 let page: Page | null = null;
 
 function openPage(p: Page) {
   page = p;
-  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = x !== p;
+  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = x !== p;
   document.body.classList.add("sessions-open");
   if (p === "sessions") void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
-  if (p === "new") void fillPassagePicker();
   if (p === "settings" && !take) $("lang-note").hidden = true; // the recitation it waited for is over
   markTab();
 }
@@ -1445,7 +1396,7 @@ function openPage(p: Page) {
 function closePages() {
   if (!page) return;
   page = null;
-  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   const view = document.body.dataset.view as View;
   if (view === "idle" || view === "ready") show(homeView());
@@ -1456,7 +1407,7 @@ function closePages() {
 function goHome() {
   const view = document.body.dataset.view as View;
   page = null;
-  for (const x of ["new", "sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   if (view === "listening" || view === "loading" || view === "mic-pending") return markTab();
   show(homeView());
@@ -1466,7 +1417,7 @@ function goHome() {
 function markTab() {
   const current = page === "settings" || page === "about" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
-  for (const t of ["new", "sessions", "more"]) {
+  for (const t of ["sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
     if (t === current) b.setAttribute("aria-current", "page");
@@ -1481,7 +1432,9 @@ $("tab-play").addEventListener("click", () => {
   const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
   void start(undefined, undefined, id); // inside the tap: iOS opens the microphone
 });
-$("tab-new").addEventListener("click", () => { closeMenu(); page === "new" ? goHome() : openPage("new"); });
+// «+» starts a new session at once, straight on the mushaf: Tilawa finds the place from the recitation. During a
+// recitation, the one under way is saved first.
+$("tab-new").addEventListener("click", () => { closeMenu(); startFresh(); });
 $("tab-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
 
 // "More": a small menu above the bar, with reading mode and the settings.
