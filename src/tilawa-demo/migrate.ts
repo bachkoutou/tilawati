@@ -45,7 +45,7 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
     jobs.push(
       env.serviceWorker
         .getRegistrations()
-        .then((regs) => Promise.all(regs.filter((r) => !isOwn(r)).map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
+        .then((regs) => Promise.all(regs.filter(isOld).map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
         .catch(() => {}),
     );
   }
@@ -74,27 +74,22 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
 }
 
 /**
- * The cleanup, then Tilawati's worker registered (`script`, or none). In this order: a registration only just made
- * has no worker yet to tell it's ours, and the cleanup would remove it.
+ * Tilawati: only a registration that visibly holds the old demo's worker is removed. Ours is kept, also when it
+ * shares the registration with the old one (one per scope), and so is one with no worker attached yet (just
+ * registered, its script still loading): nothing says it's the old demo's.
  */
-export async function cleanupThenRegister(script: string | null, env: CleanupEnv & { serviceWorker?: Pick<ServiceWorkerContainer, "register"> } = browserEnv()): Promise<CleanupResult> {
-  const result = await cleanupOldClient(env);
-  if (script && env.serviceWorker) await env.serviceWorker.register(script).catch(console.error);
-  return result;
-}
-
-function isOwn(r: ServiceWorkerRegistration): boolean {
-  // One registration per scope: the old demo's worker and ours can both be in it (ours waiting, say).
-  return [r.active, r.waiting, r.installing].some((w) => {
+function isOld(r: ServiceWorkerRegistration): boolean {
+  const workers = [r.active, r.waiting, r.installing].filter((w): w is ServiceWorker => !!w);
+  return workers.length > 0 && !workers.some((w) => {
     try {
-      return !!w && new URL(w.scriptURL).pathname === OWN_WORKER;
+      return new URL(w.scriptURL).pathname === OWN_WORKER;
     } catch {
       return false;
     }
   });
 }
 
-function browserEnv(): CleanupEnv & { serviceWorker?: Pick<ServiceWorkerContainer, "getRegistrations" | "register"> } {
+function browserEnv(): CleanupEnv {
   const g = globalThis as typeof globalThis & { indexedDB?: IDBFactory; caches?: CacheStorage };
   return {
     indexedDB: g.indexedDB,
