@@ -18,6 +18,13 @@ describe("PlaceGuard", () => {
     expect(new PlaceGuard(page).check(5000, 0)).toBe("follow");
   });
 
+  it("starts on the resumed place: a lock elsewhere is a jump, not the first lock", () => {
+    const g = new PlaceGuard(page, 12);
+    expect(g.anchor).toBe(12);
+    expect(g.check(14, 0)).toBe("follow");
+    expect(g.check(400, 100)).toBe("pending");
+  });
+
   it("follows the reciter ayah by ayah, across a page turn", () => {
     const g = new PlaceGuard(page);
     for (const i of [7, 8, 9, 10, 11]) expect(g.check(i, i * 1000)).toBe("follow");
