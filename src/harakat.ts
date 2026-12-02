@@ -8,8 +8,8 @@
  * - "madd": a long vowel heard short (الرَّحِمِ for الرَّحِيمِ).
  * - "added": a madd at a word's end that isn't there (صراطا for صراطَ, عليهمو for عليهم).
  *
- * A word's last short vowel is never judged: stopping on a word (waqf) or joining it drops or changes it (case
- * endings, tanween), unless it is said long. A madd there is judged (الرَّحِيم). The early
+ * A word's last short vowel (its case ending, i'rab) is dropped at a stop (waqf): it is judged only when it was said,
+ * clearly as another vowel (فيهُ for فيهِ, أنزلُو for أنزلَ), or long (صراطا). A madd there is judged (الرَّحِيم). The early
  * layer must be clearly sure of what it heard, and clearly unsure of the expected vowel.
  */
 
@@ -76,6 +76,8 @@ export const HEARD_MIN = 0.5;
 /** At the first lock of a take, how many words before it may be judged. */
 const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
+/** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
+export const LAST_MIN = 0.6;
 /** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
 export const ADDED_MIN = 0.5;
 export const ADDED_SHORT_MAX = 0.5;
@@ -86,7 +88,8 @@ const SILENT_FRAMES = 12;
 /** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
 const AFTER_FRAMES = 10;
 
-type Exp = { tok: string; word: number; judged: boolean };
+/** `last`: the word's last short vowel, its case ending (see judgeLast). */
+type Exp = { tok: string; word: number; judged: boolean; last: boolean };
 
 /** Local alignment (Smith-Waterman): the best-matching stretch of the two, as pairs of indexes. */
 function align(exp: Exp[], heard: EarlyToken[]): [number, number][] {
@@ -117,7 +120,7 @@ function align(exp: Exp[], heard: EarlyToken[]): [number, number][] {
   return pairs.reverse();
 }
 
-/** The vowels of a word that are judged: all but a short vowel at its end. */
+/** The vowels of a word, judged; its last short vowel is marked (it is dropped at a stop). */
 function expected(words: Words, from: number, to: number): Exp[] {
   const out: Exp[] = [];
   for (let w = from; w <= to; w++) {
@@ -125,9 +128,21 @@ function expected(words: Words, from: number, to: number): Exp[] {
     if (!s) continue;
     let last = -1;
     for (let k = 0; k < s.length; k++) if (VOWELS.includes(s[k])) last = k;
-    for (let k = 0; k < s.length; k++) out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !(k === last && SHORT.includes(s[k])) });
+    for (let k = 0; k < s.length; k++) {
+      const finalShort = k === last && SHORT.includes(s[k]);
+      out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort });
+    }
   }
   return out;
+}
+
+/**
+ * Whether a word's case ending was said as another vowel: clearly heard, short or long (فيهُ for فيهِ, أنزلُو for
+ * أنزلَ). Not heard at all is a stop (waqf), and said long is judged as an added madd.
+ */
+export function judgeLast(e: string, h: EarlyToken): boolean {
+  if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < LAST_MIN) return false;
+  return (h.vowels[e] ?? 0) < EXPECTED_MAX && (h.vowels[e.toUpperCase()] ?? 0) < EXPECTED_MAX;
 }
 
 /** Whether what the early layer heard for an expected vowel is a warning, and which kind. */
@@ -247,7 +262,7 @@ export class HarakatWatch {
       if (e.judged) {
         const kind = judge(e.tok, stretch[j]);
         if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
-      }
+      } else if (e.last && judgeLast(e.tok, stretch[j])) flag(e.word, "haraka", e.tok, stretch[j].tok);
       // The word's end: a long vowel said there that isn't in the word (صراطا for صراطَ, عليهمو for عليهم).
       const endOfWord = exp[i + 1]?.word !== e.word;
       if (!endOfWord) continue;
