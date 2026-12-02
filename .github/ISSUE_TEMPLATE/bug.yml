@@ -1,0 +1,28 @@
+name: "🐞 أبلغ عن مشكلة · Report a problem"
+description: "شيء لا يعمل كما ينبغي · Something doesn't work as it should"
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "ماذا حدث؟ · What happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "ماذا كنت تتوقع؟ · What did you expect?"
+  - type: textarea
+    id: report
+    attributes:
+      label: "تقرير التشخيص (اختياري) · Diagnostics report (optional)"
+      description: "الإعدادات › التشخيص › انسخ التقرير. فيه ما سمعه النموذج من حروف، لا صوتك. · Settings › Diagnostics › copy the report. It holds the letters the model heard, not your voice."
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: "الإصدار · Version"
+  - type: input
+    id: system
+    attributes:
+      label: "الجهاز · Device"
