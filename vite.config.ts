@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +7,15 @@ import { defaultClientConditions, defineConfig, type Plugin } from "vite";
 import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+
+/** The commit this build comes from (feedback links say which one), or "dev" without git. */
+function build(): string {
+  try {
+    return execSync("git rev-parse --short HEAD", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
 
 // @tilawa/core points onnxruntime-web at the WASM runtime it hosts (tilawa.dev/v2/runtime/ort/<version>/,
 // version-matched and cached). The extern-wasm condition (as in Tilawa's own web/frontend) keeps the runtime out
@@ -45,6 +55,7 @@ const phonemes = (): Plugin => {
 
 export default defineConfig({
   plugins: [dropOrtWasm(), phonemes()],
+  define: { __BUILD__: JSON.stringify(build()) },
   resolve: { conditions: ["onnxruntime-web-use-extern-wasm", ...defaultClientConditions] },
   optimizeDeps: { exclude: ["onnxruntime-web"] },
   build: {
