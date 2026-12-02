@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
@@ -16,8 +17,30 @@ const dropOrtWasm = (): Plugin => ({
   },
 });
 
+// Tilawati: the sounds Tilawa expects for each word (its reference, ref-v3, MIT: Tanzil text phonemized with
+// quran-transcript), one ayah per line, "surah:ayah<TAB>sounds" with words split by "|". The harakat warnings compare
+// what the model's early layer heard with them (src/harakat.ts). ~800 KB, ~220 KB gzipped, fetched when needed.
+const phonemes = (): Plugin => {
+  const text = () => {
+    const ref = JSON.parse(readFileSync(path.join(root, "node_modules/@tilawa/core/assets/ref-v3.json"), "utf8")) as { ayahs: { s: number; a: number; p: string }[] };
+    return ref.ayahs.map((x) => `${x.s}:${x.a}\t${x.p}`).join("\n") + "\n";
+  };
+  return {
+    name: "tilawati-phonemes",
+    configureServer(server) {
+      server.middlewares.use("/phonemes.txt", (_req, res) => {
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end(text());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "phonemes.txt", source: text() });
+    },
+  };
+};
+
 export default defineConfig({
-  plugins: [dropOrtWasm()],
+  plugins: [dropOrtWasm(), phonemes()],
   resolve: { conditions: ["onnxruntime-web-use-extern-wasm", ...defaultClientConditions] },
   optimizeDeps: { exclude: ["onnxruntime-web"] },
   build: {

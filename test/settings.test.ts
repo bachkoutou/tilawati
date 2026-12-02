@@ -5,18 +5,18 @@ beforeEach(() => localStorage.clear());
 
 describe("settings", () => {
   it("defaults to beep on at full volume", () => {
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false });
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false });
   });
 
   it("round-trips through localStorage", () => {
-    saveSettings({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true });
-    expect(loadSettings()).toEqual({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true });
+    saveSettings({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true });
+    expect(loadSettings()).toEqual({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true });
   });
 
   it("falls back to defaults for broken or out-of-range values", () => {
     localStorage.setItem("tilawati-settings", "{not json");
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false });
-    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1 }));
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false });
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false });
+    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1, harakat: "on" }));
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false });
   });
 });

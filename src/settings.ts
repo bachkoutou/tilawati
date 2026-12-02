@@ -6,10 +6,12 @@ export interface Settings {
   onMistake: "continue" | "stop";
   /** Record what the model hears in each take, as a report to copy (see diagnostics.ts). */
   diagnostics: boolean;
+  /** Orange warnings for harakat and madd heard wrong (experimental, see harakat.ts). */
+  harakat: boolean;
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false };
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
@@ -23,6 +25,7 @@ export function loadSettings(): Settings {
     volume: typeof raw.volume === "number" && raw.volume > 0 && raw.volume <= 1 ? raw.volume : DEFAULTS.volume,
     onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
+    harakat: typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
   };
 }
 

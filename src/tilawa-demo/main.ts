@@ -20,6 +20,7 @@ import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
+import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
@@ -134,21 +135,30 @@ const STAGE_WEIGHT = { model: 0.75, reference: 0.2, warmup: 0.05 } as const;
 
 let ortVersion = "";
 
-/** Tilawati: whether the loaded engine keeps what the model heard (diagnostics). */
+/** Tilawati: whether the loaded engine keeps what the model heard (diagnostics, harakat warnings). */
 let evidenceOn = false;
+const evidenceWanted = () => settings.diagnostics || settings.harakat;
+
+/** Tilawati: the sounds Tilawa expects for each word (phonemes.txt, built from its reference), for the harakat warnings. */
+let referencePromise: Promise<Reference> | null = null;
+function loadReference(): Promise<Reference> {
+  referencePromise ??= fetch("/phonemes.txt").then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then(parseReference);
+  referencePromise.catch(() => (referencePromise = null));
+  return referencePromise;
+}
 
 function loadTilawa(): Promise<Tilawa> {
   // Tilawati: diagnostics turned on or off since the engine loaded: load it again (from the cache) the right way.
   // Not between two takes (replay, «+»): only from a fresh start, so the mic prepared in the tap doesn't wait.
   let disposed: Promise<unknown> = Promise.resolve();
-  if (tilawaPromise && evidenceOn !== settings.diagnostics && !take && !switching) {
+  if (tilawaPromise && evidenceOn !== evidenceWanted() && !take && !switching) {
     const old = tilawaPromise;
     tilawaPromise = null;
     // The old engine is released before the new one loads.
     disposed = old.then((t) => t.dispose(), () => {}).catch(() => {});
   }
   if (tilawaPromise) return tilawaPromise;
-  evidenceOn = settings.diagnostics;
+  evidenceOn = evidenceWanted();
   const abort = (loadAbort = new AbortController());
   const done = { model: 0, reference: 0, warmup: 0 };
   let cached = true;
@@ -225,6 +235,8 @@ interface Take {
   saveTimer: number;
   /** Tilawati: when each shown mistake was first seen, by its place and kind. */
   seen: Map<string, number>;
+  /** Tilawati: harakat warnings on: what follows the early layer through the take (see harakat.ts). */
+  harakat: { watch: HarakatWatch; reference: Reference; carry: Parameters<typeof decodeEarly>[1]; seen: number } | null;
   /** Tilawati: diagnostics on: what the engine said during the take, for the report. */
   diag: { model: string; checker: string[]; places: string[]; last: string } | null;
 }
@@ -249,7 +261,11 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   const audio = ready ? ready.audio : beepContext();
   try {
     show("loading");
-    const [tilawa, quran] = await Promise.all([loadTilawa(), loadQuran()]);
+    const [tilawa, quran, reference] = await Promise.all([
+      loadTilawa(),
+      loadQuran(),
+      settings.harakat ? loadReference().catch((e) => (console.error(e), null)) : null,
+    ]);
     mushaf?.setText(quran);
     // Tilawati: a new session, or the one being resumed: its earlier mistakes in a softer red, and the page where
     // the reciter stopped.
@@ -265,12 +281,16 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
-      diag: evidenceOn ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
+      harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null }, seen: 0 } : null,
+      diag: evidenceOn && settings.diagnostics ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       const kept = current.view.handle(e);
       if (kept) current.events.push(e);
+      if (current.harakat) followHarakat(current, e, kept);
       if (current.diag) noteForReport(current.diag, e, kept);
+      // Recording with nothing to read it (reference unavailable, setting changed between takes): let it go.
+      else if (!current.harakat) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
     });
     try {
       const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };
@@ -377,6 +397,40 @@ function saveTake(t: Take): boolean {
   return true;
 }
 
+/**
+ * Tilawati: harakat warnings: reads the early layer as the engine records it, then each lock at the reciter's place
+ * judges the words behind. Without diagnostics, what was read is let go at once, so a long take stays light.
+ */
+function followHarakat(t: Take, e: EngineEvent, kept: boolean) {
+  const h = t.harakat!;
+  readEarly(t);
+  if (e.type !== "position" || e.state !== "locked" || !e.expected || !kept) return;
+  const i = h.reference.index(e.expected.surah, e.expected.ayah, e.expected.word);
+  if (i >= 0) showWarnings(t, h.watch.lock(i, e.timeMs));
+}
+
+/** The early layer's new rows, since the last read. */
+function readEarly(t: Take) {
+  const h = t.harakat!;
+  const ev = t.session.evidence();
+  for (let i = h.seen; i < ev.length; i++) {
+    const heads = ev[i].heads;
+    if (heads) h.watch.add(decodeEarly(heads, h.carry));
+  }
+  if (t.diag) h.seen = ev.length;
+  else { ev.splice(0, ev.length); h.seen = 0; }
+}
+
+function showWarnings(t: Take, warnings: ReturnType<HarakatWatch["lock"]>) {
+  for (const w of warnings) {
+    const at = t.harakat!.reference.place(w.word);
+    if (!at) continue;
+    t.view.warn(at);
+    debugLog(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
+    t.diag?.checker.push(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
+  }
+}
+
 /** Tilawati: with diagnostics on, the longest take (its evidence stays in memory until it ends). */
 const DIAG_MAX_MS = 10 * 60_000;
 
@@ -428,6 +482,11 @@ async function stop(quiet = false, save = true): Promise<boolean> {
   disarmErase();
   clearInterval(t.saveTimer);
   const saved = save && saveTake(t);
+  if (t.harakat) {
+    // The last words, once the take is over.
+    readEarly(t);
+    showWarnings(t, t.harakat.watch.finish());
+  }
   reportTake(t);
   t.pocket?.exit();
   t.awake?.release();
@@ -749,6 +808,10 @@ class RecitationView {
       this.ayah.dataset.ref = key;
       $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${key}`;
       for (const m of this.marks.values()) this.applyMark(m);
+      for (const k of this.warns) {
+        const [s, a, wd] = k.split(":").map(Number);
+        if (s === w.surah && a === w.ayah) this.spans[displayIndex(s, a, wd)]?.classList.add("warn");
+      }
     }
     const at = displayIndex(w.surah, w.ayah, w.word);
     // Keep the current word in view when the ayah is taller than the stage.
@@ -797,8 +860,9 @@ class RecitationView {
     for (const id of this.marks.keys()) this.droppedIds.add(id);
     this.marks.clear();
     this.strays.length = 0;
+    this.warns.clear();
     for (const s of this.spans) {
-      s.classList.remove("mark");
+      s.classList.remove("mark", "warn");
       s.removeAttribute("title");
       delete s.dataset.mark;
     }
@@ -807,6 +871,16 @@ class RecitationView {
     $("notes-wrap").hidden = true;
     this.hold.clear();
     this.unhold();
+  }
+
+  /** Tilawati: harakat and madd warnings (orange), by "surah:ayah:word". A word in red stays red. */
+  private readonly warns = new Set<string>();
+  warn(w: WordRef) {
+    const k = `${w.surah}:${w.ayah}:${w.word}`;
+    if (this.warns.has(k)) return;
+    this.warns.add(k);
+    mushaf?.warn(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
+    this.spanFor(w)?.classList.add("warn");
   }
 
   /** Tilawati: whether the take has mistakes to erase. */
@@ -994,6 +1068,12 @@ function renderDiagnostics() {
   $<HTMLButtonElement>("btn-diag-clear").disabled = !n;
   $("diag-count").textContent = n ? `تقارير محفوظة: ${toArabicDigits(n)} (آخر التلاوات)` : "لا تقارير بعد.";
 }
+$<HTMLInputElement>("harakat-on").checked = settings.harakat;
+$("harakat-on").addEventListener("change", () => {
+  settings.harakat = $<HTMLInputElement>("harakat-on").checked;
+  saveSettings(settings);
+  if (settings.harakat) void loadReference().catch(() => {}); // ready before the next take
+});
 $<HTMLInputElement>("diag-on").checked = settings.diagnostics;
 $("diag-on").addEventListener("change", () => {
   settings.diagnostics = $<HTMLInputElement>("diag-on").checked;

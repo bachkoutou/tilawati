@@ -128,6 +128,7 @@ body:not([data-view="listening"]) .level { display: none; }
 .verse .current { opacity: 1; background: var(--white); color: var(--blue); }
 .verse .mark { opacity: 1; color: var(--heat); }
 .verse .mark.current { background: var(--heat); color: var(--blue-deep); }
+.verse .warn:not(.mark):not(.current) { opacity: 1; color: #f0a35e; }
 #example-verse { opacity: 0; transition: opacity 0.35s; }
 #example.reading #example-verse { opacity: 1; }
 /* A long ayah scrolls inside the stage (the current word is kept in view) instead of spilling over the page. */
