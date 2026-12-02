@@ -429,17 +429,17 @@ function micGate(): { freed: Promise<void>; micFree: () => void } {
 let switching = false;
 
 /**
- * Tilawati: starts a take from a page (new session, a passage, a session to resume). During a recitation, the one
+ * Tilawati: starts a take from «+» (a new session) or from a session to resume. During a recitation, the one
  * under way is saved and ended first: start() alone would refuse, and the old take would keep listening.
  */
-function startFresh(passage?: MemorizationPassage, sessionId: string | null = null) {
+function startFresh(sessionId: string | null = null) {
   closePages();
-  if (take) void newTakeNow(passage, sessionId);
-  else void start(passage, undefined, sessionId); // inside the tap: iOS opens the microphone
+  if (take) void newTakeNow(sessionId);
+  else void start(undefined, undefined, sessionId); // inside the tap: iOS opens the microphone
 }
 
 /** Tilawati: saves this session and starts a new one at once, to recite from another place. */
-async function newTakeNow(passage?: MemorizationPassage, sessionId: string | null = null) {
+async function newTakeNow(sessionId: string | null = null) {
   if (!take || starting || switching) return;
   switching = true;
   try {
@@ -456,7 +456,7 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
       closeLater(ready.audio);
       throw e;
     }
-    await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
+    await start(undefined, ready, sessionId); // mic-pending clears the old place, its marks and lights
     if (take && !sessionId) {
       $("hint").hidden = false;
       $("hint").textContent = saved
@@ -1321,7 +1321,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(r.from)}${r.to !== r.from ? `–${num(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
-    onResume: (id) => startFresh(undefined, id),
+    onResume: (id) => startFresh(id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,
     hasLiveMistakes: (id) => !!take && take.base.id === id && take.view.hasMistakes,
@@ -1417,7 +1417,7 @@ function goHome() {
 function markTab() {
   const current = page === "settings" || page === "about" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
-  for (const t of ["new", "sessions", "more"]) {
+  for (const t of ["sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
     if (t === current) b.setAttribute("aria-current", "page");

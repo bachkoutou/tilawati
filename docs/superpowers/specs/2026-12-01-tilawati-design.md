@@ -45,6 +45,8 @@ Lightness and responsiveness come before features.
 1. **Recite:** one Start button. Two modes, as in Tilawa:
    - *Free recitation*: Tilawa finds the place on its own.
    - *Passage*: surah plus an ayah range (`startMemorization`).
+     Removed from the interface on 2026-12-02 at the user's request: «جلسة جديدة» starts free recitation at
+     once, with no step before it. `start(passage)` stays for sessions saved from a passage.
 2. **Mushaf view:** the Tilawa mushaf follows the user word by word and marks confirmed mistakes. The
    current ayah is shown large, as in the demo.
 3. **Live mistakes, no separate correction step** (decided 2026-12-01 after two iPhone tests):
