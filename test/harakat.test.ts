@@ -244,7 +244,7 @@ describe("judgeLast", () => {
     expect(judgeLast("i", tok("i", 0.9, {}))).toBe(false);
     expect(judgeLast("a", tok("A", 0.9, {}))).toBe(false);
     expect(judgeLast("i", tok("u", 0.55, { u: 0.55, i: 0.26 }))).toBe(false);
-    expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.3 }))).toBe(false);
+    expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.35 }))).toBe(false);
   });
 });
 
