@@ -11,6 +11,7 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { AR, t } from "./i18n";
 import { EXPLAIN, isShown } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, surahList, type QuranText, type QuranVerse } from "./lib/quran-words";
+import { feedbackUrl, systemName } from "../feedback";
 import { prepareMic } from "./lib/mic";
 import { cleanupOldClient } from "./migrate";
 // Tilawati additions: beep on mistakes, screen kept awake while listening, pocket mode.
@@ -1457,6 +1458,13 @@ $("tab-more").addEventListener("click", (e) => {
 $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
+
+// Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
+{
+  const system = systemName(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+  $<HTMLAnchorElement>("feedback-feature").href = feedbackUrl("feature", __BUILD__, system);
+  $<HTMLAnchorElement>("feedback-bug").href = feedbackUrl("bug", __BUILD__, system);
+}
 
 // Share the app: the system share sheet where there is one (iPhone, Android), the link copied otherwise.
 $("btn-share").addEventListener("click", async () => {
