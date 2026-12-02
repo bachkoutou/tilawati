@@ -21,7 +21,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
-import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SessionRecord } from "../sessions";
+import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 
@@ -237,6 +237,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // the reciter stopped.
     const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
     activeSessionId = base.id;
+    reviewAt = null;
     mushaf?.past(base.mistakes.map((m) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`));
     show("mic-pending");
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
@@ -856,6 +857,17 @@ $("btn-stop").addEventListener("click", () => {
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-new-take").addEventListener("click", () => void newTakeNow());
 
+/** Tilawati: erases a session's saved mistakes, and the running take's if it is that session. */
+function eraseSession(id: string) {
+  clearMistakes(id);
+  const tk = take;
+  if (!tk || tk.base.id !== id) return;
+  tk.view.erase();
+  tk.base = { ...tk.base, mistakes: [] };
+  tk.seen.clear();
+  saveTake(tk);
+}
+
 // Tilawati: erase the session's mistakes (saved ones and this take's), in two taps so a stray touch can't.
 let eraseArmed = 0;
 function disarmErase() {
@@ -880,11 +892,7 @@ $("btn-erase").addEventListener("click", () => {
     return;
   }
   disarmErase();
-  tk.view.erase();
-  tk.base = { ...tk.base, mistakes: [] };
-  tk.seen.clear();
-  clearMistakes(tk.base.id);
-  saveTake(tk);
+  eraseSession(tk.base.id);
   hint.hidden = false;
   delete hint.dataset.tone;
   hint.textContent = t("Mistakes erased. Carry on.", "مُسحت الأخطاء. تابع القراءة.");
@@ -985,23 +993,41 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
     onResume: (id) => startFresh(undefined, id),
+    onReview: (id, m) => void review(id, m),
+    onErase: eraseSession,
   };
+}
+
+/** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
+let reviewAt: (SavedMistake & { session: string }) | null = null;
+
+/** Tilawati: opens a session in reading mode on one of its mistakes. A recitation under way is saved and ended. */
+async function review(id: string, m: SavedMistake) {
+  if (starting || switching) return;
+  if (take) await stop(true);
+  activeSessionId = id; // ▶ then continues this session
+  reviewAt = { ...m, session: id };
+  closePages();
+  show("ready");
 }
 
 /** Where the app opens: reading mode on the latest session, or the home page on a first launch. */
 const homeView = (): View => (loadSessions().length ? "ready" : "idle");
 
 /**
- * Reading mode on the latest session: the page where it stopped, its ayahs in green, its mistakes in soft red, and
- * the surah and ayah on the line above.
+ * Reading mode on the current session (the one ▶ continues), or the latest: the page where it stopped (or the
+ * mistake opened from the list), its ayahs in green, its mistakes in red, and the surah and ayah on the line above.
  */
 function previewSession() {
-  const latest = loadSessions()[0];
+  const latest = (activeSessionId && getSession(activeSessionId)) || loadSessions()[0];
   if (!latest) return;
-  const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
+  const at = reviewAt?.session === latest.id ? reviewAt : null;
+  const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
-    $("place").textContent = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const place = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const word = at ? q.get(ayahKey(at.surah, at.ayah))?.words[displayIndex(at.surah, at.ayah, at.word)] : undefined;
+    $("place").textContent = at ? `${place} · ${word ? `«${word}» ` : ""}${sessionsDeps(q).mistakeLabel(at.errorClass)}` : place;
     const m = mushaf;
     if (!m) return;
     m.setText(q);
