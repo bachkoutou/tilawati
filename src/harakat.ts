@@ -81,6 +81,8 @@ const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
 export const LAST_MIN = 0.6;
+/** And how unsure of the right ending: the model leans toward it, so a little more of it is let through. */
+export const LAST_EXPECTED_MAX = 0.3;
 /**
  * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
  * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
@@ -156,7 +158,7 @@ function expected(words: Words, from: number, to: number): Exp[] {
  */
 export function judgeLast(e: string, h: EarlyToken, min = LAST_MIN): boolean {
   if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < min) return false;
-  return (h.vowels[e] ?? 0) < EXPECTED_MAX && (h.vowels[e.toUpperCase()] ?? 0) < EXPECTED_MAX;
+  return (h.vowels[e] ?? 0) <= LAST_EXPECTED_MAX && (h.vowels[e.toUpperCase()] ?? 0) <= LAST_EXPECTED_MAX;
 }
 
 /** Whether what the early layer heard for an expected vowel is a warning, and which kind. */

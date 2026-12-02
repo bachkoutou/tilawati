@@ -95,6 +95,11 @@ describe("HarakatWatch on real recitations", () => {
     expect(replay("baqara-endings-2").sort()).toEqual(["2:2:5 haraka", "2:3:4 haraka", "2:3:5 haraka", "2:4:10 haraka", "2:4:12 haraka", "2:4:9 haraka", "2:5:3 added"]);
   });
 
+  it("finds every ending the model heard changed, the right one still a little likely (يؤمنونُ: a .27)", () => {
+    // ذلكُ, الكتابِ, رُيب, يؤمنونُ, ويقيمونُ, الصلاةِ, إليكُم, قبلكُم, وبالآخرةُ.
+    expect(replay("baqara-endings-3").sort()).toEqual(["2:2:1 haraka", "2:2:2 haraka", "2:2:4 haraka", "2:3:2 haraka", "2:3:4 haraka", "2:3:5 haraka", "2:4:10 haraka", "2:4:5 haraka", "2:4:9 haraka"]);
+  });
+
   it("finds تُعقلون in an-Nur 61, and judges nothing before where the reciter began (word 26)", () => {
     const got = replay("nur-61");
     expect(got).toEqual(expect.arrayContaining(["24:61:76 haraka"]));
