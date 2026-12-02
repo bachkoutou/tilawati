@@ -6,6 +6,10 @@
 
 export const OLD_DATABASES = ["tarteel-models"];
 export const KEPT_CACHES = ["tilawa-models"];
+/** Tilawati's own offline copies (its service worker, src/sw.js): kept too. */
+export const KEPT_PREFIX = "tilawati-";
+/** Tilawati's service worker: not the old demo's, never unregistered. */
+export const OWN_WORKER = "/tilawati-sw.js";
 
 export interface CleanupEnv {
   indexedDB?: Pick<IDBFactory, "deleteDatabase">;
@@ -41,7 +45,7 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
     jobs.push(
       env.serviceWorker
         .getRegistrations()
-        .then((regs) => Promise.all(regs.map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
+        .then((regs) => Promise.all(regs.filter((r) => !isOwn(r)).map((r) => r.unregister().then((ok) => ok && result.serviceWorkers++))))
         .catch(() => {}),
     );
   }
@@ -58,7 +62,7 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => !KEPT_CACHES.includes(k))
+              .filter((k) => !KEPT_CACHES.includes(k) && !k.startsWith(KEPT_PREFIX))
               .map((k) => cs.delete(k).then((ok) => ok && result.caches.push(k))),
           ),
         )
@@ -67,6 +71,15 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
   }
   await Promise.all(jobs);
   return result;
+}
+
+function isOwn(r: ServiceWorkerRegistration): boolean {
+  const w = r.active ?? r.waiting ?? r.installing;
+  try {
+    return !!w && new URL(w.scriptURL).pathname === OWN_WORKER;
+  } catch {
+    return false;
+  }
 }
 
 function browserEnv(): CleanupEnv {
