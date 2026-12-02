@@ -29,6 +29,7 @@ import { applySitting, clearMistakes, getSession, loadSessions, newSession, putS
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 import { applyHtmlTexts } from "../i18n-html";
+import { isLang } from "../lang";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -1248,6 +1249,21 @@ $("btn-diag-clear").addEventListener("click", () => {
 });
 renderDiagnostics();
 
+// Tilawati: the interface's language. Applied by loading the page again: never during a recitation.
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) {
+  r.checked = r.value === LANG;
+  r.addEventListener("change", () => {
+    if (!r.checked || !isLang(r.value)) return;
+    if (take || starting || switching) {
+      for (const o of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) o.checked = o.value === LANG;
+      $("lang-note").hidden = false;
+      return;
+    }
+    settings.lang = r.value;
+    saveSettings(settings);
+    location.reload();
+  });
+}
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
   r.checked = r.value === settings.onMistake;
   r.addEventListener("change", () => {

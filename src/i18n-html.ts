@@ -56,6 +56,8 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "project-page": { en: "Project page", fr: "Page du projet" },
   "code-on-github": { en: "Code on GitHub", fr: "Code sur GitHub" },
   "settings": { en: "Settings", fr: "Réglages" },
+  "language": { en: "Language", fr: "Langue" },
+  "lang-note": { en: "The language changes once the recitation is over.", fr: "La langue change une fois la récitation terminée." },
   "beep": { en: "Beep", fr: "Bip sonore" },
   "beep-on": { en: "A beep at every mistake", fr: "Un bip à chaque erreur" },
   "volume": { en: "Volume", fr: "Volume" },
