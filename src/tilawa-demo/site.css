@@ -393,6 +393,7 @@ body.sessions-open { overflow: hidden; }
 .session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
 .session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
 .session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }
+.session-erase[data-armed] { background: var(--white); color: var(--heat-ink); }
 
 /* Tilawati: "add to home screen" sheet. */
 .install-backdrop {

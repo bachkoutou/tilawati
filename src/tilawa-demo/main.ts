@@ -732,7 +732,11 @@ class RecitationView {
     for (const id of this.marks.keys()) this.droppedIds.add(id);
     this.marks.clear();
     this.strays.length = 0;
-    for (const s of this.spans) s.classList.remove("mark");
+    for (const s of this.spans) {
+      s.classList.remove("mark");
+      s.removeAttribute("title");
+      delete s.dataset.mark;
+    }
     mushaf?.clearMarks();
     $("notes").replaceChildren();
     $("notes-wrap").hidden = true;
@@ -860,6 +864,7 @@ $("btn-new-take").addEventListener("click", () => void newTakeNow());
 /** Tilawati: erases a session's saved mistakes, and the running take's if it is that session. */
 function eraseSession(id: string) {
   clearMistakes(id);
+  if (reviewAt?.session === id) reviewAt = null;
   const tk = take;
   if (!tk || tk.base.id !== id) return;
   tk.view.erase();
@@ -879,6 +884,7 @@ $("btn-erase").addEventListener("click", () => {
   const tk = take;
   if (!tk || switching) return;
   const hint = $("hint");
+  delete hint.dataset.tone;
   if (!tk.view.hasMistakes && !tk.base.mistakes.length) {
     hint.hidden = false;
     hint.textContent = t("No mistakes to erase in this session.", "لا أخطاء لمسحها في هذه الجلسة.");
@@ -894,7 +900,6 @@ $("btn-erase").addEventListener("click", () => {
   disarmErase();
   eraseSession(tk.base.id);
   hint.hidden = false;
-  delete hint.dataset.tone;
   hint.textContent = t("Mistakes erased. Carry on.", "مُسحت الأخطاء. تابع القراءة.");
 });
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
@@ -995,6 +1000,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     onResume: (id) => startFresh(undefined, id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,
+    hasLiveMistakes: (id) => !!take && take.base.id === id && take.view.hasMistakes,
   };
 }
 
@@ -1004,7 +1010,12 @@ let reviewAt: (SavedMistake & { session: string }) | null = null;
 /** Tilawati: opens a session in reading mode on one of its mistakes. A recitation under way is saved and ended. */
 async function review(id: string, m: SavedMistake) {
   if (starting || switching) return;
-  if (take) await stop(true);
+  switching = true;
+  try {
+    if (take) await stop(true);
+  } finally {
+    switching = false;
+  }
   activeSessionId = id; // ▶ then continues this session
   reviewAt = { ...m, session: id };
   closePages();
@@ -1021,7 +1032,8 @@ const homeView = (): View => (loadSessions().length ? "ready" : "idle");
 function previewSession() {
   const latest = (activeSessionId && getSession(activeSessionId)) || loadSessions()[0];
   if (!latest) return;
-  const at = reviewAt?.session === latest.id ? reviewAt : null;
+  // The mistake opened from the list, while the session still has it (it may have been erased or deleted since).
+  const at = reviewAt?.session === latest.id && latest.mistakes.some((x) => x.surah === reviewAt!.surah && x.ayah === reviewAt!.ayah && x.word === reviewAt!.word) ? reviewAt : null;
   const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;

@@ -14,6 +14,8 @@ export interface SessionsDeps {
   onReview(id: string, m: SavedMistake): void;
   /** Erases the session's mistakes (and a running take's, if it is this session). */
   onErase(id: string): void;
+  /** Whether a recitation of this session under way has mistakes not saved yet. */
+  hasLiveMistakes?(id: string): boolean;
 }
 
 const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
@@ -103,16 +105,17 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       input.focus();
     });
 
-    const del = twoTap("delete", "حذف", "اضغط مجددًا للحذف", () => deleteSession(s.id));
-    const erase = s.mistakes.length ? [twoTap("erase", "مسح الأخطاء", "اضغط مجددًا للمسح", () => deps.onErase(s.id))] : [];
+    const del = twoTap("delete", "session-delete", "حذف", "اضغط مجددًا للحذف", () => deleteSession(s.id));
+    const erasable = s.mistakes.length > 0 || !!deps.hasLiveMistakes?.(s.id);
+    const erase = erasable ? [twoTap("erase", "session-erase", "مسح الأخطاء", "اضغط مجددًا للمسح", () => deps.onErase(s.id))] : [];
 
     return el("li", { className: "session", data: { session: s.id } },
       title, range, meta, mistakes, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
   }
 
   /** A button that acts on a second tap within 4 s, then shows the list again. */
-  function twoTap(action: string, label: string, armed: string, act: () => void): HTMLButtonElement {
-    const b = el("button", { type: "button", className: "session-btn session-delete", textContent: label, data: { action } });
+  function twoTap(action: string, className: string, label: string, armed: string, act: () => void): HTMLButtonElement {
+    const b = el("button", { type: "button", className: `session-btn ${className}`, textContent: label, data: { action } });
     let disarm = 0;
     b.addEventListener("click", () => {
       if (b.dataset.armed === "true") {

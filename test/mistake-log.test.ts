@@ -11,13 +11,6 @@ describe("MistakeLog", () => {
     expect(log.list()).toEqual([{ id: "a", errorClass: "substituted_word", location: at(2, 5, 4) }]);
   });
 
-  it("keeps a mistake the reciter corrected: it was still a mistake", () => {
-    const log = new MistakeLog();
-    log.note("a", "omitted_word", at(2, 5, 3));
-    log.corrected("a");
-    expect(log.list()).toHaveLength(1);
-  });
-
   it("drops a call the engine takes back as unsure", () => {
     const log = new MistakeLog();
     log.note("a", "omitted_word", at(2, 5, 3));
@@ -32,7 +25,6 @@ describe("MistakeLog", () => {
     expect(log.clear().map((m) => m.id)).toEqual(["a"]);
     expect(log.list()).toEqual([]);
     expect(log.note("a", "omitted_word", at(2, 5, 3))).toBe(false);
-    expect(log.isCleared("a")).toBe(true);
     expect(log.note("b", "omitted_word", at(2, 6, 1))).toBe(true);
     expect(log.list().map((m) => m.id)).toEqual(["b"]);
   });
@@ -43,14 +35,5 @@ describe("MistakeLog", () => {
     log.note("a", "x", at(2, 1, 1));
     log.note("b", "y", at(3, 1, 2));
     expect(log.list().map((m) => m.id)).toEqual(["b", "a"]);
-  });
-
-  it("tells whether another kept mistake sits on a word", () => {
-    const log = new MistakeLog();
-    log.note("a", "x", at(2, 5, 3));
-    log.note("b", "y", at(2, 5, 3));
-    expect(log.onWord(at(2, 5, 3), "a")).toBe(true);
-    log.unsure("b");
-    expect(log.onWord(at(2, 5, 3), "a")).toBe(false);
   });
 });

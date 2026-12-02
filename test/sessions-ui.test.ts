@@ -97,6 +97,15 @@ describe("renderSessions", () => {
     expect(button(items()[0], "erase")).toBeNull(); // nothing left to erase
   });
 
+  it("offers to erase a session whose recitation under way has mistakes not saved yet", () => {
+    const s = applySitting(newSession(1000), { ayahs: [{ surah: 1, ayah: 1 }], mistakes: [], last: null, seconds: 5 }, 2000);
+    putSession(s);
+    renderSessions(root, deps);
+    expect(button(items()[0], "erase")).toBeNull();
+    renderSessions(root, { ...deps, hasLiveMistakes: (id) => id === s.id });
+    expect(button(items()[0], "erase")).not.toBeNull();
+  });
+
   it("deletes only on a second tap", () => {
     seed();
     renderSessions(root, deps);

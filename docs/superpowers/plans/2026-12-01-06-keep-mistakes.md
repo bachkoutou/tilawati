@@ -13,5 +13,5 @@ after a self-correction), in later sittings, and when looking back at the sessio
   held mistake.
 - [x] 5. Sessions list: «مسح الأخطاء» (two taps), and each mistake word opens the session in reading mode on its page,
   every mistake in red; ▶ then continues that session.
-- [ ] 6. `/code-review` and fixes.
+- [x] 6. `/code-review` and fixes.
 - [ ] 7. Check on the iPhone.

@@ -18,8 +18,6 @@ export interface Logged {
   location: WordAt;
 }
 
-const same = (a: WordAt, b: WordAt) => a.surah === b.surah && a.ayah === b.ayah && a.word === b.word;
-
 export class MistakeLog {
   private readonly kept = new Map<string, Logged>();
   private readonly cleared = new Set<string>();
@@ -30,9 +28,6 @@ export class MistakeLog {
     this.kept.set(id, { id, errorClass, location: { surah: location.surah, ayah: location.ayah, word: location.word } });
     return true;
   }
-
-  /** The reciter corrected it: it stays. */
-  corrected(_id: string): void {}
 
   /** The engine wasn't sure after all: it goes. Returns what it was, if kept. */
   unsure(id: string): Logged | null {
@@ -47,20 +42,6 @@ export class MistakeLog {
     for (const m of all) this.cleared.add(m.id);
     this.kept.clear();
     return all;
-  }
-
-  isCleared(id: string): boolean {
-    return this.cleared.has(id);
-  }
-
-  /** Whether a kept mistake other than `except` sits on this word. */
-  onWord(w: WordAt, except: string): boolean {
-    for (const m of this.kept.values()) if (m.id !== except && same(m.location, w)) return true;
-    return false;
-  }
-
-  get(id: string): Logged | undefined {
-    return this.kept.get(id);
   }
 
   /** In the order first reported. */
