@@ -19,6 +19,7 @@ import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
+import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, getSession, loadSessions, newSession, putSession, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
@@ -393,6 +394,9 @@ function meter(db: number) {
 // ---------------------------------------------------------------------------------------------------------------
 // The recitation display: the current ayah, the current word, and confirmed notes
 
+/** Tilawati: while held at a mistake and the reciter carries on, the beep repeats this often. */
+const HELD_BEEP_MS = 4000;
+
 class RecitationView {
   private shown: string | null = null;
   private lastState = "";
@@ -426,15 +430,78 @@ class RecitationView {
     if (e.type === "checker") {
       // A mistake belongs to the take if it was made at the place, decided once, when it is first reported. Taking a
       // mistake back (resolved, uncertain) always goes through, wherever the reciter is by then.
+      // Decided once per id: an id turned away stays turned away, whatever the checker says about it later.
+      if (this.droppedIds.has(e.id)) return false;
+      const at = this.placeOf(e.location);
       if (e.state === "suspected" || e.state === "confirmed") {
         if (!this.keptIds.has(e.id)) {
-          if (mushaf && !this.guard.accepts(mushaf.index(e.location.surah, e.location.ayah))) return false;
+          const away = mushaf && !this.guard.accepts(mushaf.index(e.location.surah, e.location.ayah));
+          // Stopped at a mistake: what is recited past it doesn't count.
+          const past = this.stopping && at && this.hold.beyond(at);
+          if (away || past) {
+            this.droppedIds.add(e.id);
+            return false;
+          }
           this.keptIds.add(e.id);
         }
+        if (this.stopping && at && isShown(e)) this.hold.mistake(e.id, at);
       } else if (!this.keptIds.has(e.id)) return false;
+      else {
+        this.hold.takenBack(e.id);
+        if (!this.hold.at) this.unhold();
+      }
       this.checker(e);
     }
     return true;
+  }
+
+  /** Tilawati: "stop at a mistake" (setting): the take holds on a mistake's word until it is recited again. */
+  private get stopping() {
+    return settings.onMistake === "stop";
+  }
+  private readonly hold = new MistakeStop();
+  private holding = false;
+  /** When the held beep last played: it repeats while the reciter carries on, so pocket mode hears it too. */
+  private heldBeepAt = -Infinity;
+  private readonly droppedIds = new Set<string>();
+
+  private placeOf(w: { surah: number; ayah: number; word: number }): Place | null {
+    return mushaf ? [mushaf.index(w.surah, w.ayah), w.word] : null;
+  }
+
+  /** Tilawati: holding on a mistake: a red hint saying where to go back to. */
+  private held() {
+    if (!this.hold.at) return;
+    this.holding = true;
+    if (performance.now() - this.heldBeepAt > HELD_BEEP_MS) {
+      this.heldBeepAt = performance.now();
+      mistakeBeep();
+    }
+    const w = this.marksAt(this.hold.at);
+    $("hint").hidden = false;
+    $("hint").dataset.tone = "error";
+    $("hint").textContent = w
+      ? t(`Stopped at the mistake. Go back to «${w}».`, `توقّف عند الخطأ. أعد من «${w}».`)
+      : t("Stopped at the mistake. Go back and recite it again.", "توقّف عند الخطأ. ارجع وأعد قراءته.");
+  }
+
+  private unhold() {
+    if (!this.holding) return;
+    this.holding = false;
+    $("hint").hidden = true;
+    delete $("hint").dataset.tone;
+  }
+
+  /** The display text of the held word. */
+  private marksAt(at: Place): string | null {
+    for (const m of this.marks.values()) {
+      const p = this.placeOf(m.location);
+      if (p && p[0] === at[0] && p[1] === at[1]) {
+        const { surah, ayah, word } = m.location;
+        return this.quran.get(ayahKey(surah, ayah))?.words[displayIndex(surah, ayah, word)] ?? null;
+      }
+    }
+    return null;
   }
 
   /** Tilawati: the ids of the checker's mistakes made at the reciter's place. */
@@ -480,9 +547,10 @@ class RecitationView {
     const top = e.observed[0];
     // Tilawati: away from the place, the mushaf and the "go back" hint wait there until a lock comes back.
     if (this.guard.isAway && !(top && e.state === "locked")) return false;
-    if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
+    if (this.holding) { /* the "go back" hint stays */ }
+    else if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.");
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…");
-    if (e.state === "ambiguous") {
+    if (e.state === "ambiguous" && !this.holding) {
       $("hint").hidden = false;
       $("hint").textContent = t("A few places match. Keep going.", "أكثر من موضع يطابق. واصل القراءة.");
     }
@@ -504,12 +572,24 @@ class RecitationView {
       if (this.guard.anchor === null) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
       return true;
     }
+    // Tilawati: stopped at a mistake, the page waits on its word, and the place stays there too.
+    const at = this.stopping ? this.placeOf(top.word) : null;
+    if (at && this.hold.beyond(at)) {
+      this.hold.position(at);
+      this.held();
+      return false;
+    }
     if (mushaf) {
       const verdict = this.guard.check(mushaf.index(top.word.surah, top.word.ayah), e.timeMs);
       if (verdict === "left") this.leftPlace();
       if (verdict === "left" || verdict === "away" || verdict === "pending") return false;
-      if (verdict === "moved") debugLog(`moved to ${top.word.surah}:${top.word.ayah}`);
+      if (verdict === "moved") {
+        debugLog(`moved to ${top.word.surah}:${top.word.ayah}`);
+        this.hold.clear();
+        this.unhold();
+      }
     }
+    if (at && this.hold.position(at) === "released") this.unhold();
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
     delete $("hint").dataset.tone;
@@ -713,6 +793,14 @@ document.addEventListener("visibilitychange", () => {
 const settings = loadSettings();
 $<HTMLInputElement>("beep-on").checked = settings.beepOn;
 $<HTMLInputElement>("beep-volume").value = String(settings.volume);
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
+  r.checked = r.value === settings.onMistake;
+  r.addEventListener("change", () => {
+    if (!r.checked) return;
+    settings.onMistake = r.value === "stop" ? "stop" : "continue";
+    saveSettings(settings);
+  });
+}
 $("beep-on").addEventListener("change", () => {
   settings.beepOn = $<HTMLInputElement>("beep-on").checked;
   saveSettings(settings);
