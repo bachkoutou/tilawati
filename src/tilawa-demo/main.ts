@@ -90,7 +90,8 @@ function syncStage(view: View) {
   }
   example?.stop();
   if (view === "loading") field?.progress(0);
-  else if (view === "listening") field?.search([]);
+  // Tilawati: a resumed take stays on its page (locked there) until Tilawa finds the reciter.
+  else if (view === "listening") { if (!take?.view.resuming) field?.search([]); }
   else if (view !== "stopped") field?.survey(); // stop() lights where the take went
 }
 
@@ -236,12 +237,14 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
     activeSessionId = base.id;
     mushaf?.past(base.mistakes.map((m) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`));
-    if (base.last) void mushaf?.lock(mushaf.index(base.last.surah, base.last.ayah));
     show("mic-pending");
+    // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
+    const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
+    if (resumeAt !== null) void mushaf!.lock(resumeAt);
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       if (current.view.handle(e)) current.events.push(e);
@@ -406,12 +409,22 @@ class RecitationView {
   /** Tilawati: the last word Tilawa locked on, where a resumed session picks up. */
   last: WordRef | null = null;
   /** Tilawati: keeps the take on the reciter's place; a jump elsewhere is a mistake (see PlaceGuard). */
-  private readonly guard = new PlaceGuard((i) => mushaf?.page(i) ?? i);
+  private readonly guard: PlaceGuard;
   /** Tilawati: each jump away, as a mistake on the word that should have come next. */
   readonly strays: { id: string; errorClass: string; location: { surah: number; ayah: number; word: number } }[] = [];
   readonly quran: QuranText;
 
-  constructor(quran: QuranText, passage: MemorizationPassage | null) {
+  /**
+   * Tilawati: resuming a session, the mushaf already shows the reciter's page: it stays there while Tilawa searches,
+   * rather than turning through every candidate page. The first lock turns to the place in one go if it's elsewhere.
+   */
+  readonly resuming: boolean;
+
+  constructor(quran: QuranText, passage: MemorizationPassage | null, resumeAt: number | null = null, resumeWord: WordRef | null = null) {
+    this.resuming = resumeAt !== null;
+    // Where the reciter stopped: a jump away from it says where to go back to.
+    if (this.resuming) this.last = resumeWord;
+    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt);
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
@@ -569,7 +582,7 @@ class RecitationView {
     this.ayah.classList.toggle("adrift", !locked);
     if (!top || !locked) {
       // Tilawati: once the place is found, the page stays on it while Tilawa searches (see PlaceGuard).
-      if (this.guard.anchor === null) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
+      if (this.guard.anchor === null && !this.resuming) field?.search(e.observed.map((o) => field!.index(o.word.surah, o.word.ayah)));
       return true;
     }
     // Tilawati: stopped at a mistake, the page waits on its word, and the place stays there too.

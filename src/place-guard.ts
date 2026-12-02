@@ -38,7 +38,10 @@ export class PlaceGuard {
   private away = false;
   private far: { since: number; ayahs: Set<number> } | null = null;
 
-  constructor(private readonly pageOf: (index: number) => number) {}
+  /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
+  constructor(private readonly pageOf: (index: number) => number, start: number | null = null) {
+    this.anchor = start;
+  }
 
   near(index: number): boolean {
     if (this.anchor === null) return true;
