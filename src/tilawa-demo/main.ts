@@ -290,6 +290,20 @@ async function replay() {
   await start(t.passage ?? undefined, ready, t.base.id);
 }
 
+/** Tilawati: saves this session and starts a new one at once, to recite from another place. */
+async function newTakeNow() {
+  if (!take || starting) return;
+  // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
+  const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
+  await stop(true); // saves the sitting
+  field?.survey(); // the old place, its marks and lights go
+  await start(undefined, ready, null);
+  if (take) {
+    $("hint").hidden = false;
+    $("hint").textContent = t("Saved. A new session: recite from the new place.", "حُفظت الجلسة. جلسة جديدة: اقرأ من الموضع الجديد.");
+  }
+}
+
 /** Tilawati: saves the sitting so far into its session. Nothing is saved until something has been recited. */
 function saveTake(t: Take) {
   const sitting = {
@@ -773,6 +787,7 @@ $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-stop").addEventListener("click", () => void stop());
 $("btn-replay").addEventListener("click", () => void replay());
+$("btn-new-take").addEventListener("click", () => void newTakeNow());
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
 window.addEventListener("pagehide", () => {
   if (take) saveTake(take);
