@@ -16,7 +16,6 @@ const GOLD = "#b48632";
 const GOLD_LIGHT = "#dcbc75";
 const PAPER = "#f5edd9";
 const HEAT = "#d3121c"; // Tilawati: mistakes in red (upstream: orange #c9560a)
-const PAST = "#c0545a"; // Tilawati: a mistake from an earlier sitting of the session, softer
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
@@ -524,8 +523,9 @@ export class PageArt {
         if (t < 1) moving = true;
         if (t > 0 && t < 1) marker = Math.max(marker, t < 0.22 ? (t / 0.22) * 0.26 : 0.26 * (1 - (t - 0.22) / 0.78) ** 1.4);
       }
-      const mark = l.marks.has(w.k);
-      const ink = mark ? HEAT : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : l.pasts.has(w.k) ? PAST : INK;
+      // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
+      const mark = l.marks.has(w.k) || l.pasts.has(w.k);
+      const ink = mark ? HEAT : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 
@@ -595,13 +595,9 @@ export class PageArt {
         g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.14); g.fill();
       }
       // Tilawati: a word flagged as a mistake gets a red background, from the moment it is suspected.
-      if (l.marks.has(w.k) && w.k !== l.current) {
+      if ((l.marks.has(w.k) || l.pasts.has(w.k)) && w.k !== l.current) {
         const [x, y, bw, bh] = box(w);
         g.fillStyle = "rgba(211, 18, 28, 0.2)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
-      }
-      else if (l.pasts.has(w.k) && w.k !== l.current) {
-        const [x, y, bw, bh] = box(w);
-        g.fillStyle = "rgba(211, 18, 28, 0.08)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }
       if (look.hover) {
         const [x, y, bw, bh] = box(w);
@@ -622,7 +618,7 @@ export class PageArt {
     for (const [w, look] of touching) {
       g.fillStyle = look.ink;
       g.fillText(w.text, w.x1, w.y);
-      if (l.marks.has(w.k) && w.k !== l.current) {
+      if ((l.marks.has(w.k) || l.pasts.has(w.k)) && w.k !== l.current) {
         // A wavy rule under the word.
         g.strokeStyle = "rgba(211, 18, 28, 0.8)"; g.lineWidth = f * 0.045;
         g.beginPath();

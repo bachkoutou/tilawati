@@ -43,6 +43,8 @@ export interface Mushaf {
   follow(surah: number, ayah: number, word: number): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
   mark(surah: number, ayah: number, word: number, on: boolean): void;
+  /** Tilawati: erases every mistake drawn: this take's and earlier sittings'. */
+  clearMarks(): void;
   /** Tilawati: mistakes from earlier sittings ("surah:ayah:displayWord"), in a softer red until replaced. */
   past(keys: string[]): void;
   /** The whole text, from the engine's display text. */
@@ -733,6 +735,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     mark(s, a, w, on) {
       const k = `${s}:${a}:${w}`;
       on ? lights.marks.add(k) : lights.marks.delete(k);
+      bump();
+    },
+    clearMarks() {
+      lights.marks.clear();
+      lights.pasts.clear();
       bump();
     },
     past(keys) {
