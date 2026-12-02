@@ -6,14 +6,14 @@ export interface Settings {
   onMistake: "continue" | "stop";
   /** Record what the model hears in each take, as a report to copy (see diagnostics.ts). */
   diagnostics: boolean;
-  /** Orange warnings for harakat and madd heard wrong (experimental, see harakat.ts). */
+  /** Orange warnings for harakat and madd heard wrong (see harakat.ts). On by default. */
   harakat: boolean;
   /** Hifz mode: while reciting, the words stay hidden until recited (a toggle in the player). */
   hideWords: boolean;
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false };
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings, unknown>> = {};
