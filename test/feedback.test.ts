@@ -5,7 +5,13 @@ const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebK
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
 describe("systemName", () => {
-  it("names the phone and its iOS", () => expect(systemName(IPHONE, 5)).toBe("iPhone, iOS 18.7"));
+  it("names the phone and its iOS: Safari's own version since 26 (the OS one is frozen at 18_7)", () => {
+    expect(systemName(IPHONE, 5)).toBe("iPhone, iOS 27.2");
+    expect(systemName(IPHONE.replace("Version/27.2", "Version/17.4").replace("18_7", "17_4"), 5)).toBe("iPhone, iOS 17.4");
+  });
+  it("says only Android when Chrome freezes it (Android 10; K)", () =>
+    expect(systemName("Mozilla/5.0 (Linux; Android 10; K) Chrome/130 Mobile", 5)).toBe("Android"));
+  it("names ChromeOS", () => expect(systemName("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)", 0)).toBe("ChromeOS"));
   it("tells an iPad by its touch, behind a Mac user agent", () => expect(systemName(MAC, 5)).toBe("iPad"));
   it("names what else it can, never blank", () => {
     expect(systemName(MAC, 0)).toBe("Mac");

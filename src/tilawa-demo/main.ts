@@ -1459,7 +1459,6 @@ $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
 
-// Share the app: the system share sheet where there is one (iPhone, Android), the link copied otherwise.
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
 {
   const system = systemName(navigator.userAgent, navigator.maxTouchPoints ?? 0);
@@ -1467,6 +1466,7 @@ $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about")
   $<HTMLAnchorElement>("feedback-bug").href = feedbackUrl("bug", __BUILD__, system);
 }
 
+// Share the app: the system share sheet where there is one (iPhone, Android), the link copied otherwise.
 $("btn-share").addEventListener("click", async () => {
   const data = { title: "تلاوتي", text: "تلاوتي: اقرأ القرآن من حفظك، ويتابعك كلمةً كلمة وينبّهك عند الخطأ.", url: location.origin + "/" };
   try {

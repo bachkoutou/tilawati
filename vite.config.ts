@@ -8,10 +8,10 @@ import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-/** The commit this build comes from (feedback links say which one), or "dev" without git. */
+/** The commit this build comes from (feedback links say which one; "-dirty" with local changes), or "dev" without git. */
 function build(): string {
   try {
-    return execSync("git rev-parse --short HEAD", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+    return execSync("git describe --always --dirty", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
   } catch {
     return "dev";
   }
