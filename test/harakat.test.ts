@@ -85,8 +85,8 @@ describe("HarakatWatch on real recitations", () => {
 
   it("finds case endings said as another vowel (فيهُ، أنزلُو twice), without a stop being one", () => {
     const got = replay("baqara-endings");
-    expect(got).toEqual(expect.arrayContaining(["2:2:2 haraka", "2:2:4 haraka", "2:2:5 haraka", "2:4:4 haraka", "2:4:7 haraka", "2:4:12 added"]));
-    expect(got.length).toBeLessThanOrEqual(8);
+    // لَمُو for الٓمٓ, الكُتُب, رُيب, فيهُ, أنزلُو twice, يوقنونو: nothing else.
+    expect(got.sort()).toEqual(["2:1:1 madd", "2:2:2 haraka", "2:2:4 haraka", "2:2:5 haraka", "2:4:12 added", "2:4:4 haraka", "2:4:7 haraka"]);
   });
 
   it("finds تُعقلون in an-Nur 61, and judges nothing before where the reciter began (word 26)", () => {
@@ -197,6 +197,15 @@ describe("judgeLast", () => {
   it("flags a case ending clearly said as another vowel, short or long", () => {
     expect(judgeLast("i", tok("u", 0.8, { u: 0.8, i: 0.05 }))).toBe(true); // فيهُ
     expect(judgeLast("a", tok("U", 0.9, { U: 0.9 }))).toBe(true); // أنزلُو
+  });
+  it("doesn't take the vowel a reciter starts again with, after a stop, for the ending (الرحمنِ | ءَرحيم)", () => {
+    const w = new HarakatWatch(words);
+    // 1:3 ءaرaحمAنi|رaحIم: الرحمن, a stop (its i not said), then "a" to start again on الرحيم.
+    const said = [..."ءaرaحمAن"].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } as Record<string, number> }));
+    said.push({ frame: 40, tok: "|", p: 0.9, vowels: {} }, ...[..."aرaحIم"].map((tok, k) => ({ frame: 50 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } as Record<string, number> })));
+    w.add(said);
+    w.lock(indexOf(1, 3, 1), 0);
+    expect([...w.lock(indexOf(1, 3, 2), 60 * 40), ...w.finish()]).toEqual([]);
   });
   it("lets the same vowel, a doubt, or the vowel said long go (that one is an added madd)", () => {
     expect(judgeLast("i", tok("i", 0.9, {}))).toBe(false);

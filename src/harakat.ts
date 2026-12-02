@@ -2,15 +2,16 @@
  * Harakat and madd warnings (experimental, a setting). Tilawa reports memorization mistakes only, and its model's
  * last layer leans on the Quran text it expects. Its early layer (`inter1`) hears what was said: a fatha said for a
  * damma, a madd said short. Here the early layer's reading is lined up with the expected sounds of the words around
- * the reciter's place (Tilawa's reference, tilawa-atomic-v3), and two things are flagged, never blocking:
+ * the reciter's place (Tilawa's reference, tilawa-atomic-v3), and three things are flagged, never blocking:
  *
  * - "haraka": a vowel inside a word heard as another short vowel (نَعْبَدُ for نَعْبُدُ, المستقَيم for المستقِيم).
  * - "madd": a long vowel heard short (الرَّحِمِ for الرَّحِيمِ).
  * - "added": a madd at a word's end that isn't there (صراطا for صراطَ, عليهمو for عليهم).
  *
  * A word's last short vowel (its case ending, i'rab) is dropped at a stop (waqf): it is judged only when it was said,
- * clearly as another vowel (فيهُ for فيهِ, أنزلُو for أنزلَ), or long (صراطا). A madd there is judged (الرَّحِيم). The early
- * layer must be clearly sure of what it heard, and clearly unsure of the expected vowel.
+ * clearly as another vowel (فيهُ for فيهِ, أنزلُو for أنزلَ: a haraka), or as itself said long (صراطا: an added
+ * madd). A madd there is judged (الرَّحِيم). The early layer must be clearly sure of what it heard, and clearly unsure
+ * of the expected vowel.
  */
 
 export const TOKENS = "|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~";
@@ -129,7 +130,8 @@ function expected(words: Words, from: number, to: number): Exp[] {
     let last = -1;
     for (let k = 0; k < s.length; k++) if (VOWELS.includes(s[k])) last = k;
     for (let k = 0; k < s.length; k++) {
-      const finalShort = k === last && SHORT.includes(s[k]);
+      // The case ending: a short vowel that ends the word (in عليهمْ the last vowel is inside the word).
+      const finalShort = k === last && k === s.length - 1 && SHORT.includes(s[k]);
       out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort });
     }
   }
@@ -138,7 +140,7 @@ function expected(words: Words, from: number, to: number): Exp[] {
 
 /**
  * Whether a word's case ending was said as another vowel: clearly heard, short or long (فيهُ for فيهِ, أنزلُو for
- * أنزلَ). Not heard at all is a stop (waqf), and said long is judged as an added madd.
+ * أنزلَ). Not heard at all is a stop (waqf); the same vowel said long is an added madd (see `added`).
  */
 export function judgeLast(e: string, h: EarlyToken): boolean {
   if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < LAST_MIN) return false;
@@ -256,13 +258,22 @@ export class HarakatWatch {
       this.flagged.add(word);
       out.push({ word, kind, expected: e, heard: h });
     };
+    // The vowel heard for a case ending must follow the word's last consonant at once: after a stop, the vowel a
+    // reciter starts again with (on ٱل…) isn't the ending.
+    const rightAfter = (k: number) => {
+      const before = pairs[k - 1];
+      if (!before || exp[before[0]].word !== exp[pairs[k][0]].word) return false;
+      const [, jb] = before, j = pairs[k][1];
+      for (let x = jb + 1; x < j; x++) if (stretch[x].tok === "|") return false;
+      return stretch[j].frame - stretch[jb].frame <= AFTER_FRAMES;
+    };
     for (let k = 0; k < pairs.length; k++) {
       const [i, j] = pairs[k];
       const e = exp[i];
       if (e.judged) {
         const kind = judge(e.tok, stretch[j]);
         if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
-      } else if (e.last && judgeLast(e.tok, stretch[j])) flag(e.word, "haraka", e.tok, stretch[j].tok);
+      } else if (e.last && rightAfter(k) && judgeLast(e.tok, stretch[j])) flag(e.word, "haraka", e.tok, stretch[j].tok);
       // The word's end: a long vowel said there that isn't in the word (صراطا for صراطَ, عليهمو for عليهم).
       const endOfWord = exp[i + 1]?.word !== e.word;
       if (!endOfWord) continue;
