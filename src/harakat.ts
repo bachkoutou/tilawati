@@ -38,6 +38,8 @@ export interface Warning {
 export interface Words {
   count: number;
   sounds(word: number): string | null;
+  /** Whether the word's last vowel, short here (joined to the next word), is said long at a stop (أنا، إلا، في). */
+  longAtStop?(word: number): boolean;
 }
 
 /** Decodes the early layer's rows: per frame its likeliest token, blanks skipped, repeats merged. */
@@ -81,6 +83,8 @@ export const ADDED_SHORT_MAX = 0.5;
 export const PAUSE_MS = 1200;
 /** And how long nothing has been said (40 ms frames). */
 const SILENT_FRAMES = 12;
+/** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
+const AFTER_FRAMES = 10;
 
 type Exp = { tok: string; word: number; judged: boolean };
 
@@ -150,6 +154,8 @@ export class HarakatWatch {
   private from = 0;
   private last = -1;
   private lastMs = 0;
+  /** How much had been heard when a pause last found nothing lined up (not tried again until there's more). */
+  private triedAt = -1;
   /** Locks in a row that found nothing lined up past the words to judge. */
   private waits = 0;
   private readonly flagged = new Set<number>();
@@ -195,6 +201,8 @@ export class HarakatWatch {
     let k = this.heard.length - 1;
     while (k >= 0 && this.heard[k].tok === "|") k--;
     if (k < 0 || frame - this.heard[k].frame < SILENT_FRAMES) return [];
+    // Tried at this pause already, and nothing new heard since.
+    if (this.triedAt === this.heard.length) return [];
     return this.judge(this.last, frame, true);
   }
 
@@ -222,6 +230,7 @@ export class HarakatWatch {
     // Nothing heard yet past the word: wait for more (the next lock, a pause). A few words on and still nothing
     // lines up: what was said doesn't match here, those words are let go.
     if (!(reached > until || (end && reached === until))) {
+      if (end) this.triedAt = this.heard.length;
       if (!end && ++this.waits > 3) { this.waits = 0; this.advance(until); }
       return [];
     }
@@ -242,12 +251,17 @@ export class HarakatWatch {
       // The word's end: a long vowel said there that isn't in the word (صراطا for صراطَ, عليهمو for عليهم).
       const endOfWord = exp[i + 1]?.word !== e.word;
       if (!endOfWord) continue;
-      if (SHORT.includes(e.tok) && added(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
-      const nextJ = pairs[k + 1]?.[1] ?? (end ? stretch.length : j + 1);
-      for (let x = j + 1; x < nextJ; x++) if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+      if (SHORT.includes(e.tok)) {
+        if (!this.words.longAtStop?.(e.word) && added(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+        continue;
+      }
+      if (VOWELS.includes(e.tok)) continue; // a long vowel heard in pieces is still the word's own
+      // Ending on a consonant: what was heard right after it, before the next word (a gap, or the next match).
+      const nextJ = pairs[k + 1]?.[1] ?? stretch.length;
+      for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
+        if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
     }
-    if (end) this.done = until;
-    else this.advance(until);
+    this.advance(until);
     return out;
   }
 
@@ -288,6 +302,7 @@ export interface Reference extends Words {
 
 export function parseReference(text: string): Reference {
   const sounds: string[] = [];
+  const long = new Set<number>();
   const firstOf = new Map<string, number>();
   const where: [number, number, number][] = [];
   for (const line of text.split("\n")) {
@@ -296,11 +311,16 @@ export function parseReference(text: string): Reference {
     const key = line.slice(0, tab);
     const [s, a] = key.split(":").map(Number);
     firstOf.set(key, sounds.length);
-    line.slice(tab + 1).split("|").forEach((p, i) => { sounds.push(p); where.push([s, a, i + 1]); });
+    line.slice(tab + 1).split("|").forEach((p, i) => {
+      if (p.endsWith("+")) long.add(sounds.length);
+      sounds.push(p.replace(/\+$/, ""));
+      where.push([s, a, i + 1]);
+    });
   }
   return {
     count: sounds.length,
     sounds: (i) => sounds[i] ?? null,
+    longAtStop: (i) => long.has(i),
     index: (s, a, w) => { const f = firstOf.get(`${s}:${a}`); return f === undefined ? -1 : f + w - 1; },
     place: (i) => { const p = where[i]; return p ? { surah: p[0], ayah: p[1], word: p[2] } : null; },
   };

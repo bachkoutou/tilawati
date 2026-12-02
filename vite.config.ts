@@ -22,8 +22,11 @@ const dropOrtWasm = (): Plugin => ({
 // what the model's early layer heard with them (src/harakat.ts). ~800 KB, ~220 KB gzipped, fetched when needed.
 const phonemes = (): Plugin => {
   const text = () => {
-    const ref = JSON.parse(readFileSync(path.join(root, "node_modules/@tilawa/core/assets/ref-v3.json"), "utf8")) as { ayahs: { s: number; a: number; p: string }[] };
-    return ref.ayahs.map((x) => `${x.s}:${x.a}\t${x.p}`).join("\n") + "\n";
+    const ref = JSON.parse(readFileSync(path.join(root, "node_modules/@tilawa/core/assets/ref-v3.json"), "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
+    // A word written with a long letter at its end (ا ى ي و) that the reference says short (it is joined to the next
+    // word there) is said long at a stop: "+" marks it, so a madd heard there isn't taken for one added.
+    const longAtStop = (w: string, p: string) => /[aiu]$/.test(p) && /[اىيو][\u064B-\u065F\u0670\u06D6-\u06ED]*$/.test(w);
+    return ref.ayahs.map((x) => `${x.s}:${x.a}\t${x.p.split("|").map((p, i) => (longAtStop(x.w[i], p) ? p + "+" : p)).join("|")}`).join("\n") + "\n";
   };
   return {
     name: "tilawati-phonemes",

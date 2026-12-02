@@ -6,7 +6,9 @@ import { decodeEarly, HarakatWatch, judge, parseReference, PAUSE_MS, TOKENS, typ
 const ref = JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
 const flat: { s: number; a: number; w: number; sounds: string; text: string }[] = [];
 for (const x of ref.ayahs) x.p.split("|").forEach((p, i) => flat.push({ s: x.s, a: x.a, w: i + 1, sounds: p, text: x.w[i] }));
-const words: Words = { count: flat.length, sounds: (i) => flat[i]?.sounds ?? null };
+// As vite.config.ts marks them in phonemes.txt: a long letter written at the end, said short when joined.
+const longAtStop = (i: number) => /[aiu]$/.test(flat[i]?.sounds ?? "") && /[اىيو][\u064B-\u065F\u0670\u06D6-\u06ED]*$/.test(flat[i].text);
+const words: Words = { count: flat.length, sounds: (i) => flat[i]?.sounds ?? null, longAtStop };
 const indexOf = (s: number, a: number, w: number) => flat.findIndex((x) => x.s === s && x.a === a && x.w === w);
 /** "1:5:2 haraka" (نعبد): surah, ayah, word. */
 const name = (w: Warning) => `${flat[w.word].s}:${flat[w.word].a}:${flat[w.word].w} ${w.kind}`;
@@ -163,6 +165,22 @@ describe("added madd", () => {
     w.lock(i, 0);
     expect([...w.lock(i + 2, 40 * 40), ...w.lock(i + 3, 60 * 40), ...w.finish()].map(name)).toEqual(["1:7:4 added"]);
   });
+  it("lets a word go that is said long at a stop (إلا، أنا، ولا): the reference has it joined", () => {
+    expect(longAtStop(indexOf(1, 7, 8))).toBe(true); // وَلَا
+    expect(longAtStop(indexOf(1, 7, 1))).toBe(false); // صِرَٰطَ
+    const w = new HarakatWatch(words);
+    const text = "عaلaيهiموaلAضAلIن"; // ولا said long, as at a stop
+    w.add([...text].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
+    w.lock(indexOf(1, 7, 7), 0);
+    expect([...w.lock(indexOf(1, 7, 9), 30 * 40), ...w.finish()]).toEqual([]);
+  });
+  it("doesn't take a long madd heard in two pieces for one added", () => {
+    const w = new HarakatWatch(words);
+    const text = "وaلaضAلIIن"; // الضالِيين: the I in two runs
+    w.add([...text].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
+    w.lock(indexOf(1, 7, 8), 0);
+    expect([...w.lock(indexOf(1, 7, 9), 14 * 40), ...w.finish()]).toEqual([]);
+  });
   it("says nothing on the words said right", () => {
     expect(run("صiرAطaلaذIنaءaنعaمتa")).toEqual([]);
   });
@@ -204,7 +222,10 @@ describe("decodeEarly", () => {
 
 describe("parseReference", () => {
   it("numbers the words in order and goes both ways between place and index", () => {
-    const r = parseReference("1:1\tبiسمi|لAهi\n1:2\tءaلحaمدu|لiلAهi|رaبi\n");
+    const r = parseReference("1:1\tبiسمi|لAهi\n1:2\tءaلحaمدu|لiلAهi|رaبi+\n");
+    expect(r.sounds(4)).toBe("رaبi");
+    expect(r.longAtStop?.(4)).toBe(true);
+    expect(r.longAtStop?.(3)).toBe(false);
     expect(r.count).toBe(5);
     expect(r.index(1, 2, 3)).toBe(4);
     expect(r.sounds(4)).toBe("رaبi");
