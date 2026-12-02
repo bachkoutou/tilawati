@@ -884,9 +884,11 @@ class RecitationView {
   readonly warnings: { errorClass: string; location: WordRef; at: number }[] = [];
   warn(w: WordRef, kind: string) {
     const k = `${w.surah}:${w.ayah}:${w.word}`;
+    // Saved once per word and kind; drawn once per word.
+    if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k))
+      this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, at: Date.now() });
     if (this.warns.has(k)) return;
     this.warns.add(k);
-    this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, at: Date.now() });
     mushaf?.warn(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
     this.spanFor(w)?.classList.add("warn");
   }
@@ -1184,7 +1186,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
-    mistakeLabel: (c) => WARNING_LABELS[c] ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
+    mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
     onResume: (id) => startFresh(undefined, id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,

@@ -102,16 +102,17 @@ function valid(r: unknown): r is SessionRecord {
     typeof s.id === "string" && typeof s.name === "string" && typeof s.createdAt === "number" &&
     typeof s.updatedAt === "number" && typeof s.seconds === "number" && Array.isArray(s.ayahs) &&
     s.ayahs.every((a) => typeof a === "string") && (s.last === null || isPlace(s.last)) &&
-    Array.isArray(s.mistakes) && s.mistakes.every((m) => isPlace(m) && typeof (m as SavedMistake).errorClass === "string") &&
-    (s.warnings === undefined || (Array.isArray(s.warnings) && s.warnings.every((m) => isPlace(m) && typeof (m as SavedMistake).errorClass === "string")))
+    Array.isArray(s.mistakes) && s.mistakes.every((m) => isPlace(m) && typeof (m as SavedMistake).errorClass === "string")
   );
 }
 
 function readAll(): SessionRecord[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    // Sessions saved before warnings existed have none.
-    return Array.isArray(raw) ? raw.filter(valid).map((s) => (s.warnings ? s : { ...s, warnings: [] })) : [];
+    // Sessions saved before warnings existed have none; a broken warning is dropped, never the session.
+    return Array.isArray(raw)
+      ? raw.filter(valid).map((s) => ({ ...s, warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
+      : [];
   } catch {
     return [];
   }

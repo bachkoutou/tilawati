@@ -94,9 +94,13 @@ export function earlyLine(evidence: Evidence[]): string {
       run = null;
     }
   };
+  let next = -1; // the frame the previous rows ended at
   for (const ev of evidence) {
     const h = ev.heads;
     if (!h?.inter1) continue;
+    // Rows that don't follow on: what was open ends there, and the silence count starts again.
+    if (next >= 0 && h.startFrame !== next) { flush(); if (prev === 0 && blank >= 6) out.push(`_${blank}`); prev = -1; blank = 0; }
+    next = h.startFrame + h.nFrames;
     const gem = h.aux?.gem;
     for (let f = 0; f < h.nFrames; f++) {
       const row = f * h.vocab;
@@ -129,6 +133,7 @@ export function earlyLine(evidence: Evidence[]): string {
     }
   }
   flush();
+  if (prev === 0 && blank >= 6) out.push(`_${blank}`); // a silence at the end (a held last madd)
   return out.join(" ");
 }
 

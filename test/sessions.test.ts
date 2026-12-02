@@ -59,6 +59,15 @@ describe("applySitting", () => {
     expect(second.warnings.map((x) => `${x.errorClass}@${x.at}`)).toEqual(["haraka@3000", "madd@3000"]);
   });
 
+  it("keeps a session whose warnings are broken, without them", () => {
+    const s = applySitting(newSession(1000), sitting(), 2000);
+    localStorage.setItem("tilawati-sessions", JSON.stringify([{ ...s, warnings: null }, { ...s, id: "b", warnings: [{ surah: 1 }, { surah: 1, ayah: 2, word: 3, errorClass: "madd", at: 1 }] }]));
+    const all = loadSessions();
+    expect(all).toHaveLength(2);
+    expect(all.find((x) => x.id === s.id)?.warnings).toEqual([]);
+    expect(all.find((x) => x.id === "b")?.warnings).toHaveLength(1);
+  });
+
   it("reads sessions saved before warnings existed", () => {
     const old = applySitting(newSession(1000), sitting(), 2000) as Partial<ReturnType<typeof applySitting>>;
     delete old.warnings;

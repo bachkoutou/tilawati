@@ -35,17 +35,25 @@ function formatDate(ms: number): string {
   }
 }
 
+/** The counted noun after a number (3 and over): plural to 10, accusative singular from 11 to 99 of each hundred, singular after a round hundred. */
+function arabicCount(n: number, plural: string, accusative: string, singular: string): string {
+  const r = n % 100;
+  if (r >= 3 && r <= 10) return plural;
+  if (r === 0 || r <= 2) return n >= 100 ? singular : plural;
+  return accusative;
+}
+
 function warningCount(n: number): string {
   if (n === 1) return "تنبيه واحد";
   if (n === 2) return "تنبيهان";
-  return `${digits(n)} ${n <= 10 ? "تنبيهات" : "تنبيهًا"}`;
+  return `${digits(n)} ${arabicCount(n, "تنبيهات", "تنبيهًا", "تنبيه")}`;
 }
 
 function mistakeCount(n: number): string {
   if (n === 0) return "بلا أخطاء";
   if (n === 1) return "خطأ واحد";
   if (n === 2) return "خطآن";
-  return `${digits(n)} ${n <= 10 ? "أخطاء" : "خطأً"}`;
+  return `${digits(n)} ${arabicCount(n, "أخطاء", "خطأً", "خطأ")}`;
 }
 
 export const sessionTitle = (s: SessionRecord) => s.name || `جلسة ${formatDate(s.createdAt)}`;

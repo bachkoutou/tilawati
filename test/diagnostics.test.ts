@@ -49,6 +49,9 @@ describe("earlyLine", () => {
     const gem = [0.1, 0.83, 0.4, 0.2, ...Array(16).fill(0)];
     const line = earlyLine([{ frameMs: 40, phonemes: [], heads: { startFrame: 10, nFrames: 10, vocab, inter1: rows.flat(), aux: { startFrame: 20, nFrames: 20, gem } } }]);
     expect(line).toBe("10:ب^2~.83 _7 19:u");
+    // A silence at the very end shows too.
+    const tail = earlyLine([{ frameMs: 40, phonemes: [], heads: { startFrame: 0, nFrames: 8, vocab, inter1: [row({ u: 0.9 }), ...Array(7).fill(row({ _: 0.9 }))].flat() } }]);
+    expect(tail).toBe("0:u _7");
   });
 });
 
