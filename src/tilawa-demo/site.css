@@ -358,6 +358,7 @@ body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .pl
   background: none; border: 1.5px solid var(--white); color: var(--white); transition: transform 0.15s;
 }
 .round-btn:active { transform: scale(0.94); }
+.erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
 .round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
 .round-btn svg { width: 20px; height: 20px; }
@@ -383,10 +384,16 @@ body.sessions-open { overflow: hidden; }
 .session-mistakes summary { font-size: 14px; cursor: pointer; padding-block: 2px; }
 .session-mistakes ol { list-style: none; display: grid; gap: 4px; padding-top: 6px; font-size: 14px; }
 .session-word { font: 400 20px/1.6 var(--quran); color: var(--heat); }
+.session-mistake {
+  display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: start; font: inherit; color: inherit;
+  background: rgb(252 251 247 / 0.06); border: 0; border-radius: 10px; padding: 2px 10px;
+}
+.session-mistake:active { background: rgb(252 251 247 / 0.16); }
 .session-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
 .session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
 .session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }
+.session-erase[data-armed] { background: var(--white); color: var(--heat-ink); }
 
 /* Tilawati: "add to home screen" sheet. */
 .install-backdrop {

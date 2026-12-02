@@ -19,8 +19,9 @@ import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
+import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
-import { applySitting, getSession, loadSessions, newSession, putSession, type SessionRecord } from "../sessions";
+import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 
@@ -236,6 +237,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // the reciter stopped.
     const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
     activeSessionId = base.id;
+    reviewAt = null;
     mushaf?.past(base.mistakes.map((m) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`));
     show("mic-pending");
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
@@ -335,7 +337,7 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
 function saveTake(t: Take): boolean {
   const sitting = {
     ayahs: ayahsRecited(t.events),
-    mistakes: [...t.view.kept(t.session.mistakes()), ...t.view.strays].map((m) => {
+    mistakes: t.view.mistakes().map((m) => {
       const k = `${m.location.surah}:${m.location.ayah}:${m.location.word}:${m.errorClass}`;
       if (!t.seen.has(k)) t.seen.set(k, Date.now());
       return { ...m, at: t.seen.get(k)! };
@@ -359,12 +361,13 @@ async function stop(quiet = false, save = true): Promise<boolean> {
     console.error(e);
   }
   take = null;
+  disarmErase();
   clearInterval(t.saveTimer);
   const saved = save && saveTake(t);
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
-  const mistakes = [...t.view.kept(t.session.mistakes()), ...t.view.strays];
+  const mistakes = t.view.mistakes();
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
   t.session.dispose();
   meter(-100);
@@ -562,9 +565,13 @@ class RecitationView {
   /** Tilawati: the ids of the checker's mistakes made at the reciter's place. */
   private readonly keptIds = new Set<string>();
 
-  /** Tilawati: the engine's shown mistakes that were made at the reciter's place. */
-  kept(all: CheckerEvent[]) {
-    return all.filter(isShown).filter((m) => this.keptIds.has(m.id));
+  /**
+   * Tilawati: the take's mistakes, for the session: every mistake made at the reciter's place, corrected or not
+   * (see MistakeLog), and each jump away.
+   */
+  private readonly log = new MistakeLog();
+  mistakes() {
+    return [...this.log.list(), ...this.strays];
   }
 
   /** Tilawati: the word after this one, in mushaf order. */
@@ -692,8 +699,8 @@ class RecitationView {
   }
 
   // Tilawati: live. A word turns red as soon as a mistake is *suspected* (omissions are only confirmed two ayahs
-  // later or at the end), with one beep; a self-correction (resolved) or an unclear call (uncertain) takes it back.
-  // Confirmed mistakes are listed under the mushaf.
+  // later or at the end), with one beep. It stays red for the session, corrected or not; only an unclear call
+  // (uncertain) takes it back. Confirmed mistakes are listed under the mushaf.
   private readonly beeped = new Set<string>();
   private checker(e: CheckerEvent) {
     debugLog(`checker ${e.state} ${e.errorClass} ${e.location.surah}:${e.location.ayah}:${e.location.word + 1}`);
@@ -707,13 +714,39 @@ class RecitationView {
         this.beeped.add(e.id);
         mistakeBeep();
       }
-      if (e.state === "confirmed") this.addNote(e);
-    } else if ((e.state === "resolved" || e.state === "uncertain") && this.marks.has(e.id)) {
+      if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)) this.addNote(e);
+      this.log.note(e.id, e.errorClass, e.location);
+    } else if (e.state === "uncertain" && this.marks.has(e.id)) {
+      // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
+      this.log.unsure(e.id);
       this.unmark(this.marks.get(e.id)!);
       this.marks.delete(e.id);
       document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)?.remove();
       $("notes-wrap").hidden = !$("notes").childElementCount;
     }
+  }
+
+  /** Tilawati: erases the take's mistakes: no more red, no notes, no hold. Later news about them is ignored. */
+  erase() {
+    for (const m of this.log.clear()) this.droppedIds.add(m.id);
+    for (const id of this.marks.keys()) this.droppedIds.add(id);
+    this.marks.clear();
+    this.strays.length = 0;
+    for (const s of this.spans) {
+      s.classList.remove("mark");
+      s.removeAttribute("title");
+      delete s.dataset.mark;
+    }
+    mushaf?.clearMarks();
+    $("notes").replaceChildren();
+    $("notes-wrap").hidden = true;
+    this.hold.clear();
+    this.unhold();
+  }
+
+  /** Tilawati: whether the take has mistakes to erase. */
+  get hasMistakes() {
+    return this.log.list().length > 0 || this.strays.length > 0;
   }
 
   private unmark(e: CheckerEvent) {
@@ -827,6 +860,48 @@ $("btn-stop").addEventListener("click", () => {
 });
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-new-take").addEventListener("click", () => void newTakeNow());
+
+/** Tilawati: erases a session's saved mistakes, and the running take's if it is that session. */
+function eraseSession(id: string) {
+  clearMistakes(id);
+  if (reviewAt?.session === id) reviewAt = null;
+  const tk = take;
+  if (!tk || tk.base.id !== id) return;
+  tk.view.erase();
+  tk.base = { ...tk.base, mistakes: [] };
+  tk.seen.clear();
+  saveTake(tk);
+}
+
+// Tilawati: erase the session's mistakes (saved ones and this take's), in two taps so a stray touch can't.
+let eraseArmed = 0;
+function disarmErase() {
+  clearTimeout(eraseArmed);
+  eraseArmed = 0;
+  delete $("btn-erase").dataset.armed;
+}
+$("btn-erase").addEventListener("click", () => {
+  const tk = take;
+  if (!tk || switching) return;
+  const hint = $("hint");
+  delete hint.dataset.tone;
+  if (!tk.view.hasMistakes && !tk.base.mistakes.length) {
+    hint.hidden = false;
+    hint.textContent = t("No mistakes to erase in this session.", "لا أخطاء لمسحها في هذه الجلسة.");
+    return;
+  }
+  if (!eraseArmed) {
+    $("btn-erase").dataset.armed = "true";
+    eraseArmed = window.setTimeout(disarmErase, 4000);
+    hint.hidden = false;
+    hint.textContent = t("Tap again to erase this session's mistakes.", "اضغط مجددًا لمسح أخطاء هذه الجلسة.");
+    return;
+  }
+  disarmErase();
+  eraseSession(tk.base.id);
+  hint.hidden = false;
+  hint.textContent = t("Mistakes erased. Carry on.", "مُسحت الأخطاء. تابع القراءة.");
+});
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
 window.addEventListener("pagehide", () => {
   if (take) saveTake(take);
@@ -923,23 +998,48 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
     onResume: (id) => startFresh(undefined, id),
+    onReview: (id, m) => void review(id, m),
+    onErase: eraseSession,
+    hasLiveMistakes: (id) => !!take && take.base.id === id && take.view.hasMistakes,
   };
+}
+
+/** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
+let reviewAt: (SavedMistake & { session: string }) | null = null;
+
+/** Tilawati: opens a session in reading mode on one of its mistakes. A recitation under way is saved and ended. */
+async function review(id: string, m: SavedMistake) {
+  if (starting || switching) return;
+  switching = true;
+  try {
+    if (take) await stop(true);
+  } finally {
+    switching = false;
+  }
+  activeSessionId = id; // ▶ then continues this session
+  reviewAt = { ...m, session: id };
+  closePages();
+  show("ready");
 }
 
 /** Where the app opens: reading mode on the latest session, or the home page on a first launch. */
 const homeView = (): View => (loadSessions().length ? "ready" : "idle");
 
 /**
- * Reading mode on the latest session: the page where it stopped, its ayahs in green, its mistakes in soft red, and
- * the surah and ayah on the line above.
+ * Reading mode on the current session (the one ▶ continues), or the latest: the page where it stopped (or the
+ * mistake opened from the list), its ayahs in green, its mistakes in red, and the surah and ayah on the line above.
  */
 function previewSession() {
-  const latest = loadSessions()[0];
+  const latest = (activeSessionId && getSession(activeSessionId)) || loadSessions()[0];
   if (!latest) return;
-  const here = latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
+  // The mistake opened from the list, while the session still has it (it may have been erased or deleted since).
+  const at = reviewAt?.session === latest.id && latest.mistakes.some((x) => x.surah === reviewAt!.surah && x.ayah === reviewAt!.ayah && x.word === reviewAt!.word) ? reviewAt : null;
+  const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
-    $("place").textContent = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const place = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const word = at ? q.get(ayahKey(at.surah, at.ayah))?.words[displayIndex(at.surah, at.ayah, at.word)] : undefined;
+    $("place").textContent = at ? `${place} · ${word ? `«${word}» ` : ""}${sessionsDeps(q).mistakeLabel(at.errorClass)}` : place;
     const m = mushaf;
     if (!m) return;
     m.setText(q);

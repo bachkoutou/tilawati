@@ -10,6 +10,12 @@ export interface SessionsDeps {
   mistakeLabel(errorClass: string): string;
   /** Called inside the tap: iOS needs it to open the microphone. */
   onResume(id: string): void;
+  /** Opens the session in the mushaf, on the page of this mistake, every mistake in red. */
+  onReview(id: string, m: SavedMistake): void;
+  /** Erases the session's mistakes (and a running take's, if it is this session). */
+  onErase(id: string): void;
+  /** Whether a recitation of this session under way has mistakes not saved yet. */
+  hasLiveMistakes?(id: string): boolean;
 }
 
 const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
@@ -64,11 +70,17 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       `${formatDate(s.updatedAt)} · ${formatDuration(s.seconds)} · ${mistakeCount(s.mistakes.length)}`);
     const range = el("p", { className: "session-range" }, runs.length ? runs.join("، ") : "لم يُحدَّد موضع بعد");
 
+    // Each mistake opens its page in the mushaf, in mushaf order.
+    const ordered = [...s.mistakes].sort((a, b) => a.surah - b.surah || a.ayah - b.ayah || a.word - b.word);
     const mistakes = el("details", { className: "session-mistakes", data: { mistakes: "" } },
-      el("summary", {}, "الكلمات"),
-      el("ol", {}, ...s.mistakes.map((m) => el("li", {},
-        el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
-        ` ${digits(m.surah)}:${digits(m.ayah)} · ${deps.mistakeLabel(m.errorClass)}`))));
+      el("summary", {}, "الأخطاء: اضغط كلمةً لتراها في المصحف"),
+      el("ol", {}, ...ordered.map((m) => {
+        const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
+          el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
+          ` ${digits(m.surah)}:${digits(m.ayah)} · ${deps.mistakeLabel(m.errorClass)}`);
+        b.addEventListener("click", () => deps.onReview(s.id, m));
+        return el("li", {}, b);
+      })));
     if (!s.mistakes.length) mistakes.hidden = true;
 
     const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: "متابعة", data: { action: "resume" } });
@@ -93,21 +105,29 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       input.focus();
     });
 
-    const del = el("button", { type: "button", className: "session-btn session-delete", textContent: "حذف", data: { action: "delete" } });
+    const del = twoTap("delete", "session-delete", "حذف", "اضغط مجددًا للحذف", () => deleteSession(s.id));
+    const erasable = s.mistakes.length > 0 || !!deps.hasLiveMistakes?.(s.id);
+    const erase = erasable ? [twoTap("erase", "session-erase", "مسح الأخطاء", "اضغط مجددًا للمسح", () => deps.onErase(s.id))] : [];
+
+    return el("li", { className: "session", data: { session: s.id } },
+      title, range, meta, mistakes, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
+  }
+
+  /** A button that acts on a second tap within 4 s, then shows the list again. */
+  function twoTap(action: string, className: string, label: string, armed: string, act: () => void): HTMLButtonElement {
+    const b = el("button", { type: "button", className: `session-btn ${className}`, textContent: label, data: { action } });
     let disarm = 0;
-    del.addEventListener("click", () => {
-      if (del.dataset.armed === "true") {
+    b.addEventListener("click", () => {
+      if (b.dataset.armed === "true") {
         clearTimeout(disarm);
-        deleteSession(s.id);
+        act();
         renderSessions(root, deps);
         return;
       }
-      del.dataset.armed = "true";
-      del.textContent = "اضغط مجددًا للحذف";
-      disarm = window.setTimeout(() => { delete del.dataset.armed; del.textContent = "حذف"; }, 4000);
+      b.dataset.armed = "true";
+      b.textContent = armed;
+      disarm = window.setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 4000);
     });
-
-    return el("li", { className: "session", data: { session: s.id } },
-      title, range, meta, mistakes, el("div", { className: "session-actions" }, resume, rename, del));
+    return b;
   }
 }

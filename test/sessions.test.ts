@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   applySitting,
   ayahRuns,
+  clearMistakes,
   deleteSession,
   getSession,
   loadSessions,
@@ -90,6 +91,18 @@ describe("storage", () => {
     const good = applySitting(newSession(1000), sitting(), 2000);
     localStorage.setItem("tilawati-sessions", JSON.stringify([good, { id: 3 }, null, "x"]));
     expect(loadSessions().map((s) => s.id)).toEqual([good.id]);
+  });
+
+  it("erases a session's mistakes and keeps the rest of it", () => {
+    const a = applySitting(newSession(1000), sitting(), 2000);
+    const b = applySitting(newSession(3000), sitting(), 4000);
+    putSession(a);
+    putSession(b);
+    clearMistakes(a.id);
+    expect(getSession(a.id)).toEqual({ ...a, mistakes: [] });
+    expect(getSession(b.id)?.mistakes).toHaveLength(1);
+    clearMistakes("nope");
+    expect(loadSessions()).toHaveLength(2);
   });
 
   it("gives each new session its own id", () => {

@@ -128,6 +128,11 @@ export function renameSession(id: string, name: string): void {
   writeAll(readAll().map((s) => (s.id === id ? { ...s, name: name.trim() } : s)));
 }
 
+/** Erases a session's mistakes (the reciter starts its review afresh). Its place in the list doesn't change. */
+export function clearMistakes(id: string): void {
+  writeAll(readAll().map((s) => (s.id === id ? { ...s, mistakes: [] } : s)));
+}
+
 export function deleteSession(id: string): void {
   writeAll(readAll().filter((s) => s.id !== id));
 }

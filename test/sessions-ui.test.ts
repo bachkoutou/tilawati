@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applySitting, getSession, loadSessions, newSession, putSession } from "../src/sessions";
+import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession } from "../src/sessions";
 import { formatDuration, renderSessions, type SessionsDeps } from "../src/sessions-ui";
 
 let root: HTMLElement;
-let deps: SessionsDeps & { onResume: ReturnType<typeof vi.fn> };
+let deps: SessionsDeps & { onResume: ReturnType<typeof vi.fn>; onReview: ReturnType<typeof vi.fn>; onErase: ReturnType<typeof vi.fn> };
 
 function seed(name = "", at = 2000) {
   const s = applySitting(newSession(at - 1000), {
@@ -29,6 +29,8 @@ beforeEach(() => {
     wordText: (m) => `w${m.word}`,
     mistakeLabel: (c) => c,
     onResume: vi.fn(),
+    onReview: vi.fn(),
+    onErase: vi.fn((id: string) => clearMistakes(id)),
   };
 });
 
@@ -57,6 +59,51 @@ describe("renderSessions", () => {
     renderSessions(root, deps);
     button(items()[0], "resume").click();
     expect(deps.onResume).toHaveBeenCalledWith(s.id);
+  });
+
+  it("opens a mistake in the mushaf on tap", () => {
+    const s = seed();
+    renderSessions(root, deps);
+    items()[0].querySelector<HTMLButtonElement>('[data-action="review"]')!.click();
+    expect(deps.onReview).toHaveBeenCalledWith(s.id, expect.objectContaining({ surah: 3, ayah: 122, word: 4 }));
+  });
+
+  it("lists mistakes in mushaf order", () => {
+    const s = applySitting(newSession(1000), {
+      ayahs: [],
+      mistakes: [
+        { errorClass: "a", location: { surah: 3, ayah: 125, word: 1 } },
+        { errorClass: "b", location: { surah: 2, ayah: 7, word: 2 } },
+        { errorClass: "c", location: { surah: 3, ayah: 122, word: 9 } },
+      ],
+      last: null,
+      seconds: 60,
+    }, 2000);
+    putSession(s);
+    renderSessions(root, deps);
+    const words = [...items()[0].querySelectorAll('[data-action="review"]')].map((b) => b.textContent);
+    expect(words).toEqual([expect.stringContaining("w2"), expect.stringContaining("w9"), expect.stringContaining("w1")]);
+  });
+
+  it("erases a session's mistakes only on a second tap", () => {
+    const s = seed();
+    renderSessions(root, deps);
+    button(items()[0], "erase").click();
+    expect(deps.onErase).not.toHaveBeenCalled();
+    expect(button(items()[0], "erase").dataset.armed).toBe("true");
+    button(items()[0], "erase").click();
+    expect(deps.onErase).toHaveBeenCalledWith(s.id);
+    expect(getSession(s.id)?.mistakes).toEqual([]);
+    expect(button(items()[0], "erase")).toBeNull(); // nothing left to erase
+  });
+
+  it("offers to erase a session whose recitation under way has mistakes not saved yet", () => {
+    const s = applySitting(newSession(1000), { ayahs: [{ surah: 1, ayah: 1 }], mistakes: [], last: null, seconds: 5 }, 2000);
+    putSession(s);
+    renderSessions(root, deps);
+    expect(button(items()[0], "erase")).toBeNull();
+    renderSessions(root, { ...deps, hasLiveMistakes: (id) => id === s.id });
+    expect(button(items()[0], "erase")).not.toBeNull();
   });
 
   it("deletes only on a second tap", () => {
