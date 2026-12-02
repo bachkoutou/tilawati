@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADOPT_AYAHS, AHEAD_WORDS, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
+import { ADOPT_AYAHS, ADOPT_WORDS, AHEAD_WORDS, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
 
 // Ten ayahs a page: ayahs 0-9 on page 1, 10-19 on page 2, and so on.
 const page = (i: number) => Math.floor(i / 10) + 1;
@@ -55,6 +55,25 @@ describe("PlaceGuard", () => {
     expect(g.check(13, 100 + LEAVE_MS, 10, 12)).toBe("left");
     expect(g.anchor).toBe(12);
     expect(at(16).check(15, 100, 0, 5)).toBe("pending"); // later on the same page
+  });
+
+  it("follows a lock that was wrong once the words go on one after another over there (an-Nur 61: 22, then 40…)", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 22, 90);
+    expect(ADOPT_WORDS).toBe(3);
+    expect(g.check(12, 100, 40, 90)).toBe("pending");
+    expect(g.check(12, 400, 41, 90)).toBe("pending");
+    expect(g.check(12, 700, 42, 90)).toBe("follow");
+    expect(g.check(12, 900, 43, 90)).toBe("follow");
+  });
+
+  it("does not count a lock that stays on one word, or hops about, as words going on", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 2, 17);
+    g.check(13, 100, 10, 12);
+    g.check(13, 200, 10, 12);
+    g.check(12, 300, 14, 17);
+    expect(g.check(13, 300 + LEAVE_MS, 10, 12)).toBe("left");
   });
 
   it("follows the reciter back to repeat words, then on from there", () => {

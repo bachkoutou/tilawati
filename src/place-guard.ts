@@ -10,8 +10,8 @@
  * Two safety nets keep it from getting in the way:
  * - A lock far away must hold for LEAVE_MS before it counts: Tilawa sometimes locks for a moment on a look-alike ayah
  *   (mutashabihat) elsewhere and comes straight back.
- * - Reciting ADOPT_AYAHS different ayahs over there means the reciter really moved on (or the first lock was wrong):
- *   the take follows them there. The jump stays recorded as a mistake.
+ * - Reciting ADOPT_AYAHS different ayahs, or ADOPT_WORDS words one after another, over there means the reciter really
+ *   moved on (or the lock was wrong): the take follows them there. A jump already called stays recorded as a mistake.
  */
 
 /** How many ayahs back (repeating) still count as near. */
@@ -22,6 +22,8 @@ export const AHEAD_WORDS = 3;
 const AHEAD_AYAHS = 2;
 export const LEAVE_MS = 1500;
 export const ADOPT_AYAHS = 3;
+/** Or this many words one after another over there (a wrong lock on a look-alike phrase, corrected further on). */
+export const ADOPT_WORDS = 3;
 
 export type Verdict =
   /** On the place, or the first lock of the take: follow it. */
@@ -44,7 +46,7 @@ export class PlaceGuard {
   private anchorWord = -1;
   private anchorWords = -1;
   private away = false;
-  private far: { since: number; ayahs: Set<number> } | null = null;
+  private far: { since: number; ayahs: Set<number>; run: number; at: [number, number, number] } | null = null;
 
   /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
   constructor(private readonly pageOf: (index: number) => number, start: number | null = null, startWord = -1) {
@@ -84,9 +86,14 @@ export class PlaceGuard {
       this.away = false;
       return "back";
     }
-    if (!this.far) this.far = { since: timeMs, ayahs: new Set() };
+    if (!this.far) this.far = { since: timeMs, ayahs: new Set(), run: 0, at: [-1, -1, -1] };
     this.far.ayahs.add(index);
-    if (this.far.ayahs.size >= ADOPT_AYAHS) {
+    // Words recited one after another over there: each lock a short step on from the one before.
+    const [ai, aw, an] = this.far.at;
+    const next = word >= 0 && aw >= 0 && ((index === ai && word > aw && word - aw - 1 <= AHEAD_WORDS) || (index === ai + 1 && an >= 0 && an - 1 - aw + word <= AHEAD_WORDS));
+    this.far.run = next ? this.far.run + 1 : 1;
+    this.far.at = [index, word, words];
+    if (this.far.ayahs.size >= ADOPT_AYAHS || this.far.run >= ADOPT_WORDS) {
       const wasAway = this.away;
       this.follow(index, word, words);
       this.away = false;
