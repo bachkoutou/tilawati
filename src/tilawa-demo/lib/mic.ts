@@ -9,14 +9,21 @@ export function prepareMic(after?: Promise<unknown>): PreparedMicrophone | null 
   if (typeof AudioContext === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
   const context = new AudioContext();
   void context.resume().catch(() => {});
-  // Tilawati: `after`: the microphone is asked for once the take before has let its own go. On iOS, a stream opened
+  // Tilawati: `after`: the microphone is asked for once the take before has let its own go (if it never does, the
+  // stream is never asked for). On iOS, a stream opened
   // while the old one is still live goes silent when the old one stops, and stays so until the app is reopened.
   // Only the context needs the tap; the stream doesn't.
   const ask = () =>
     navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-  const stream = after ? after.then(ask, ask) : ask();
+  // Once the old capture is gone, iOS may have interrupted the new context (made while it was live): resume it again.
+  const stream = after
+    ? after.then(() => {
+        if (context.state !== "running") void context.resume().catch(() => {});
+        return ask();
+      })
+    : ask();
   stream.catch(() => {});
   let released = false;
   return {
