@@ -51,9 +51,9 @@ void cleanupOldClient().then((r) => {
 });
 
 // Tilawati: works offline once loaded (src/sw.js keeps the app's files and Tilawa's runtime on the device). Only in
-// the built app: in development it would serve stale files.
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  addEventListener("load", () => void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error));
+// the built app: in development it would serve stale files. At once, not after "load": the sooner it installs, the
+// sooner the runtime is kept (it also keeps it itself while installing).
+if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
 
 // Tilawati: "ready" is reading mode on the latest session, before ▶.
 type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";

@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
@@ -56,8 +56,16 @@ const phonemes = (): Plugin => {
 // Tilawati: the service worker (src/sw.js), written after the build with the build's version and the list of its
 // files, so the app opens and works offline once it has been loaded (see the comment at the top of sw.js).
 export const SW_NAME = "tilawati-sw.js";
-export function swSource(version: string, files: string[]): string {
-  return `const VERSION = ${JSON.stringify(version)};\nconst FILES = ${JSON.stringify(files)};\n` + readFileSync(path.join(root, "src/sw.js"), "utf8");
+/** Tilawa's ONNX runtime, as @tilawa/core loads it: `<asset base>runtime/ort/<onnxruntime-web version>/`. */
+export const RUNTIME_FILES = ["ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"];
+export function runtimeBase(assetBase: string): string {
+  const core = realpathSync(path.join(root, "node_modules/@tilawa/core"));
+  const ort = JSON.parse(readFileSync(path.join(core, "../../onnxruntime-web/package.json"), "utf8")) as { version: string };
+  return `${assetBase}runtime/ort/${ort.version}/`;
+}
+export function swSource(version: string, files: string[], runtime: string): string {
+  const head = { VERSION: version, FILES: files, RUNTIME_BASE: runtime, RUNTIME_FILES };
+  return Object.entries(head).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};\n`).join("") + readFileSync(path.join(root, "src/sw.js"), "utf8");
 }
 /** Every file of the build, as the app asks for it: "/" and "/index.html", not the spike page or the worker itself. */
 export function swFiles(paths: string[]): string[] {
@@ -66,15 +74,17 @@ export function swFiles(paths: string[]): string[] {
 }
 const serviceWorker = (): Plugin => {
   let outDir = "";
+  let assetBase = "https://tilawa.dev/v2/"; // as main.ts: VITE_TILAWA_ASSET_BASE, else tilawa.dev
   return {
     name: "tilawati-sw",
     apply: "build",
     configResolved(c) {
       outDir = path.resolve(c.root, c.build.outDir);
+      if (c.env.VITE_TILAWA_ASSET_BASE) assetBase = c.env.VITE_TILAWA_ASSET_BASE;
     },
     closeBundle() {
       const files = (readdirSync(outDir, { recursive: true }) as string[]).filter((f) => statSync(path.join(outDir, f)).isFile());
-      writeFileSync(path.join(outDir, SW_NAME), swSource(build(), swFiles(files)));
+      writeFileSync(path.join(outDir, SW_NAME), swSource(build(), swFiles(files), runtimeBase(assetBase)));
     },
   };
 };

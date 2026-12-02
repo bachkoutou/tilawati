@@ -74,12 +74,14 @@ export async function cleanupOldClient(env: CleanupEnv = browserEnv()): Promise<
 }
 
 function isOwn(r: ServiceWorkerRegistration): boolean {
-  const w = r.active ?? r.waiting ?? r.installing;
-  try {
-    return !!w && new URL(w.scriptURL).pathname === OWN_WORKER;
-  } catch {
-    return false;
-  }
+  // One registration per scope: the old demo's worker and ours can both be in it (ours waiting, say).
+  return [r.active, r.waiting, r.installing].some((w) => {
+    try {
+      return !!w && new URL(w.scriptURL).pathname === OWN_WORKER;
+    } catch {
+      return false;
+    }
+  });
 }
 
 function browserEnv(): CleanupEnv {

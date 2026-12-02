@@ -17,9 +17,6 @@ function fakeCaches() {
         return undefined;
       },
       put: async (r: Request | string, res: Response) => void m.set(key(r), res),
-      addAll: async (rs: Request[]) => {
-        for (const r of rs) m.set(key(r), await (globalThis.fetch as typeof fetch)(r));
-      },
     };
   };
   return {
@@ -37,30 +34,29 @@ function fakeCaches() {
   };
 }
 
-/** Runs the built worker with a fake network: `online` decides whether fetch answers. */
-function worker(version: string, files: string[], caches = fakeCaches()) {
+const ORT = "https://tilawa.dev/v2/runtime/ort/1.30.0/";
+
+/** Runs the built worker with a fake network: `online` decides whether fetch answers, `version` what it answers
+ * (the deployed build), and /index.html answers through a redirect to /, as Cloudflare does. */
+function worker(version: string, files: string[], caches = fakeCaches(), runtime = ORT) {
   const listeners: Record<string, (e: unknown) => void> = {};
-  const net = { online: true, calls: [] as string[] };
+  const net = { online: true, version, calls: [] as string[], down: [] as string[] };
   const fetch = vi.fn(async (r: Request | string) => {
     const url = typeof r === "string" ? new URL(r, "https://app.test").href : r.url;
     net.calls.push(url);
-    if (!net.online) throw new TypeError("Failed to fetch");
-    return new Response(`${version} ${new URL(url).pathname}`);
+    if (!net.online || net.down.some((d) => url.startsWith(d))) throw new TypeError("Failed to fetch");
+    const res = new Response(`${net.version} ${new URL(url).pathname}`);
+    if (url.endsWith("/index.html")) Object.defineProperty(res, "redirected", { value: true });
+    return res;
   });
   const self = { location: new URL("https://app.test/tilawati-sw.js"), addEventListener: (t: string, f: (e: unknown) => void) => (listeners[t] = f), clients: { claim: async () => {} } };
-  const g = globalThis as Record<string, unknown>;
-  const saved = { fetch: g.fetch };
-  g.fetch = fetch;
   // As in a worker: relative URLs are read against the worker's own address.
   const Req = class extends Request { constructor(u: string, o?: RequestInit) { super(new URL(u, "https://app.test"), o); } };
-  new Function("self", "caches", "fetch", "Request", swSource(version, files))(self, caches, fetch, Req);
-  g.fetch = saved.fetch;
+  new Function("self", "caches", "fetch", "Request", swSource(version, files, runtime))(self, caches, fetch, Req);
   const lifecycle = async (type: string) => {
     let done: Promise<unknown> = Promise.resolve();
-    g.fetch = fetch;
     listeners[type]({ waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    g.fetch = saved.fetch;
   };
   /** The response the worker gives, or null when it lets the request through. */
   const request = async (url: string, mode: RequestMode = "cors") => {
@@ -84,38 +80,59 @@ describe("offline", () => {
     await w.lifecycle("install");
     await w.lifecycle("activate");
     w.net.online = false;
-    expect(await w.request("https://app.test/?v=3", "navigate")).toBe("v1 /index.html");
+    expect(await w.request("https://app.test/?v=3", "navigate")).toBe("v1 /");
     expect(await w.request("https://app.test/assets/main-x.js")).toBe("v1 /assets/main-x.js");
     expect(await w.request("https://app.test/quran.json")).toBe("v1 /quran.json");
   });
 
-  it("takes the page from the network when online, so a deploy shows at once", async () => {
+  it("keeps a redirected page as a plain copy: browsers refuse a redirected answer for a page", async () => {
     const w = worker("v1", ["/", "/index.html"]);
     await w.lifecycle("install");
-    expect(await w.request("https://app.test/", "navigate")).toBe("v1 /");
-    expect(w.net.calls.at(-1)).toBe("https://app.test/");
+    const kept = await (await w.caches.open("tilawati-app-v1")).match("/index.html");
+    expect(kept!.redirected).toBe(false);
+    expect(await kept!.text()).toBe("v1 /index.html");
   });
 
-  it("keeps Tilawa's runtime the first time, then serves it offline; leaves the model to Tilawa", async () => {
+  it("online, the page and the fixed-name files come from the deploy, never the previous build's copy", async () => {
+    const w = worker("v1", ["/", "/quran.json", "/assets/main-x.js"]);
+    await w.lifecycle("install");
+    w.net.version = "v2";
+    expect(await w.request("https://app.test/", "navigate")).toBe("v2 /");
+    expect(await w.request("https://app.test/quran.json")).toBe("v2 /quran.json");
+    expect(await w.request("https://app.test/assets/main-x.js")).toBe("v1 /assets/main-x.js"); // hashed: same content
+  });
+
+  it("keeps Tilawa's runtime while installing, then serves it offline; leaves the model to Tilawa", async () => {
     const w = worker("v1", ["/"]);
-    const wasm = "https://tilawa.dev/v2/runtime/ort/1.22.0/ort-wasm-simd-threaded.wasm";
-    expect(await w.request(wasm)).toBe("v1 /v2/runtime/ort/1.22.0/ort-wasm-simd-threaded.wasm");
+    await w.lifecycle("install");
     w.net.online = false;
-    expect(await w.request(wasm)).toBe("v1 /v2/runtime/ort/1.22.0/ort-wasm-simd-threaded.wasm");
+    expect(await w.request(ORT + "ort-wasm-simd-threaded.jsep.wasm")).toBe("v1 /v2/runtime/ort/1.30.0/ort-wasm-simd-threaded.jsep.wasm");
+    expect(await w.request(ORT + "ort-wasm-simd-threaded.jsep.mjs")).toBe("v1 /v2/runtime/ort/1.30.0/ort-wasm-simd-threaded.jsep.mjs");
     expect(await w.request("https://tilawa.dev/v2/models/x/1/model.onnx")).toBeNull();
-    expect(w.caches.store.has("tilawati-runtime")).toBe(true);
   });
 
-  it("a new version drops the old app copy, never the runtime or the model", async () => {
+  it("installs even when the runtime can't be fetched, and keeps it the first time the app loads it", async () => {
+    const base = "https://cdn.test/v2/runtime/ort/1.30.0/"; // another asset base (VITE_TILAWA_ASSET_BASE)
+    const w = worker("v1", ["/"], fakeCaches(), base);
+    w.net.down = [base];
+    await w.lifecycle("install");
+    expect(await w.caches.match("/", {})).toBeDefined(); // the app is kept all the same
+    w.net.down = [];
+    expect(await w.request(base + "a.wasm")).toBe("v1 /v2/runtime/ort/1.30.0/a.wasm");
+    w.net.online = false;
+    expect(await w.request(base + "a.wasm")).toBe("v1 /v2/runtime/ort/1.30.0/a.wasm");
+    expect(await w.request(ORT + "a.wasm")).toBeNull(); // not this build's runtime: let through
+  });
+
+  it("a new version drops the old app and runtime copies, never the model", async () => {
     const caches = fakeCaches();
     await (await caches.open("tilawa-models")).put("https://app.test/m", new Response("m"));
     const v1 = worker("v1", ["/"], caches);
     await v1.lifecycle("install");
-    await v1.request("https://tilawa.dev/v2/runtime/ort/1/a.wasm");
-    const v2 = worker("v2", ["/"], caches);
+    const v2 = worker("v2", ["/"], caches, "https://tilawa.dev/v2/runtime/ort/1.31.0/");
     await v2.lifecycle("install");
     await v2.lifecycle("activate");
-    expect([...caches.store.keys()].sort()).toEqual(["tilawa-models", "tilawati-app-v2", "tilawati-runtime"]);
+    expect([...caches.store.keys()].sort()).toEqual(["tilawa-models", "tilawati-app-v2", "tilawati-runtime-1.31.0"]);
   });
 
   it("the old demo's cleanup keeps Tilawati's worker and copies", async () => {
@@ -128,6 +145,10 @@ describe("offline", () => {
     };
     await cleanupOldClient(env);
     expect(unregister.own).not.toHaveBeenCalled();
+    // One registration, the old demo's worker active and ours waiting: kept.
+    const shared = { active: { scriptURL: "https://app.test/sw.js" }, waiting: { scriptURL: "https://app.test/tilawati-sw.js" }, unregister: vi.fn(async () => true) };
+    await cleanupOldClient({ serviceWorker: { getRegistrations: async () => [shared as unknown as ServiceWorkerRegistration] } });
+    expect(shared.unregister).not.toHaveBeenCalled();
     expect(unregister.old).toHaveBeenCalled();
     expect(deleted).toEqual(["workbox-precache"]);
   });
