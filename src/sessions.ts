@@ -30,12 +30,15 @@ export interface SessionRecord {
   /** Where the reciter last was. */
   last: Place | null;
   mistakes: SavedMistake[];
+  /** Harakat and madd warnings (experimental): errorClass "haraka" or "madd". Once per word and kind. */
+  warnings: SavedMistake[];
 }
 
 /** One sitting so far: what a take has gathered. */
 export interface Sitting {
   ayahs: { surah: number; ayah: number }[];
   mistakes: { errorClass: string; location: Place; expected?: string; at?: number }[];
+  warnings?: { errorClass: string; location: Place; at?: number }[];
   last: Place | null;
   seconds: number;
 }
@@ -45,7 +48,7 @@ const KEY = "tilawati-sessions";
 let counter = 0;
 export function newSession(now: number): SessionRecord {
   const id = `${now.toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  return { id, name: "", createdAt: now, updatedAt: now, seconds: 0, ayahs: [], last: null, mistakes: [] };
+  return { id, name: "", createdAt: now, updatedAt: now, seconds: 0, ayahs: [], last: null, mistakes: [], warnings: [] };
 }
 
 /**
@@ -70,6 +73,14 @@ export function applySitting(base: SessionRecord, s: Sitting, now: number): Sess
       at: m.at ?? now,
     })),
   ];
+  const warnings = [...base.warnings];
+  const warned = new Set(warnings.map((w) => `${w.surah}:${w.ayah}:${w.word}:${w.errorClass}`));
+  for (const w of s.warnings ?? []) {
+    const k = `${w.location.surah}:${w.location.ayah}:${w.location.word}:${w.errorClass}`;
+    if (warned.has(k)) continue;
+    warned.add(k);
+    warnings.push({ surah: w.location.surah, ayah: w.location.ayah, word: w.location.word, errorClass: w.errorClass, at: w.at ?? now });
+  }
   return {
     ...base,
     updatedAt: now,
@@ -77,6 +88,7 @@ export function applySitting(base: SessionRecord, s: Sitting, now: number): Sess
     ayahs,
     last: s.last ? { surah: s.last.surah, ayah: s.last.ayah, word: s.last.word } : base.last,
     mistakes,
+    warnings,
   };
 }
 
@@ -97,7 +109,10 @@ function valid(r: unknown): r is SessionRecord {
 function readAll(): SessionRecord[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(raw) ? raw.filter(valid) : [];
+    // Sessions saved before warnings existed have none; a broken warning is dropped, never the session.
+    return Array.isArray(raw)
+      ? raw.filter(valid).map((s) => ({ ...s, warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
+      : [];
   } catch {
     return [];
   }
@@ -134,9 +149,9 @@ export function renameSession(id: string, name: string): void {
   writeAll(readAll().map((s) => (s.id === id ? { ...s, name: name.trim() } : s)));
 }
 
-/** Erases a session's mistakes (the reciter starts its review afresh). Its place in the list doesn't change. */
+/** Erases a session's mistakes and warnings (the reciter starts its review afresh). Its place in the list doesn't change. */
 export function clearMistakes(id: string): void {
-  writeAll(readAll().map((s) => (s.id === id ? { ...s, mistakes: [] } : s)));
+  writeAll(readAll().map((s) => (s.id === id ? { ...s, mistakes: [], warnings: [] } : s)));
 }
 
 export function deleteSession(id: string): void {

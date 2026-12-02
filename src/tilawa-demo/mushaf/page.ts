@@ -451,6 +451,8 @@ export interface Lights {
   pasts: Set<string>;
   /** Tilawati: words with a harakat or madd warning (orange). */
   warns: Set<string>;
+  /** Tilawati: warnings from earlier sittings of the session (orange too). */
+  pastWarns: Set<string>;
   lits: Set<string>;
   current: string | null;
   /** The word the cursor glides from, and when it set off. */
@@ -528,7 +530,7 @@ export class PageArt {
       }
       // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
       const mark = l.marks.has(w.k) || l.pasts.has(w.k);
-      const ink = mark ? HEAT : l.warns.has(w.k) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
+      const ink = mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 
@@ -602,7 +604,7 @@ export class PageArt {
         const [x, y, bw, bh] = box(w);
         g.fillStyle = "rgba(211, 18, 28, 0.2)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }
-      else if (l.warns.has(w.k) && w.k !== l.current) {
+      else if ((l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current) {
         const [x, y, bw, bh] = box(w);
         g.fillStyle = "rgba(201, 86, 10, 0.18)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }

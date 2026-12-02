@@ -272,7 +272,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
     activeSessionId = base.id;
     reviewAt = null;
-    mushaf?.past(base.mistakes.map((m) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`));
+    mushaf?.past(base.mistakes.map(wordKey), base.warnings.map(wordKey));
     show("mic-pending");
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
     const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
@@ -380,6 +380,9 @@ async function newTakeNow(passage?: MemorizationPassage, sessionId: string | nul
   }
 }
 
+/** Tilawati: a saved word as the mushaf keys it: "surah:ayah:display word". */
+const wordKey = (m: { surah: number; ayah: number; word: number }) => `${m.surah}:${m.ayah}:${displayIndex(m.surah, m.ayah, m.word)}`;
+
 /** Tilawati: saves the sitting so far into its session. Nothing is saved until something has been recited. */
 function saveTake(t: Take): boolean {
   const sitting = {
@@ -389,10 +392,11 @@ function saveTake(t: Take): boolean {
       if (!t.seen.has(k)) t.seen.set(k, Date.now());
       return { ...m, at: t.seen.get(k)! };
     }),
+    warnings: t.view.warnings,
     last: t.view.last,
     seconds: (performance.now() - t.startedAt) / 1000,
   };
-  if (!sitting.ayahs.length && !sitting.mistakes.length && !getSession(t.base.id)) return false;
+  if (!sitting.ayahs.length && !sitting.mistakes.length && !sitting.warnings.length && !getSession(t.base.id)) return false;
   putSession(applySitting(t.base, sitting, Date.now()));
   return true;
 }
@@ -425,7 +429,7 @@ function showWarnings(t: Take, warnings: ReturnType<HarakatWatch["lock"]>) {
   for (const w of warnings) {
     const at = t.harakat!.reference.place(w.word);
     if (!at) continue;
-    t.view.warn(at);
+    t.view.warn(at, w.kind);
     debugLog(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
     t.diag?.checker.push(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
   }
@@ -861,6 +865,7 @@ class RecitationView {
     this.marks.clear();
     this.strays.length = 0;
     this.warns.clear();
+    this.warnings.length = 0;
     for (const s of this.spans) {
       s.classList.remove("mark", "warn");
       s.removeAttribute("title");
@@ -875,8 +880,13 @@ class RecitationView {
 
   /** Tilawati: harakat and madd warnings (orange), by "surah:ayah:word". A word in red stays red. */
   private readonly warns = new Set<string>();
-  warn(w: WordRef) {
+  /** Tilawati: the take's warnings, for the session: once per word, with when they came. */
+  readonly warnings: { errorClass: string; location: WordRef; at: number }[] = [];
+  warn(w: WordRef, kind: string) {
     const k = `${w.surah}:${w.ayah}:${w.word}`;
+    // Saved once per word and kind; drawn once per word.
+    if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k))
+      this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, at: Date.now() });
     if (this.warns.has(k)) return;
     this.warns.add(k);
     mushaf?.warn(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
@@ -885,7 +895,7 @@ class RecitationView {
 
   /** Tilawati: whether the take has mistakes to erase. */
   get hasMistakes() {
-    return this.log.list().length > 0 || this.strays.length > 0;
+    return this.log.list().length > 0 || this.strays.length > 0 || this.warnings.length > 0;
   }
 
   private unmark(e: CheckerEvent) {
@@ -1007,7 +1017,7 @@ function eraseSession(id: string) {
   const tk = take;
   if (!tk || tk.base.id !== id) return;
   tk.view.erase();
-  tk.base = { ...tk.base, mistakes: [] };
+  tk.base = { ...tk.base, mistakes: [], warnings: [] };
   tk.seen.clear();
   saveTake(tk);
 }
@@ -1024,7 +1034,7 @@ $("btn-erase").addEventListener("click", () => {
   if (!tk || switching) return;
   const hint = $("hint");
   delete hint.dataset.tone;
-  if (!tk.view.hasMistakes && !tk.base.mistakes.length) {
+  if (!tk.view.hasMistakes && !tk.base.mistakes.length && !tk.base.warnings.length) {
     hint.hidden = false;
     hint.textContent = t("No mistakes to erase in this session.", "لا أخطاء لمسحها في هذه الجلسة.");
     return;
@@ -1176,13 +1186,19 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
-    mistakeLabel: (c) => c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
+    mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
     onResume: (id) => startFresh(undefined, id),
     onReview: (id, m) => void review(id, m),
     onErase: eraseSession,
     hasLiveMistakes: (id) => !!take && take.base.id === id && take.view.hasMistakes,
   };
 }
+
+/** Tilawati: how the harakat warnings read (see harakat.ts). */
+const WARNING_LABELS: Record<string, string> = {
+  haraka: t("A different vowel inside the word", "حركة مختلفة داخل الكلمة"),
+  madd: t("A madd said short", "مدّ قصير"),
+};
 
 /** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
 let reviewAt: (SavedMistake & { session: string }) | null = null;
@@ -1213,7 +1229,7 @@ function previewSession() {
   const latest = (activeSessionId && getSession(activeSessionId)) || loadSessions()[0];
   if (!latest) return;
   // The mistake opened from the list, while the session still has it (it may have been erased or deleted since).
-  const at = reviewAt?.session === latest.id && latest.mistakes.some((x) => x.surah === reviewAt!.surah && x.ayah === reviewAt!.ayah && x.word === reviewAt!.word) ? reviewAt : null;
+  const at = reviewAt?.session === latest.id && [...latest.mistakes, ...latest.warnings].some((x) => x.surah === reviewAt!.surah && x.ayah === reviewAt!.ayah && x.word === reviewAt!.word) ? reviewAt : null;
   const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
@@ -1223,7 +1239,7 @@ function previewSession() {
     const m = mushaf;
     if (!m) return;
     m.setText(q);
-    m.past(latest.mistakes.map((x) => `${x.surah}:${x.ayah}:${displayIndex(x.surah, x.ayah, x.word)}`));
+    m.past(latest.mistakes.map(wordKey), latest.warnings.map(wordKey));
     const first = m.index(here.surah, here.ayah);
     m.lit([first, ...latest.ayahs.map((k) => { const [s, a] = k.split(":").map(Number); return m.index(s, a); }).filter((i) => i !== first)]);
   }, () => {});
