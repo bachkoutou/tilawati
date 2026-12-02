@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applySitting,
   ayahRuns,
@@ -103,6 +103,21 @@ describe("storage", () => {
     expect(getSession(b.id)?.mistakes).toHaveLength(1);
     clearMistakes("nope");
     expect(loadSessions()).toHaveLength(2);
+  });
+
+  it("makes room by dropping diagnostics reports when storage is full", () => {
+    localStorage.setItem("tilawati-diagnostics", "[\"big\"]");
+    const real = Storage.prototype.setItem;
+    let fails = 1;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (fails-- > 0) throw new DOMException("full", "QuotaExceededError");
+      real.call(this, k, v);
+    });
+    const a = applySitting(newSession(1000), sitting(), 2000);
+    putSession(a);
+    spy.mockRestore();
+    expect(getSession(a.id)).not.toBeNull();
+    expect(localStorage.getItem("tilawati-diagnostics")).toBeNull();
   });
 
   it("gives each new session its own id", () => {

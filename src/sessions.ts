@@ -107,7 +107,13 @@ function writeAll(all: SessionRecord[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
-    /* private mode or full: the session lives on in memory for this take */
+    // Full: sessions come first, so diagnostics reports (see diagnostics.ts) make room, then one more try.
+    try {
+      localStorage.removeItem("tilawati-diagnostics");
+      localStorage.setItem(KEY, JSON.stringify(all));
+    } catch {
+      /* private mode or still full: the session lives on in memory for this take */
+    }
   }
 }
 

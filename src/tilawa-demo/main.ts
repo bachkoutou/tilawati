@@ -19,6 +19,7 @@ import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
+import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
@@ -133,17 +134,31 @@ const STAGE_WEIGHT = { model: 0.75, reference: 0.2, warmup: 0.05 } as const;
 
 let ortVersion = "";
 
+/** Tilawati: whether the loaded engine keeps what the model heard (diagnostics). */
+let evidenceOn = false;
+
 function loadTilawa(): Promise<Tilawa> {
+  // Tilawati: diagnostics turned on or off since the engine loaded: load it again (from the cache) the right way.
+  // Not between two takes (replay, «+»): only from a fresh start, so the mic prepared in the tap doesn't wait.
+  let disposed: Promise<unknown> = Promise.resolve();
+  if (tilawaPromise && evidenceOn !== settings.diagnostics && !take && !switching) {
+    const old = tilawaPromise;
+    tilawaPromise = null;
+    // The old engine is released before the new one loads.
+    disposed = old.then((t) => t.dispose(), () => {}).catch(() => {});
+  }
   if (tilawaPromise) return tilawaPromise;
+  evidenceOn = settings.diagnostics;
   const abort = (loadAbort = new AbortController());
   const done = { model: 0, reference: 0, warmup: 0 };
   let cached = true;
-  tilawaPromise = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all")]).then(([web, ort]) => {
+  const p: Promise<Tilawa> = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all"), disposed]).then(([web, ort]) => {
     ortVersion = ort.env.versions?.web ?? "";
     return web.createTilawa({
       assetBase: ASSET_BASE,
       tier: TIER,
       signal: abort.signal,
+      recordEvidence: evidenceOn,
       onProgress: (p: LoadProgress) => {
         done[p.stage] = p.fraction;
         if (!p.fromCache && p.stage !== "warmup" && p.fraction < 1) cached = false;
@@ -161,8 +176,9 @@ function loadTilawa(): Promise<Tilawa> {
       },
     });
   });
-  tilawaPromise.then(renderTech, () => (tilawaPromise = null));
-  return tilawaPromise;
+  tilawaPromise = p;
+  p.then(renderTech, () => { if (tilawaPromise === p) tilawaPromise = null; });
+  return p;
 }
 
 function renderTech(t: Tilawa) {
@@ -209,6 +225,8 @@ interface Take {
   saveTimer: number;
   /** Tilawati: when each shown mistake was first seen, by its place and kind. */
   seen: Map<string, number>;
+  /** Tilawati: diagnostics on: what the engine said during the take, for the report. */
+  diag: { model: string; checker: string[]; places: string[]; last: string } | null;
 }
 
 let take: Take | null = null;
@@ -246,10 +264,13 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const session = passage
       ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
       : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map() };
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
+      diag: evidenceOn ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
-      if (current.view.handle(e)) current.events.push(e);
+      const kept = current.view.handle(e);
+      if (kept) current.events.push(e);
+      if (current.diag) noteForReport(current.diag, e, kept);
     });
     try {
       const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };
@@ -262,7 +283,13 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     }
     take = current;
     current.startedAt = performance.now();
-    current.saveTimer = window.setInterval(() => saveTake(current), 20_000);
+    current.saveTimer = window.setInterval(() => {
+      saveTake(current);
+      // Tilawati: diagnostics keep every frame the model saw: a take ends after DIAG_MAX_MS so the phone keeps up.
+      if (current.diag && take === current && !switching && performance.now() - current.startedAt > DIAG_MAX_MS) void stop().then(() => {
+        $("summary").textContent += " " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.");
+      });
+    }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
     show("listening");
@@ -350,6 +377,43 @@ function saveTake(t: Take): boolean {
   return true;
 }
 
+/** Tilawati: with diagnostics on, the longest take (its evidence stays in memory until it ends). */
+const DIAG_MAX_MS = 10 * 60_000;
+
+/** Tilawati: diagnostics: each new locked word, and every checker event (with whether the take kept it). */
+function noteForReport(d: NonNullable<Take["diag"]>, e: EngineEvent, kept: boolean) {
+  const at = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+  if (e.type === "position") {
+    const w = e.expected; // where the tracker is locked (the engine's own lock bookkeeping uses it too)
+    if (e.state !== "locked" || !w) return;
+    const k = `${w.surah}:${w.ayah}:${w.word}`;
+    if (k !== d.last) d.places.push(`${at(e.timeMs)} ${(d.last = k)}${kept ? "" : " (ignored)"}`);
+  } else if (e.type === "checker") {
+    const { surah, ayah, word } = e.location;
+    d.checker.push(`${at(e.timeMs)} ${e.state} ${e.errorClass} ${surah}:${ayah}:${word} c${e.confidence.toFixed(2)}${e.observed ? ` heard=${e.observed}` : ""}${e.expected ? ` expected=${e.expected}` : ""}${kept ? "" : " (dropped)"}`);
+  }
+}
+
+/** Tilawati: diagnostics: the take's report, kept on the device until it is copied. */
+function reportTake(t: Take) {
+  if (!t.diag) return;
+  try {
+    saveReport(buildReport({
+      startedAt: Date.now() - (performance.now() - t.startedAt),
+      seconds: (performance.now() - t.startedAt) / 1000,
+      model: t.diag.model,
+      mode: t.passage ? `passage ${t.passage.surah}:${t.passage.fromAyah}-${t.passage.toAyah}` : "free",
+      recited: ayahsRecited(t.events).map((a) => `${a.surah}:${a.ayah}`),
+      checker: t.diag.checker,
+      places: t.diag.places,
+      evidence: t.session.evidence(),
+    }));
+  } catch (e) {
+    console.error(e);
+  }
+  renderDiagnostics();
+}
+
 /** Ends the take. Resolves with whether its session was saved. */
 async function stop(quiet = false, save = true): Promise<boolean> {
   const t = take;
@@ -364,6 +428,7 @@ async function stop(quiet = false, save = true): Promise<boolean> {
   disarmErase();
   clearInterval(t.saveTimer);
   const saved = save && saveTake(t);
+  reportTake(t);
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -922,6 +987,41 @@ document.addEventListener("visibilitychange", () => {
 const settings = loadSettings();
 $<HTMLInputElement>("beep-on").checked = settings.beepOn;
 $<HTMLInputElement>("beep-volume").value = String(settings.volume);
+// Tilawati: diagnostics: record what the model hears, and copy the report to send it.
+function renderDiagnostics() {
+  const n = loadReports().length;
+  $<HTMLButtonElement>("btn-diag-copy").disabled = !n;
+  $<HTMLButtonElement>("btn-diag-clear").disabled = !n;
+  $("diag-count").textContent = n ? `تقارير محفوظة: ${toArabicDigits(n)} (آخر التلاوات)` : "لا تقارير بعد.";
+}
+$<HTMLInputElement>("diag-on").checked = settings.diagnostics;
+$("diag-on").addEventListener("change", () => {
+  settings.diagnostics = $<HTMLInputElement>("diag-on").checked;
+  saveSettings(settings);
+});
+$("btn-diag-copy").addEventListener("click", async () => {
+  const text = fullReport(`${new Date().toISOString()} · ${navigator.userAgent}`);
+  const box = $<HTMLTextAreaElement>("diag-text");
+  try {
+    await navigator.clipboard.writeText(text);
+    box.hidden = true;
+    $("diag-count").textContent = "نُسخ التقرير. الصقه في المحادثة.";
+  } catch {
+    // No clipboard: the text, selected, to copy by hand.
+    box.hidden = false;
+    box.value = text;
+    box.focus();
+    box.select();
+    $("diag-count").textContent = "تعذّر النسخ التلقائي: انسخ النص من المربع.";
+  }
+});
+$("btn-diag-clear").addEventListener("click", () => {
+  clearReports();
+  $<HTMLTextAreaElement>("diag-text").hidden = true;
+  renderDiagnostics();
+});
+renderDiagnostics();
+
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
   r.checked = r.value === settings.onMistake;
   r.addEventListener("change", () => {
