@@ -41,6 +41,8 @@ export interface Words {
   sounds(word: number): string | null;
   /** Whether the word's last vowel, short here (joined to the next word), is said long at a stop (أنا، إلا، في). */
   longAtStop?(word: number): boolean;
+  /** An ayah's last word (as at a stop in the reference): the case ending said when going on, "a" / "i" / "u". */
+  ending?(word: number): string | null;
 }
 
 /** Decodes the early layer's rows: per frame its likeliest token, blanks skipped, repeats merged. */
@@ -79,6 +81,11 @@ const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
 export const LAST_MIN = 0.6;
+/**
+ * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
+ * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
+ */
+export const AYAH_END_MIN = 0.5;
 /** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
 export const ADDED_MIN = 0.5;
 export const ADDED_SHORT_MAX = 0.5;
@@ -88,6 +95,11 @@ export const PAUSE_MS = 1200;
 const SILENT_FRAMES = 12;
 /** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
 const AFTER_FRAMES = 10;
+/** A case ending is said at once after its consonant (40 ms frames): later, it is the next word starting. */
+const ENDING_FRAMES = 5;
+/** A short vowel inside a word said long: how sure of the long one, and how unsure of the short one. */
+export const INSIDE_MIN = 0.6;
+export const INSIDE_SHORT_MAX = 0.3;
 
 /** `last`: the word's last short vowel, its case ending (see judgeLast). */
 type Exp = { tok: string; word: number; judged: boolean; last: boolean };
@@ -142,8 +154,8 @@ function expected(words: Words, from: number, to: number): Exp[] {
  * Whether a word's case ending was said as another vowel: clearly heard, short or long (فيهُ for فيهِ, أنزلُو for
  * أنزلَ). Not heard at all is a stop (waqf); the same vowel said long is an added madd (see `added`).
  */
-export function judgeLast(e: string, h: EarlyToken): boolean {
-  if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < LAST_MIN) return false;
+export function judgeLast(e: string, h: EarlyToken, min = LAST_MIN): boolean {
+  if (!VOWELS.includes(h.tok) || h.tok.toLowerCase() === e || h.p < min) return false;
   return (h.vowels[e] ?? 0) < EXPECTED_MAX && (h.vowels[e.toUpperCase()] ?? 0) < EXPECTED_MAX;
 }
 
@@ -258,34 +270,39 @@ export class HarakatWatch {
       this.flagged.add(word);
       out.push({ word, kind, expected: e, heard: h });
     };
-    // The vowel heard for a case ending must follow the word's last consonant at once: after a stop, the vowel a
-    // reciter starts again with (on ٱل…) isn't the ending.
-    const rightAfter = (k: number) => {
-      const before = pairs[k - 1];
-      if (!before || exp[before[0]].word !== exp[pairs[k][0]].word) return false;
-      const [, jb] = before, j = pairs[k][1];
-      for (let x = jb + 1; x < j; x++) if (stretch[x].tok === "|") return false;
-      return stretch[j].frame - stretch[jb].frame <= AFTER_FRAMES;
-    };
     for (let k = 0; k < pairs.length; k++) {
       const [i, j] = pairs[k];
       const e = exp[i];
       if (e.judged) {
         const kind = judge(e.tok, stretch[j]);
         if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
-      } else if (e.last && rightAfter(k) && judgeLast(e.tok, stretch[j])) flag(e.word, "haraka", e.tok, stretch[j].tok);
-      // The word's end: a long vowel said there that isn't in the word (صراطا for صراطَ, عليهمو for عليهم).
-      const endOfWord = exp[i + 1]?.word !== e.word;
-      if (!endOfWord) continue;
-      if (SHORT.includes(e.tok)) {
-        if (!this.words.longAtStop?.(e.word) && added(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+        // A short vowel inside the word said long (هودى for هُدى).
+        else if (SHORT.includes(e.tok) && addedInside(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+      }
+      if (e.last || VOWELS.includes(e.tok)) continue;
+      // A consonant: is the case ending (or the end of the word) next? What was heard right after it, at once, says
+      // what the reciter said there; after a stop, the vowel they start again with (on ٱل…) isn't it.
+      const next = exp[i + 1];
+      const inWord = !!next && next.word === e.word;
+      if (inWord && !next.last) continue;
+      // The ending: the word's last short vowel; for an ayah's last word, the one said going on; "" for none (عليهمْ).
+      const ending = inWord ? next.tok : this.words.ending?.(e.word) ?? "";
+      // Heard after the consonant, up to what lines up with the next word (that is the next word's, not this one's).
+      const nextJ = pairs[k + 1] && exp[pairs[k + 1][0]].word !== e.word ? pairs[k + 1][1] : stretch.length;
+      if (!ending) {
+        // Ending on a consonant: a madd said after it isn't there (عليهمو), even after a doubled sound.
+        for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
+          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
         continue;
       }
-      if (VOWELS.includes(e.tok)) continue; // a long vowel heard in pieces is still the word's own
-      // Ending on a consonant: what was heard right after it, before the next word (a gap, or the next match).
-      const nextJ = pairs[k + 1]?.[1] ?? stretch.length;
-      for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
-        if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+      // At once after the consonant, whatever the alignment did with it (it can take an ending for the next word's
+      // vowel, its first consonant unmatched); a vowel to start again after a stop comes later than that.
+      const h = stretch[j + 1];
+      if (!h || h.frame - stretch[j].frame > ENDING_FRAMES) continue;
+      if (added(h, ending)) {
+        // صراطا; at an ayah's end, going on with يوقنونا. Not a word said long at a stop (إلا، ما).
+        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok);
+      } else if (judgeLast(ending, h, inWord ? LAST_MIN : AYAH_END_MIN)) flag(e.word, "haraka", ending, h.tok);
     }
     this.advance(until);
     return out;
@@ -310,6 +327,11 @@ export class HarakatWatch {
   }
 }
 
+/** Whether a short vowel inside a word was said long: clearly, and clearly not short (هودى for هُدى). */
+function addedInside(h: EarlyToken, short: string): boolean {
+  return h.tok === short.toUpperCase() && h.p >= INSIDE_MIN && (h.vowels[short] ?? 0) <= INSIDE_SHORT_MAX;
+}
+
 /**
  * Whether a heard token at a word's end is a madd that isn't there: a long vowel, clearly heard, where the word ends
  * on `short` (said long) or on a consonant (`short` empty: a vowel added after it).
@@ -329,6 +351,7 @@ export interface Reference extends Words {
 export function parseReference(text: string): Reference {
   const sounds: string[] = [];
   const long = new Set<number>();
+  const endings = new Map<number, string>();
   const firstOf = new Map<string, number>();
   const where: [number, number, number][] = [];
   for (const line of text.split("\n")) {
@@ -338,8 +361,10 @@ export function parseReference(text: string): Reference {
     const [s, a] = key.split(":").map(Number);
     firstOf.set(key, sounds.length);
     line.slice(tab + 1).split("|").forEach((p, i) => {
-      if (p.endsWith("+")) long.add(sounds.length);
-      sounds.push(p.replace(/\+$/, ""));
+      const m = /^(.*?)(\+?)(?:=([aiu]))?$/.exec(p)!;
+      if (m[2]) long.add(sounds.length);
+      if (m[3]) endings.set(sounds.length, m[3]);
+      sounds.push(m[1]);
       where.push([s, a, i + 1]);
     });
   }
@@ -347,6 +372,7 @@ export function parseReference(text: string): Reference {
     count: sounds.length,
     sounds: (i) => sounds[i] ?? null,
     longAtStop: (i) => long.has(i),
+    ending: (i) => endings.get(i) ?? null,
     index: (s, a, w) => { const f = firstOf.get(`${s}:${a}`); return f === undefined ? -1 : f + w - 1; },
     place: (i) => { const p = where[i]; return p ? { surah: p[0], ayah: p[1], word: p[2] } : null; },
   };

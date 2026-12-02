@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { annotate } from "../src/phonemes";
 import { describe, expect, it } from "vitest";
 import { decodeEarly, HarakatWatch, judge, judgeLast, parseReference, PAUSE_MS, TOKENS, type EarlyToken, type Warning, type Words } from "../src/harakat";
 
@@ -6,9 +7,9 @@ import { decodeEarly, HarakatWatch, judge, judgeLast, parseReference, PAUSE_MS, 
 const ref = JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
 const flat: { s: number; a: number; w: number; sounds: string; text: string }[] = [];
 for (const x of ref.ayahs) x.p.split("|").forEach((p, i) => flat.push({ s: x.s, a: x.a, w: i + 1, sounds: p, text: x.w[i] }));
-// As vite.config.ts marks them in phonemes.txt: a long letter written at the end, said short when joined.
-const longAtStop = (i: number) => /[aiu]$/.test(flat[i]?.sounds ?? "") && /[اىيو][\u064B-\u065F\u0670\u06D6-\u06ED]*$/.test(flat[i].text);
-const words: Words = { count: flat.length, sounds: (i) => flat[i]?.sounds ?? null, longAtStop };
+// phonemes.txt as vite.config.ts builds it (with each word's marks, see src/phonemes.ts).
+const words: Words = parseReference(ref.ayahs.map((x) => { const p = x.p.split("|"); return `${x.s}:${x.a}\t${p.map((q, i) => annotate(x.w[i], q, i === p.length - 1)).join("|")}`; }).join("\n"));
+const longAtStop = (i: number) => !!words.longAtStop?.(i);
 const indexOf = (s: number, a: number, w: number) => flat.findIndex((x) => x.s === s && x.a === a && x.w === w);
 /** "1:5:2 haraka" (نعبد): surah, ayah, word. */
 const name = (w: Warning) => `${flat[w.word].s}:${flat[w.word].a}:${flat[w.word].w} ${w.kind}`;
@@ -85,8 +86,13 @@ describe("HarakatWatch on real recitations", () => {
 
   it("finds case endings said as another vowel (فيهُ، أنزلُو twice), without a stop being one", () => {
     const got = replay("baqara-endings");
-    // لَمُو for الٓمٓ, الكُتُب, رُيب, فيهُ, أنزلُو twice, يوقنونو: nothing else.
-    expect(got.sort()).toEqual(["2:1:1 madd", "2:2:2 haraka", "2:2:4 haraka", "2:2:5 haraka", "2:4:12 added", "2:4:4 haraka", "2:4:7 haraka"]);
+    // لَمُو for الٓمٓ, الكُتُب, رُيب, فيهُ, أنزلُو twice, يوقنونو (its ending is "a" going on): nothing else.
+    expect(got.sort()).toEqual(["2:1:1 madd", "2:2:2 haraka", "2:2:4 haraka", "2:2:5 haraka", "2:4:12 haraka", "2:4:4 haraka", "2:4:7 haraka"]);
+  });
+
+  it("finds an ending said before starting again, an ayah's last word going on, and a madd added inside a word", () => {
+    // فيهُ, ويقيمونِ (then إِ… to start again), الصلاةِ, قبلكُم, بالآخرةَ, يوقنونُ (ayah end), هودى.
+    expect(replay("baqara-endings-2").sort()).toEqual(["2:2:5 haraka", "2:3:4 haraka", "2:3:5 haraka", "2:4:10 haraka", "2:4:12 haraka", "2:4:9 haraka", "2:5:3 added"]);
   });
 
   it("finds تُعقلون in an-Nur 61, and judges nothing before where the reciter began (word 26)", () => {
@@ -186,6 +192,28 @@ describe("added madd", () => {
     w.add([...text].map((tok, k) => ({ frame: 10 + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } })));
     w.lock(indexOf(1, 7, 8), 0);
     expect([...w.lock(indexOf(1, 7, 9), 14 * 40), ...w.finish()]).toEqual([]);
+  });
+  const said = (text: string, gapAt = -1, gap = 0) => [...text].map((tok, k) => ({ frame: 10 + 2 * k + (gapAt >= 0 && k >= gapAt ? gap : 0), tok, p: 0.9, vowels: { [tok]: 0.9 } as Record<string, number> }));
+  it("at an ayah's end, going on: flags an ending said long (يوقنونا) or as another vowel (يوقنونُ)", () => {
+    for (const [v, kind] of [["A", "added"], ["u", "haraka"]]) {
+      const w = new HarakatWatch(words);
+      w.add(said(`هuميUقiنUن${v}ءuلAءiكa`));
+      w.lock(indexOf(2, 4, 11), 0);
+      expect([...w.lock(indexOf(2, 5, 1), 30 * 40), ...w.finish()].map(name)).toEqual([`2:4:12 ${kind}`]);
+    }
+  });
+  it("at an ayah's end, a stop then a vowel to start again isn't an ending", () => {
+    const w = new HarakatWatch(words);
+    // 1:3 …رaحIم, a stop, then "a" and مAلiكi (1:4).
+    w.add(said("رaحIمaمAلiكiيaومi", 5, 20));
+    w.lock(indexOf(1, 3, 2), 0);
+    expect([...w.lock(indexOf(1, 4, 2), 50 * 40), ...w.finish()]).toEqual([]);
+  });
+  it("flags عليهمو after a doubled sound", () => {
+    const w = new HarakatWatch(words);
+    w.add(said("ءaنعaمتaعaلaيهiممUغaيرiلمaغضUبi"));
+    w.lock(indexOf(1, 7, 3), 0);
+    expect([...w.lock(indexOf(1, 7, 6), 60 * 40), ...w.finish()].map(name)).toEqual(["1:7:4 added"]);
   });
   it("says nothing on the words said right", () => {
     expect(run("صiرAطaلaذIنaءaنعaمتa")).toEqual([]);
