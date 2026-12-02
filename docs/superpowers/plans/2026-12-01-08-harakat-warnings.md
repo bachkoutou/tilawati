@@ -15,4 +15,5 @@ caught yet: an added madd, a dropped shadda (they need durations).
   take lets each chunk go once read (unless diagnostics keep them). Orange on the mushaf and the ayah; erase clears it.
 - [x] 4. `/code-review` and fixes.
 - [ ] 5. On the iPhone: false warnings on a correct recitation? Deliberate mistakes found?
-- [ ] 6. Later: keep warnings with the session; added madd and shadda from durations.
+- [x] 6. Keep warnings with the session: saved per sitting (once per word and kind), orange in later sittings and in reading mode, listed apart in the sessions page (each opens its page), erased with the mistakes.
+- [ ] 7. Added madd and dropped shadda: record durations and the gemination head in the diagnostics report, then tune on the reciter's voice.

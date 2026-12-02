@@ -48,7 +48,7 @@ export interface Mushaf {
   /** Tilawati: a harakat or madd warning on a word (display index), in orange. */
   warn(surah: number, ayah: number, word: number): void;
   /** Tilawati: mistakes from earlier sittings ("surah:ayah:displayWord"), in a softer red until replaced. */
-  past(keys: string[]): void;
+  past(keys: string[], warnKeys?: string[]): void;
   /** The whole text, from the engine's display text. */
   setText(text: QuranText): void;
   /** Called with the page each turn lands on. */
@@ -146,7 +146,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
+  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -743,15 +743,18 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       lights.marks.clear();
       lights.pasts.clear();
       lights.warns.clear();
+      lights.pastWarns.clear();
       bump();
     },
     warn(s, a, w) {
       lights.warns.add(`${s}:${a}:${w}`);
       bump();
     },
-    past(keys) {
+    past(keys, warnKeys = []) {
       lights.pasts.clear();
       for (const k of keys) lights.pasts.add(k);
+      lights.pastWarns.clear();
+      for (const k of warnKeys) lights.pastWarns.add(k);
       bump();
     },
     setText(text) {

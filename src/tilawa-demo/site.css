@@ -386,6 +386,7 @@ body.sessions-open { overflow: hidden; }
 .session-mistakes summary { font-size: 14px; cursor: pointer; padding-block: 2px; }
 .session-mistakes ol { list-style: none; display: grid; gap: 4px; padding-top: 6px; font-size: 14px; }
 .session-word { font: 400 20px/1.6 var(--quran); color: var(--heat); }
+.session-warnings .session-word { color: #f0a35e; }
 .session-mistake {
   display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: start; font: inherit; color: inherit;
   background: rgb(252 251 247 / 0.06); border: 0; border-radius: 10px; padding: 2px 10px;
