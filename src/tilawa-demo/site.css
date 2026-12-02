@@ -358,6 +358,7 @@ body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .pl
   background: none; border: 1.5px solid var(--white); color: var(--white); transition: transform 0.15s;
 }
 .round-btn:active { transform: scale(0.94); }
+.diag-text { width: 100%; font: 12px/1.4 ui-monospace, monospace; direction: ltr; border-radius: 10px; padding: 8px; }
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
 .round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }

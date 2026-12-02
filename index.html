@@ -195,6 +195,17 @@
           <h3>وضع الجيب</h3>
           <p>شاشة سوداء والاستماع مستمر. اضغط مرتين أو اضغط مطوّلًا للخروج. لا تقفل الهاتف بالزر الجانبي: سيتوقف الميكروفون.</p>
         </section>
+        <section class="settings-card">
+          <h3>التشخيص (تجريبي)</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input id="diag-on" type="checkbox" /> سجّل ما يسمعه النموذج في كل تلاوة</label>
+            <p>يبقى على جهازك. بعد التلاوة انسخ التقرير وأرسله. يبدأ التسجيل من التلاوة التالية.</p>
+            <p id="diag-count"></p>
+            <button id="btn-diag-copy" class="secondary-btn" type="button">انسخ التقرير</button>
+            <button id="btn-diag-clear" class="secondary-btn" type="button">امسح التقارير</button>
+            <textarea id="diag-text" class="diag-text" rows="6" readonly hidden></textarea>
+          </form>
+        </section>
         <details class="settings-card tech">
           <summary><h3>تفاصيل تقنية</h3></summary>
           <dl id="tech-list">
