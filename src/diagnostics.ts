@@ -32,6 +32,8 @@ export interface EarlyHead {
   vocab: number;
   /** Row-major nFrames x vocab natural-log probabilities. */
   inter1?: ArrayLike<number>;
+  /** The 20 ms heads; `gem` is P(geminated) per frame. */
+  aux?: { startFrame: number; nFrames: number; gem?: ArrayLike<number> };
 }
 export interface Evidence {
   frameMs: number;
@@ -75,37 +77,58 @@ function alternatives(t: HeardToken, post: Posteriors | undefined): string {
 }
 
 /**
- * The early layer's own reading: per frame its likeliest token (blank skipped, repeats merged), `f:tok`, with `(p)`
- * when it was under .6 sure, and for vowels the runner-up vowel when it had .1 or more, e.g. `67:i(.74)/a.25`.
+ * The early layer's own reading: per frame its likeliest token (repeats merged), `f:tok`, then `^n` when it lasts n
+ * frames, `(p)` when it was under .6 sure, for vowels the runner-up vowel when it had .1 or more (`/a.25`), and for
+ * consonants the gemination head's top P(shadda) over the run when .2 or more (`~.83`). A silence of 6 frames or more
+ * (0.24 s) is written `_n`: an added madd or a held letter shows there.
  */
 export function earlyLine(evidence: Evidence[]): string {
+  type Run = { f: number; n: number; tok: string; p: number; alt: string; altP: number; gem: number };
   const out: string[] = [];
   let prev = -1;
+  let run: Run | null = null;
+  let blank = 0;
+  const flush = () => {
+    if (run) {
+      out.push(`${run.f}:${run.tok}${run.n > 1 ? `^${run.n}` : ""}${run.p < 0.6 ? `(${short(run.p)})` : ""}${run.altP >= 0.1 ? `/${run.alt}${short(run.altP)}` : ""}${run.gem >= 0.2 ? `~${short(run.gem)}` : ""}`);
+      run = null;
+    }
+  };
   for (const ev of evidence) {
     const h = ev.heads;
     if (!h?.inter1) continue;
+    const gem = h.aux?.gem;
     for (let f = 0; f < h.nFrames; f++) {
       const row = f * h.vocab;
       let best = 0, bp = -Infinity;
       for (let c = 0; c < h.vocab; c++) if (h.inter1[row + c] > bp) { bp = h.inter1[row + c]; best = c; }
-      if (best === prev) continue;
-      prev = best;
-      if (best === 0) continue;
-      const tok = TOKENS[best - 1];
-      const p = Math.exp(bp);
-      let alt = "";
-      if (VOWELS.includes(tok)) {
-        let rv = "", rp = 0;
-        for (const v of VOWELS) {
-          if (v === tok) continue;
-          const q = Math.exp(h.inter1[row + TOKENS.indexOf(v) + 1]);
-          if (q > rp) { rp = q; rv = v; }
-        }
-        if (rp >= 0.1) alt = `/${rv}${short(rp)}`;
+      if (best !== prev) {
+        flush();
+        if (prev === 0 && blank >= 6) out.push(`_${blank}`);
+        prev = best;
+        blank = 0;
+        if (best !== 0) run = { f: h.startFrame + f, n: 0, tok: TOKENS[best - 1], p: 0, alt: "", altP: 0, gem: 0 };
       }
-      out.push(`${h.startFrame + f}:${tok}${p < 0.6 ? `(${short(p)})` : ""}${alt}`);
+      if (best === 0) { blank++; continue; }
+      const r = run!;
+      r.n++;
+      r.p = Math.max(r.p, Math.exp(bp));
+      if (VOWELS.includes(r.tok))
+        for (const v of VOWELS) {
+          if (v === r.tok) continue;
+          const q = Math.exp(h.inter1[row + TOKENS.indexOf(v) + 1]);
+          if (q > r.altP) { r.altP = q; r.alt = v; }
+        }
+      else if (gem && h.aux) {
+        // The 20 ms heads: aux frames 2F and 2F+1 fall inside 40 ms frame F.
+        for (const a of [2 * (h.startFrame + f), 2 * (h.startFrame + f) + 1]) {
+          const k = a - h.aux.startFrame;
+          if (k >= 0 && k < h.aux.nFrames) r.gem = Math.max(r.gem, gem[k]);
+        }
+      }
     }
   }
+  flush();
   return out.join(" ");
 }
 

@@ -34,7 +34,21 @@ describe("earlyLine", () => {
       return r;
     };
     const inter1 = [row({ ل: 0.9 }), row({ ل: 0.8 }), row({ _: 0.9 }), row({ i: 0.74, a: 0.25 }), row({ م: 0.5, _: 0.4 })].flat();
-    expect(earlyLine([{ frameMs: 40, phonemes: [], heads: { startFrame: 30, nFrames: 5, vocab, inter1 } }])).toBe("30:ل 33:i/a.25 34:م(.5)");
+    expect(earlyLine([{ frameMs: 40, phonemes: [], heads: { startFrame: 30, nFrames: 5, vocab, inter1 } }])).toBe("30:ل^2 33:i/a.25 34:م(.5)");
+  });
+
+  it("adds the shadda head's P(geminated) to consonants, and long silences", () => {
+    const vocab = TOKENS.length + 1;
+    const row = (probs: Record<string, number>) => {
+      const r = new Array(vocab).fill(Math.log(1e-6));
+      for (const [t, p] of Object.entries(probs)) r[t === "_" ? 0 : id(t)] = Math.log(p);
+      return r;
+    };
+    const rows = [row({ ب: 0.9 }), row({ ب: 0.9 }), ...Array(7).fill(row({ _: 0.9 })), row({ u: 0.9 })];
+    // 20 ms frames: two per 40 ms frame, from 2 x 10 = 20.
+    const gem = [0.1, 0.83, 0.4, 0.2, ...Array(16).fill(0)];
+    const line = earlyLine([{ frameMs: 40, phonemes: [], heads: { startFrame: 10, nFrames: 10, vocab, inter1: rows.flat(), aux: { startFrame: 20, nFrames: 20, gem } } }]);
+    expect(line).toBe("10:ب^2~.83 _7 19:u");
   });
 });
 
