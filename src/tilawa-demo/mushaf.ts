@@ -45,6 +45,8 @@ export interface Mushaf {
   mark(surah: number, ayah: number, word: number, on: boolean): void;
   /** Tilawati: erases every mistake drawn: this take's and earlier sittings', and the warnings. */
   clearMarks(): void;
+  /** Tilawati: hifz mode: the words not recited yet are hidden (see hifz.ts). */
+  hide(on: boolean): void;
   /** Tilawati: a harakat or madd warning on a word (display index), in orange. */
   warn(surah: number, ayah: number, word: number): void;
   /** Tilawati: mistakes from earlier sittings ("surah:ayah:displayWord"), in a softer red until replaced. */
@@ -146,7 +148,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
+  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, hidden: false };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -744,6 +746,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       lights.pasts.clear();
       lights.warns.clear();
       lights.pastWarns.clear();
+      bump();
+    },
+    hide(on) {
+      if (lights.hidden === on) return;
+      lights.hidden = on;
       bump();
     },
     warn(s, a, w) {
