@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADOPT_AYAHS, AHEAD, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
+import { ADOPT_AYAHS, ADOPT_WORDS, AHEAD_WORDS, BACK, LEAVE_MS, PlaceGuard } from "../src/place-guard";
 
 // Ten ayahs a page: ayahs 0-9 on page 1, 10-19 on page 2, and so on.
 const page = (i: number) => Math.floor(i / 10) + 1;
@@ -21,7 +21,7 @@ describe("PlaceGuard", () => {
   it("starts on the resumed place: a lock elsewhere is a jump, not the first lock", () => {
     const g = new PlaceGuard(page, 12);
     expect(g.anchor).toBe(12);
-    expect(g.check(14, 0)).toBe("follow");
+    expect(g.check(14, 0, 6, 9)).toBe("follow"); // Tilawa needs a few words to find the place
     expect(g.check(400, 100)).toBe("pending");
   });
 
@@ -37,11 +37,66 @@ describe("PlaceGuard", () => {
     expect(g.check(20, 20)).toBe("follow"); // the top of the page
   });
 
-  it("allows a short skip ahead (the checker reports it), but not a long one", () => {
+  it("follows a few words ahead, in the ayah or into the next one", () => {
     const g = new PlaceGuard(page);
-    g.check(18, 0);
-    expect(g.near(18 + AHEAD)).toBe(true);
-    expect(g.near(18 + AHEAD + 10)).toBe(false);
+    g.check(18, 0, 4, 10);
+    expect(g.check(18, 100, 5 + AHEAD_WORDS, 10)).toBe("follow"); // passed over AHEAD_WORDS words
+    expect(g.check(19, 200, 0, 8)).toBe("follow"); // the last word, then the next ayah
+    expect(g.check(19, 300, 4, 8)).toBe("follow");
+    expect(g.check(20, 400, 0, 8)).toBe("follow"); // three words left behind: across a page too
+  });
+
+  it("calls a lock further ahead a jump, even in the same ayah or the next one, or later on the page", () => {
+    const at = (word: number) => { const g = new PlaceGuard(page); g.check(12, 0, word, 17); return g; };
+    expect(at(4).check(12, 100, 5 + AHEAD_WORDS + 1, 17)).toBe("pending");
+    // The reciter at word 8 of 17; Tilawa locks on word 10 of the next ayah (al-Baqara 13 → 14).
+    const g = at(8);
+    expect(g.check(13, 100, 10, 12)).toBe("pending");
+    expect(g.check(13, 100 + LEAVE_MS, 10, 12)).toBe("left");
+    expect(g.anchor).toBe(12);
+    expect(at(16).check(15, 100, 0, 5)).toBe("pending"); // later on the same page
+  });
+
+  it("follows a lock that was wrong once the words go on one after another over there (an-Nur 61: 22, then 40…)", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 22, 90);
+    expect(ADOPT_WORDS).toBe(3);
+    expect(g.check(12, 100, 40, 90)).toBe("pending");
+    expect(g.check(12, 400, 41, 90)).toBe("pending");
+    expect(g.check(12, 700, 42, 90)).toBe("follow");
+    expect(g.check(12, 900, 43, 90)).toBe("follow");
+  });
+
+  it("does not count a lock that stays on one word, or hops about, as words going on", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 2, 17);
+    g.check(13, 100, 10, 12);
+    g.check(13, 200, 10, 12);
+    g.check(12, 300, 14, 17);
+    expect(g.check(13, 300 + LEAVE_MS, 10, 12)).toBe("left");
+  });
+
+  it("follows on when Tilawa lost the place for a few words, even past LEAVE_MS, without a beep", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 5, 40);
+    expect(g.check(12, 1000, 11, 40)).toBe("pending");
+    expect(g.check(12, 2000, 12, 40)).toBe("pending");
+    expect(g.check(12, 3000, 13, 40)).toBe("follow");
+  });
+
+  it("measures forward from the furthest place reached: a stray lock back doesn't make the next word a jump", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 9, 17);
+    expect(g.check(11, 100, 3, 10)).toBe("follow");
+    expect(g.check(12, 200, 10, 17)).toBe("follow");
+  });
+
+  it("follows the reciter back to repeat words, then on from there", () => {
+    const g = new PlaceGuard(page);
+    g.check(12, 0, 9, 17);
+    expect(g.check(12, 100, 2, 17)).toBe("follow");
+    for (let w = 3; w <= 11; w++) expect(g.check(12, 100 * w, w, 17)).toBe("follow");
+    expect(g.check(12, 2000, 16, 17)).toBe("pending"); // past the furthest reached by more than AHEAD_WORDS
   });
 
   it("calls a jump to another page or surah a mistake, once it holds, and stays put", () => {
