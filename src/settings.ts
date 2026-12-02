@@ -6,17 +6,20 @@ export interface Settings {
   onMistake: "continue" | "stop";
   /** Record what the model hears in each take, as a report to copy (see diagnostics.ts). */
   diagnostics: boolean;
-  /** Orange warnings for harakat and madd heard wrong (experimental, see harakat.ts). */
+  /** Orange warnings for harakat and madd heard wrong (experimental, see harakat.ts). On by default. */
   harakat: boolean;
   /** Hifz mode: while reciting, the words stay hidden until recited (a toggle in the player). */
   hideWords: boolean;
 }
 
 const KEY = "tilawati-settings";
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false };
+/** 2: the orange warnings became on by default. Settings saved before (any change saved them all) were off, so they
+ * turn on once. */
+const VERSION = 2;
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false };
 
 export function loadSettings(): Settings {
-  let raw: Partial<Record<keyof Settings, unknown>> = {};
+  let raw: Partial<Record<keyof Settings | "v", unknown>> = {};
   try {
     raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
   } catch {
@@ -27,14 +30,14 @@ export function loadSettings(): Settings {
     volume: typeof raw.volume === "number" && raw.volume > 0 && raw.volume <= 1 ? raw.volume : DEFAULTS.volume,
     onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
-    harakat: typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
+    harakat: raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
     hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
   };
 }
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, v: VERSION }));
   } catch {
     /* private mode or full: keep going with in-memory values */
   }
