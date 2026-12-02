@@ -7,7 +7,12 @@ import type { PreparedMicrophone } from "@tilawa/core/web";
  */
 export function prepareMic(after?: Promise<unknown>): PreparedMicrophone | null {
   if (typeof AudioContext === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
-  const context = new AudioContext();
+  let context: AudioContext;
+  try {
+    context = new AudioContext();
+  } catch {
+    return null; // too many contexts open (iOS): listen() opens its own
+  }
   void context.resume().catch(() => {});
   // Tilawati: `after`: the microphone is asked for once the take before has let its own go (if it never does, the
   // stream is never asked for). On iOS, a stream opened

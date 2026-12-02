@@ -83,6 +83,11 @@ describe("reports", () => {
     expect(r).toContain("early: -");
   });
 
+  it("says how the microphone's sound came through, when known", () => {
+    expect(buildReport(log)).not.toContain("mic:");
+    expect(buildReport({ ...log, mic: "levels 0 (0 above -50 dB)" })).toContain("\nmic: levels 0 (0 above -50 dB)\n");
+  });
+
   it("keeps the latest takes and clears them", () => {
     for (let i = 0; i < 12; i++) saveReport(`take ${i}`);
     expect(loadReports()).toHaveLength(6);

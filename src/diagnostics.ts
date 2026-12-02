@@ -52,6 +52,8 @@ export interface TakeLog {
   checker: string[];
   /** "1.2s 2:1:1": each new locked word. */
   places: string[];
+  /** How the microphone's sound came through. */
+  mic?: string;
   evidence: Evidence[];
 }
 
@@ -153,6 +155,7 @@ export function buildReport(log: TakeLog): string {
     `recited: ${log.recited.join(" ") || "-"}`,
     `checker: ${log.checker.join(" | ") || "-"}`,
     `places: ${log.places.join(" | ") || "-"}`,
+    ...(log.mic ? [`mic: ${log.mic}`] : []),
     `heard (frame=${log.evidence[0]?.frameMs ?? 40}ms): ${heardLine(log.evidence) || "-"}`,
     `early: ${earlyLine(log.evidence) || "-"}`,
   ].join("\n");
