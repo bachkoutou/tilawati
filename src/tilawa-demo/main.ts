@@ -21,6 +21,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
+import { passed, type At } from "../hifz";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
@@ -64,6 +65,7 @@ if (params.get("hero") !== "field") {
       void loadQuran().then((q) => m.setText(q), () => {});
     };
     syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+    applyHifz();
   }, (e) => {
     // No WebGL2: the field instead.
     console.warn("mushaf unavailable:", e);
@@ -77,6 +79,7 @@ function showField() {
     field = f;
     example = createExample(f, { layer: $("example"), verse: $("example-verse"), status: $("example-status"), note: $("example-note") });
     syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+    applyHifz();
   }, console.error);
 }
 
@@ -660,6 +663,14 @@ class RecitationView {
   }
   private readonly hold = new MistakeStop();
   private holding = false;
+  get isHolding() {
+    return this.holding;
+  }
+  /** Tilawati: hifz mode: the words recited in this take, "ayah index:display word". */
+  private readonly revealed = new Set<string>();
+  private followedAt: At | null = null;
+  /** The word count of the ayah followedAt is in. */
+  private followedWords = 0;
   /** When the held beep last played: it repeats while the reciter carries on, so pocket mode hears it too. */
   private heldBeepAt = -Infinity;
   private readonly droppedIds = new Set<string>();
@@ -835,9 +846,18 @@ class RecitationView {
     const now = this.spans[at], wrap = this.ayah.parentElement!;
     if (now && wrap.scrollHeight > wrap.clientHeight)
       wrap.scrollTo({ top: now.offsetTop - wrap.clientHeight / 2 + now.offsetHeight / 2, behavior: "smooth" });
+    // Tilawati: hifz mode: the words recited in this take, as on the page (see hifz.ts).
+    const here = mushaf ? { i: mushaf.index(w.surah, w.ayah), w: at } : null;
+    if (here && (this.followedAt?.i !== here.i || this.followedAt.w !== here.w)) {
+      const before = this.followedAt, beforeWords = this.followedWords;
+      for (const p of passed(before, here, (i) => (i === here.i ? this.spans.length : i === before?.i ? beforeWords : 0))) this.revealed.add(`${p.i}:${p.w}`);
+      this.followedAt = here;
+      this.followedWords = this.spans.length;
+    }
     this.spans.forEach((s, i) => {
       s.classList.toggle("said", i < at);
       s.classList.toggle("current", i === at);
+      s.classList.toggle("revealed", !!here && this.revealed.has(`${here.i}:${i}`));
     });
     this.ayah.dataset.word = String(w.word);
     mushaf?.follow(w.surah, w.ayah, at);
@@ -1190,7 +1210,7 @@ $("btn-hifz").addEventListener("click", () => {
   settings.hideWords = !settings.hideWords;
   saveSettings(settings);
   applyHifz();
-  if (!take) return;
+  if (!take || take.view.isHolding) return; // the "go back to the mistake" hint stays
   $("hint").hidden = false;
   delete $("hint").dataset.tone;
   $("hint").textContent = settings.hideWords

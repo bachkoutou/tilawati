@@ -15,6 +15,7 @@ import { AR } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
 import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
+import { passed, type At } from "../hifz";
 import type { PageRequest } from "./mushaf/pages.worker";
 
 type Data = { pages: number[]; juz: number[]; lines?: number[][]; verses: Record<string, string> };
@@ -120,6 +121,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const pageOf = (i: number) => lastAtOrBefore(data.pages, i) + 1;
   const index = (s: number, a: number) => Math.min(total - 1, (surahStart[s - 1] ?? 0) + a - 1);
   const ref = (i: number) => [surahOf[i] + 1, i - surahStart[surahOf[i]] + 1] as const;
+  /** Tilawati: the word count of ayah i (0 until the text is loaded). */
+  const wordsIn = (i: number) => { const [s, a] = ref(i); return full?.get(`${s}:${a}`)?.words.length ?? 0; };
   let full: QuranText | null = null;
   let lines: string[] | null = null;
   const split: (string[] | undefined)[] = [];
@@ -148,7 +151,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, hidden: false };
+  const lights: Lights = { said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, hidden: false, revealed: new Set() };
+  /** Tilawati: where the last follow() was, for hifz mode's revealed words. */
+  let followedAt: At | null = null;
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -689,7 +694,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     names,
     index,
     page: pageOf,
-    survey() { mode = "rest"; overview = false; clear(); },
+    // Tilawati: at rest (between takes), hifz mode's revealed words start over. A search mid-take keeps them.
+    survey() { mode = "rest"; overview = false; clear(); lights.revealed.clear(); followedAt = null; },
     search(candidates) {
       if (mode === "lock") clear();
       mode = "search";
@@ -734,6 +740,12 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       for (let j = 0; j < w; j++) lights.said.add(`${s}:${a}:${j}`);
       const k = `${s}:${a}:${w}`;
       if (k !== lights.current) { lights.from = lights.current; lights.current = k; lights.since = performance.now(); }
+      // Tilawati: hifz mode: the words recited, one after another (see hifz.ts).
+      const here = { i: i0, w };
+      if (followedAt?.i !== here.i || followedAt.w !== here.w) {
+        for (const p of passed(followedAt, here, wordsIn)) { const [ps, pa] = ref(p.i); lights.revealed.add(`${ps}:${pa}:${p.w}`); }
+        followedAt = here;
+      }
       bump();
     },
     mark(s, a, w, on) {

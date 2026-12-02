@@ -465,6 +465,8 @@ export interface Lights {
   hover: string | null;
   /** Tilawati: hifz mode: words not recited yet aren't drawn (see hifz.ts). */
   hidden?: boolean;
+  /** Tilawati: hifz mode: the words recited in this take (see hifz.ts). Only a new take empties it. */
+  revealed: Set<string>;
 }
 
 /** Tilawati: the ink of a word hifz mode hides: nothing is drawn. */
