@@ -8,7 +8,7 @@ import type { LoadProgress, Microphone, Tilawa } from "@tilawa/core/web";
 import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
-import { AR, t } from "./i18n";
+import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, surahList, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { feedbackUrl, systemName } from "../feedback";
@@ -28,6 +28,10 @@ import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
+import { applyHtmlTexts } from "../i18n-html";
+
+// Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
+applyHtmlTexts(LANG);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Setup

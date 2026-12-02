@@ -1,0 +1,110 @@
+import type { Lang } from "./lang";
+
+/**
+ * index.html's texts in English and French (its Arabic is written in the page). An element marks its text with
+ * data-i18n="key" (data-i18n-html for a text with markup, data-i18n-label / data-i18n-title for those attributes).
+ * test/i18n-html.test.ts checks every key has both and every entry is used.
+ */
+export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
+  "name": { en: "تلاوتي · Tilawati", fr: "تلاوتي · Tilawati" },
+  "tagline": { en: "Focus on your recitation", fr: "Concentrez-vous sur votre récitation" },
+  "tagline-sub": { en: "Recite from memory, we follow you word by word", fr: "Récitez de mémoire, nous vous suivons mot à mot" },
+  "demo-title": { en: "Try a recitation", fr: "Essayez une récitation" },
+  "example": { en: "Example", fr: "Exemple" },
+  "listening": { en: "Listening", fr: "À l'écoute" },
+  "hint-start": { en: "Recite a few words, and Tilawa will find your place.", fr: "Récitez quelques mots, et Tilawa trouvera votre passage." },
+  "on-device": { en: "On-device", fr: "Sur l'appareil" },
+  "notes-title": { en: "Worth a second look", fr: "À revoir" },
+  "loading": { en: "Getting ready…", fr: "Préparation…" },
+  "loading-detail": { en: "A one-time download. Next time Tilawa starts at once, even offline.", fr: "Un seul téléchargement. La prochaine fois, Tilawa démarre aussitôt, même hors ligne." },
+  "loading-label": { en: "Getting ready", fr: "Préparation" },
+  "cancel": { en: "Cancel", fr: "Annuler" },
+  "load-error": { en: "Tilawa couldn't get ready.", fr: "Tilawa n'a pas pu se préparer." },
+  "load-error-detail": { en: "Check your connection and try again. What was downloaded is kept.", fr: "Vérifiez votre connexion et réessayez. Ce qui a été téléchargé est conservé." },
+  "retry": { en: "Try again", fr: "Réessayer" },
+  "mic-pending": { en: "Allow the microphone", fr: "Autorisez le micro" },
+  "mic-pending-detail": { en: "Choose “Allow” in the browser's prompt. If it doesn't appear, look for the icon next to the address bar.", fr: "Choisissez « Autoriser » dans la fenêtre du navigateur. Si elle n'apparaît pas, regardez l'icône à côté de la barre d'adresse." },
+  "mic-blocked": { en: "The microphone is blocked.", fr: "Le micro est bloqué." },
+  "listening-detail": { en: "Recite from anywhere. The sound stays on your device.", fr: "Récitez depuis n'importe quel passage. Le son reste sur votre appareil." },
+  "replay": { en: "Start over", fr: "Recommencer" },
+  "stop": { en: "Stop", fr: "Arrêter" },
+  "new-take": { en: "Save and start a new session", fr: "Enregistrer et commencer une nouvelle séance" },
+  "erase": { en: "Clear this session's mistakes", fr: "Effacer les erreurs de la séance" },
+  "hifz-label": { en: "Hifz mode: hide the words until you recite them", fr: "Mode hifz : masquer les mots jusqu'à ce que vous les récitiez" },
+  "hifz": { en: "Hifz mode", fr: "Mode hifz" },
+  "pocket": { en: "Pocket mode", fr: "Mode poche" },
+  "sessions": { en: "Sessions", fr: "Séances" },
+  "new-session": { en: "New session", fr: "Nouvelle séance" },
+  "from-anywhere": { en: "From anywhere", fr: "Depuis n'importe où" },
+  "from-anywhere-detail": { en: "Recite from wherever you like: تلاوتي Tilawati finds your place and follows you.", fr: "Récitez où vous voulez : تلاوتي Tilawati trouve votre passage et vous suit." },
+  "start": { en: "Start", fr: "Commencer" },
+  "passage": { en: "A passage", fr: "Un passage" },
+  "passage-detail": { en: "Choose the surah and ayahs: تلاوتي Tilawati flags any missing, extra or different word.", fr: "Choisissez la sourate et les versets : تلاوتي Tilawati signale tout mot manquant, ajouté ou différent." },
+  "surah": { en: "Surah", fr: "Sourate" },
+  "loading-list": { en: "Loading…", fr: "Chargement…" },
+  "from-ayah": { en: "From ayah", fr: "Du verset" },
+  "to-ayah": { en: "To ayah", fr: "Au verset" },
+  "start-passage": { en: "Start this passage", fr: "Commencer ce passage" },
+  "about-1": { en: "Recite the Quran from memory, and تلاوتي Tilawati follows you word by word on the mushaf. If a word is dropped or different, it lights up in red with a beep: you correct it and go on.", fr: "Récitez le Coran de mémoire, et تلاوتي Tilawati vous suit mot à mot sur le mushaf. Si un mot manque ou diffère, il s'allume en rouge avec un bip : vous corrigez et continuez." },
+  "about-2": { en: "Your voice never leaves your device: the recognition runs on your phone, with no accounts and no servers. Your sessions are kept with you.", fr: "Votre voix ne quitte jamais votre appareil : la reconnaissance se fait sur votre téléphone, sans compte ni serveur. Vos séances restent chez vous." },
+  "share": { en: "Share تلاوتي Tilawati with your loved ones", fr: "Partagez تلاوتي Tilawati avec vos proches" },
+  "share-note": { en: "Link copied. Paste it wherever you like.", fr: "Lien copié. Collez-le où vous voulez." },
+  "feedback-feature": { en: "💡 Suggest a feature", fr: "💡 Proposer une idée" },
+  "feedback-bug": { en: "🐞 Report a problem", fr: "🐞 Signaler un problème" },
+  "feedback-note": { en: "On GitHub, with an account there. Nothing is sent from the app.", fr: "Sur GitHub, avec un compte. Rien n'est envoyé depuis l'application." },
+  "author": { en: "Made by <bdi>Anis Berejeb</bdi>", fr: "Créé par <bdi>Anis Berejeb</bdi>" },
+  "project-page": { en: "Project page", fr: "Page du projet" },
+  "code-on-github": { en: "Code on GitHub", fr: "Code sur GitHub" },
+  "settings": { en: "Settings", fr: "Réglages" },
+  "beep": { en: "Beep", fr: "Bip sonore" },
+  "beep-on": { en: "A beep at every mistake", fr: "Un bip à chaque erreur" },
+  "volume": { en: "Volume", fr: "Volume" },
+  "test-beep": { en: "Test the beep", fr: "Tester le bip" },
+  "volume-tip": { en: "Still too quiet? Turn the iPhone's volume up with its side buttons while listening.", fr: "Toujours trop faible ? Montez le volume de l'iPhone avec ses boutons latéraux pendant l'écoute." },
+  "on-mistake": { en: "On a mistake", fr: "En cas d'erreur" },
+  "on-mistake-continue": { en: "Keep going: the mistake is marked in red and you go on", fr: "Continuer : l'erreur est marquée en rouge et vous poursuivez" },
+  "on-mistake-stop": { en: "Stop at the mistake: it won't follow you until you go back and say the word again", fr: "S'arrêter à l'erreur : le suivi attend que vous reveniez répéter le mot" },
+  "pocket-detail": { en: "A black screen, still listening. Double-tap or long-press to leave. Don't lock the phone with the side button: the microphone would stop.", fr: "Écran noir, l'écoute continue. Touchez deux fois ou appuyez longuement pour sortir. Ne verrouillez pas le téléphone avec le bouton latéral : le micro s'arrêterait." },
+  "harakat": { en: "Harakat and madd warnings (experimental)", fr: "Alertes de harakat et de madd (expérimental)" },
+  "harakat-on": { en: "Color in orange what sounds like a different haraka, a madd said short, or a madd added", fr: "Colorer en orange ce qui semble une haraka différente, un madd trop court ou un madd ajouté" },
+  "harakat-detail": { en: "A warning only: no beep, no stop. A word's last haraka is flagged when heard as another one; stopping on it isn't a mistake. Starts with the next recitation.", fr: "Simple alerte : ni bip ni arrêt. La dernière haraka d'un mot est signalée si une autre est entendue ; s'arrêter dessus n'est pas une erreur. S'applique dès la prochaine récitation." },
+  "diagnostics": { en: "Diagnostics (experimental)", fr: "Diagnostic (expérimental)" },
+  "diag-on": { en: "Record what the model hears in each recitation", fr: "Enregistrer ce que le modèle entend à chaque récitation" },
+  "diag-detail": { en: "It stays on your device. After reciting, copy the report and send it. Recording starts with the next recitation, and a recitation stops after 10 minutes.", fr: "Il reste sur votre appareil. Après la récitation, copiez le rapport et envoyez-le. L'enregistrement commence à la prochaine récitation, qui s'arrête après 10 minutes." },
+  "diag-copy": { en: "Copy the report", fr: "Copier le rapport" },
+  "diag-clear": { en: "Clear the reports", fr: "Effacer les rapports" },
+  "tech": { en: "Technical details", fr: "Détails techniques" },
+  "runs-on": { en: "Runs on", fr: "Fonctionne avec" },
+  "tech-backend": { en: "Not loaded yet. Tilawa uses WebGPU when available, otherwise WebAssembly.", fr: "Pas encore chargé. Tilawa utilise WebGPU si disponible, sinon WebAssembly." },
+  "tech-detail": { en: "Flags different, missing and extra words, and skipped passages. It doesn't judge pronunciation or tajweed for now. Your voice stays on your device.", fr: "Signale les mots différents, manquants ou ajoutés, et les passages sautés. N'évalue pas encore la prononciation ni le tajwid. Votre voix reste sur votre appareil." },
+  "credit": { en: "Built on the open-source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> project (code MIT, model CC BY 4.0).", fr: "Construit sur le projet open source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> (code MIT, modèle CC BY 4.0)." },
+  "nav": { en: "Navigation", fr: "Navigation" },
+  "continue": { en: "Continue", fr: "Continuer" },
+  "more": { en: "More", fr: "Plus" },
+  "reading": { en: "Reading", fr: "Lecture" },
+  "about": { en: "About", fr: "À propos" },
+};
+
+/** Puts the page's texts in `lang` (Arabic: as written). Call first, before code sets texts of its own. */
+export function applyHtmlTexts(lang: Lang, root: ParentNode = document): void {
+  if (lang === "ar") return;
+  const text = (key: string | undefined) => (key && HTML_TEXTS[key]?.[lang]) || null;
+  for (const el of root.querySelectorAll<HTMLElement>("[data-i18n]")) {
+    const v = text(el.dataset.i18n);
+    if (v !== null) el.textContent = v;
+  }
+  // Static texts from this file only, never from input.
+  for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-html]")) {
+    const v = text(el.dataset.i18nHtml);
+    if (v !== null) el.innerHTML = v;
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-label]")) {
+    const v = text(el.dataset.i18nLabel);
+    if (v !== null) el.setAttribute("aria-label", v);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-title]")) {
+    const v = text(el.dataset.i18nTitle);
+    if (v !== null) el.setAttribute("title", v);
+  }
+  document.title = HTML_TEXTS.name[lang];
+}
