@@ -58,8 +58,34 @@ describe("HarakatWatch on real recitations", () => {
     expect(got.length).toBeLessThanOrEqual(6); // a false warning or two at most
   });
 
-  it("finds تُعقلون in an-Nur 61", () => {
-    expect(replay("nur-61")).toEqual(expect.arrayContaining(["24:61:76 haraka"]));
+  it("finds تُعقلون in an-Nur 61, and judges nothing before where the reciter began (word 26)", () => {
+    const got = replay("nur-61");
+    expect(got).toEqual(expect.arrayContaining(["24:61:76 haraka"]));
+    expect(got.filter((w) => Number(w.split(" ")[0].split(":")[2]) < 26)).toEqual([]);
+  });
+});
+
+describe("HarakatWatch locks", () => {
+  // Al-Fatiha 1:2: ءaلحaمدu|لiلAهi|رaبi|لعAلaمIن, said with الحِمد (frames 10…).
+  const said = "ءaلحiمدulilAهiرaبiلعAلaمIن".replace("lil", "لiل");
+  const tokens = (from: number) => [...said].map((tok, k) => ({ frame: from + 2 * k, tok, p: 0.9, vowels: { [tok]: 0.9 } }));
+
+  it("keeps the sounds of a word the tracker skipped", () => {
+    const w = new HarakatWatch(words);
+    const i = indexOf(1, 2, 1);
+    w.add(tokens(10));
+    expect(w.lock(i, 0)).toEqual([]);
+    expect(w.lock(i + 1, 24 * 40)).toEqual([]);
+    // Word i+2 is never locked: the next lock is i+3.
+    expect(w.lock(i + 3, 50 * 40).map(name)).toEqual(["1:2:1 haraka"]);
+  });
+
+  it("judges nothing when the sounds don't line up up to the place", () => {
+    const w = new HarakatWatch(words);
+    w.add(tokens(10));
+    // Locked far away from what was said: nothing matches there.
+    expect(w.lock(indexOf(2, 255, 10), 60 * 40)).toEqual([]);
+    expect(w.finish()).toEqual([]);
   });
 });
 

@@ -289,6 +289,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       if (kept) current.events.push(e);
       if (current.harakat) followHarakat(current, e, kept);
       if (current.diag) noteForReport(current.diag, e, kept);
+      // Recording with nothing to read it (reference unavailable, setting changed between takes): let it go.
+      else if (!current.harakat) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
     });
     try {
       const mic = prepared ? { onLevel: meter, prepared } : { onLevel: meter };

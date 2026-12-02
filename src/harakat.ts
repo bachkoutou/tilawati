@@ -42,7 +42,12 @@ export interface Words {
 /** Decodes the early layer's rows: per frame its likeliest token, blanks skipped, repeats merged. */
 export function decodeEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }, carry: { prev: number; open: EarlyToken | null }): EarlyToken[] {
   const out: EarlyToken[] = [];
-  if (!h.inter1) return out;
+  if (!h.inter1) {
+    // A gap: what comes next is a new sound, whatever it is.
+    carry.prev = -1;
+    carry.open = null;
+    return out;
+  }
   for (let f = 0; f < h.nFrames; f++) {
     const row = f * h.vocab;
     let best = 0, bp = -Infinity;
@@ -65,6 +70,8 @@ export function decodeEarly(h: { startFrame: number; nFrames: number; vocab: num
 
 /** How sure the early layer must be of the vowel it heard, and how unsure of the expected one. */
 export const HEARD_MIN = 0.5;
+/** At the first lock of a take, how many words before it may be judged. */
+const FIRST_BACK = 6;
 export const EXPECTED_MAX = 0.25;
 
 type Exp = { tok: string; word: number; judged: boolean };
@@ -144,6 +151,10 @@ export class HarakatWatch {
 
   /** A locked word (global index) at this time. Returns new warnings for words now behind the reciter. */
   lock(word: number, timeMs: number): Warning[] {
+    return this.judgeUpTo(word, timeMs, false);
+  }
+
+  private judgeUpTo(word: number, timeMs: number, end: boolean): Warning[] {
     if (word === this.last) return [];
     const prev = this.last;
     this.last = word;
@@ -160,12 +171,19 @@ export class HarakatWatch {
     }
     const until = word - 2; // the last word to judge now
     if (until <= this.done) return [];
-    const first = Math.max(this.done + 1, until - 10);
+    // The first lock: Tilawa found the place a few words in. Only those few words before it are judged, and only
+    // where the sounds line up without a break up to the place (repeated phrases elsewhere in the ayah can't match).
+    const first = prev < 0 ? Math.max(0, word - FIRST_BACK) : Math.max(this.done + 1, until - 10);
     // The words before `first` and around `word` give the alignment room on both sides.
     const exp = expected(this.words, Math.max(0, first - 2), Math.min(this.words.count - 1, word));
     const stretch = this.heard.filter((t) => t.frame >= this.from && t.frame <= frame);
     const out: Warning[] = [];
-    for (const [i, j] of align(exp, stretch)) {
+    const pairs = align(exp, stretch);
+    // The stretch that matched must reach past the words judged, up to where the reciter is: otherwise it matched
+    // something else (a phrase that repeats), and nothing is judged.
+    const reached = pairs.length ? exp[pairs[pairs.length - 1][0]].word : -1;
+    // At the end of the take, the last word is the place itself.
+    for (const [i, j] of reached > until || (end && reached === until) ? pairs : []) {
       const e = exp[i];
       if (!e.judged || e.word < first || e.word > until || this.flagged.has(e.word)) continue;
       const kind = judge(e.tok, stretch[j]);
@@ -175,7 +193,9 @@ export class HarakatWatch {
     }
     this.done = until;
     // The next stretch starts a second before the first word still to judge was locked (a pause can come after it).
-    this.from = Math.max(0, (this.locks.get(until + 1) ?? frame) - 25);
+    // If the tracker skipped that word, the stretch stays where it was, so its sounds aren't lost.
+    const next = this.locks.get(until + 1);
+    if (next !== undefined) this.from = Math.max(0, next - 25);
     for (const w of this.locks.keys()) if (w <= until) this.locks.delete(w);
     this.trim();
     return out;
@@ -186,7 +206,7 @@ export class HarakatWatch {
     if (this.last < 0) return [];
     const last = this.last;
     this.last = -1;
-    return this.lock(last + 2, Number.MAX_SAFE_INTEGER / 2);
+    return this.judgeUpTo(last + 2, Number.MAX_SAFE_INTEGER / 2, true);
   }
 
   /** Forgets what is well behind. */

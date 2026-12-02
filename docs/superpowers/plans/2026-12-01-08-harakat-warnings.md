@@ -13,6 +13,6 @@ caught yet: an added madd, a dropped shadda (they need durations).
 - [x] 2. `phonemes.txt` built from Tilawa's reference at build time (vite plugin).
 - [x] 3. Setting «تنبيهات التشكيل والمد (تجريبي)», off by default; the engine records evidence when it's on, and the
   take lets each chunk go once read (unless diagnostics keep them). Orange on the mushaf and the ayah; erase clears it.
-- [ ] 4. `/code-review` and fixes.
+- [x] 4. `/code-review` and fixes.
 - [ ] 5. On the iPhone: false warnings on a correct recitation? Deliberate mistakes found?
 - [ ] 6. Later: keep warnings with the session; added madd and shadda from durations.
