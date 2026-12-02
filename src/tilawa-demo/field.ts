@@ -4,7 +4,7 @@
  * to that place. The example on the idle page and the live session use the same calls.
  */
 
-import { AR } from "./i18n";
+import { AR, LANG } from "./i18n";
 
 type Data = { names: string[]; namesAr: string[]; ayahs: number[]; words: number[] };
 
@@ -157,7 +157,7 @@ export async function createField(canvas: HTMLCanvasElement, tip?: HTMLElement, 
     hover = lo;
     const s = surahOf[lo];
     const ref = `${names[s]} ${s + 1}:${lo - surahStart[s] + 1}`;
-    tip.textContent = AR ? `${ref}، ${words[lo]} كلمة` : `${ref}, ${words[lo]} ${words[lo] === 1 ? "word" : "words"}`;
+    tip.textContent = AR ? `${ref}، ${words[lo]} كلمة` : LANG === "fr" ? `${ref}, ${words[lo]} ${words[lo] === 1 ? "mot" : "mots"}` : `${ref}, ${words[lo]} ${words[lo] === 1 ? "word" : "words"}`;
     tip.hidden = false;
     tip.style.transform = `translate(${Math.max(8, Math.min(W - tip.offsetWidth - 8, x - tip.offsetWidth / 2))}px, ${Math.max(4, y - 44)}px)`;
   }

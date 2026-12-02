@@ -1,3 +1,5 @@
+import { isLang, type Lang } from "./lang";
+
 export interface Settings {
   beepOn: boolean;
   /** 0.05 to 1. */
@@ -10,13 +12,15 @@ export interface Settings {
   harakat: boolean;
   /** Hifz mode: while reciting, the words stay hidden until recited (a toggle in the player). */
   hideWords: boolean;
+  /** The interface's language; null: the browser's (see lang.ts). */
+  lang: Lang | null;
 }
 
 const KEY = "tilawati-settings";
 /** 2: the orange warnings became on by default. Settings saved before (any change saved them all) were off, so they
  * turn on once. */
 const VERSION = 2;
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false };
+const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false, lang: null };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings | "v", unknown>> = {};
@@ -32,6 +36,7 @@ export function loadSettings(): Settings {
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
     harakat: raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
     hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
+    lang: isLang(raw.lang) ? raw.lang : DEFAULTS.lang,
   };
 }
 

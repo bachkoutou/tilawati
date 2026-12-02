@@ -11,7 +11,7 @@
  */
 
 import "./mushaf.css";
-import { AR } from "./i18n";
+import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
 import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
@@ -291,7 +291,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const thickness = (pagesOnSide: number) => Math.max(1.5, (pagesOnSide / PAGES) * pw * 0.065);
 
   function edges() {
-    root.setAttribute("aria-label", AR ? `مصحف مفتوح على الصفحتين ${arabicDigits(at)} و${arabicDigits(at + 1)}. استخدم الأسهم لتقليب الصفحات.` : `A mushaf open at pages ${at} and ${at + 1}. Use the arrow keys to turn the pages.`);
+    root.setAttribute("aria-label", t(`A mushaf open at pages ${at} and ${at + 1}. Use the arrow keys to turn the pages.`, `مصحف مفتوح على الصفحتين ${arabicDigits(at)} و${arabicDigits(at + 1)}. استخدم الأسهم لتقليب الصفحات.`, `Un mushaf ouvert aux pages ${at} et ${at + 1}. Utilisez les flèches pour tourner les pages.`));
   }
 
   // ------------------------------------------------------------------------------------------- Turning

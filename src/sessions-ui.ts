@@ -1,3 +1,4 @@
+import { AR, LANG, t } from "./tilawa-demo/i18n";
 import { ayahRuns, deleteSession, loadSessions, renameSession, type SavedMistake, type SessionRecord } from "./sessions";
 
 /** What the list needs from the app: names and words from the Quran text, and how to resume. */
@@ -18,18 +19,20 @@ export interface SessionsDeps {
   hasLiveMistakes?(id: string): boolean;
 }
 
-const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+/** Arabic-Indic digits in Arabic, Western ones otherwise. */
+const digits = (n: number) => (AR ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]) : String(n));
 
 export function formatDuration(seconds: number): string {
   const min = Math.floor(seconds / 60);
-  if (min < 1) return "أقل من دقيقة";
+  if (min < 1) return t("under a minute", "أقل من دقيقة", "moins d'une minute");
   const h = Math.floor(min / 60), m = min % 60;
+  if (!AR) return h ? `${h} h ${m} min` : `${m} min`;
   return h ? `${digits(h)} س ${digits(m)} د` : `${digits(m)} د`;
 }
 
 function formatDate(ms: number): string {
   try {
-    return new Date(ms).toLocaleString("ar", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    return new Date(ms).toLocaleString(LANG, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   } catch {
     return new Date(ms).toISOString().slice(0, 16).replace("T", " ");
   }
@@ -44,19 +47,23 @@ function arabicCount(n: number, plural: string, accusative: string, singular: st
 }
 
 function warningCount(n: number): string {
+  if (LANG === "en") return n === 1 ? "1 warning" : `${n} warnings`;
+  if (LANG === "fr") return n === 1 ? "1 alerte" : `${n} alertes`;
   if (n === 1) return "تنبيه واحد";
   if (n === 2) return "تنبيهان";
   return `${digits(n)} ${arabicCount(n, "تنبيهات", "تنبيهًا", "تنبيه")}`;
 }
 
 function mistakeCount(n: number): string {
+  if (LANG === "en") return n === 0 ? "no mistakes" : n === 1 ? "1 mistake" : `${n} mistakes`;
+  if (LANG === "fr") return n === 0 ? "aucune erreur" : n === 1 ? "1 erreur" : `${n} erreurs`;
   if (n === 0) return "بلا أخطاء";
   if (n === 1) return "خطأ واحد";
   if (n === 2) return "خطآن";
   return `${digits(n)} ${arabicCount(n, "أخطاء", "خطأً", "خطأ")}`;
 }
 
-export const sessionTitle = (s: SessionRecord) => s.name || `جلسة ${formatDate(s.createdAt)}`;
+export const sessionTitle = (s: SessionRecord) => s.name || t(`Session ${formatDate(s.createdAt)}`, `جلسة ${formatDate(s.createdAt)}`, `Séance ${formatDate(s.createdAt)}`);
 
 type Props = { className?: string; textContent?: string; type?: string; value?: string; placeholder?: string; lang?: string; data?: Record<string, string> };
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -72,7 +79,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ..
 export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
   const sessions = loadSessions();
   if (!sessions.length) {
-    root.replaceChildren(el("li", { className: "sessions-empty" }, "لا جلسات بعد. ابدأ تلاوة وستُحفظ هنا."));
+    root.replaceChildren(el("li", { className: "sessions-empty" }, t("No sessions yet. Start a recitation and it will be saved here.", "لا جلسات بعد. ابدأ تلاوة وستُحفظ هنا.", "Pas encore de séance. Commencez une récitation, elle sera enregistrée ici.")));
     return;
   }
   root.replaceChildren(...sessions.map((s) => item(s)));
@@ -82,7 +89,7 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const runs = ayahRuns(s.ayahs).map(deps.runLabel);
     const meta = el("p", { className: "session-meta" },
       `${formatDate(s.updatedAt)} · ${formatDuration(s.seconds)} · ${mistakeCount(s.mistakes.length)}${s.warnings.length ? ` · ${warningCount(s.warnings.length)}` : ""}`);
-    const range = el("p", { className: "session-range" }, runs.length ? runs.join("، ") : "لم يُحدَّد موضع بعد");
+    const range = el("p", { className: "session-range" }, runs.length ? runs.join(t(", ", "، ", ", ")) : t("No place found yet", "لم يُحدَّد موضع بعد", "Aucun passage trouvé encore"));
 
     // Each mistake (and each harakat warning) opens its page in the mushaf, in mushaf order.
     const list = (all: SavedMistake[], summary: string, data: string, warn: boolean) => {
@@ -99,15 +106,15 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       if (!all.length) d.hidden = true;
       return d;
     };
-    const mistakes = list(s.mistakes, "الأخطاء: اضغط كلمةً لتراها في المصحف", "mistakes", false);
-    const warnings = list(s.warnings, "تنبيهات التشكيل والمد (تجريبي)", "warnings", true);
+    const mistakes = list(s.mistakes, t("Mistakes: tap a word to see it in the mushaf", "الأخطاء: اضغط كلمةً لتراها في المصحف", "Erreurs : touchez un mot pour le voir dans le mushaf"), "mistakes", false);
+    const warnings = list(s.warnings, t("Harakat and madd warnings (experimental)", "تنبيهات التشكيل والمد (تجريبي)", "Alertes de harakat et de madd (expérimental)"), "warnings", true);
 
-    const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: "متابعة", data: { action: "resume" } });
+    const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: t("Continue", "متابعة", "Continuer"), data: { action: "resume" } });
     resume.addEventListener("click", () => deps.onResume(s.id));
 
-    const rename = el("button", { type: "button", className: "session-btn", textContent: "إعادة تسمية", data: { action: "rename" } });
+    const rename = el("button", { type: "button", className: "session-btn", textContent: t("Rename", "إعادة تسمية", "Renommer"), data: { action: "rename" } });
     rename.addEventListener("click", () => {
-      const input = el("input", { type: "text", value: s.name, className: "session-name-input", placeholder: "اسم الجلسة" });
+      const input = el("input", { type: "text", value: s.name, className: "session-name-input", placeholder: t("Session name", "اسم الجلسة", "Nom de la séance") });
       let done = false;
       const finish = (save: boolean) => {
         if (done) return;
@@ -124,9 +131,9 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       input.focus();
     });
 
-    const del = twoTap("delete", "session-delete", "حذف", "اضغط مجددًا للحذف", () => deleteSession(s.id));
+    const del = twoTap("delete", "session-delete", t("Delete", "حذف", "Supprimer"), t("Tap again to delete", "اضغط مجددًا للحذف", "Touchez encore pour supprimer"), () => deleteSession(s.id));
     const erasable = s.mistakes.length > 0 || s.warnings.length > 0 || !!deps.hasLiveMistakes?.(s.id);
-    const erase = erasable ? [twoTap("erase", "session-erase", "مسح الأخطاء", "اضغط مجددًا للمسح", () => deps.onErase(s.id))] : [];
+    const erase = erasable ? [twoTap("erase", "session-erase", t("Erase mistakes", "مسح الأخطاء", "Effacer les erreurs"), t("Tap again to erase", "اضغط مجددًا للمسح", "Touchez encore pour effacer"), () => deps.onErase(s.id))] : [];
 
     return el("li", { className: "session", data: { session: s.id } },
       title, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, resume, rename, ...erase, del));

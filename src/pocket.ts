@@ -1,3 +1,5 @@
+import { t } from "./tilawa-demo/i18n";
+
 export interface Pocket {
   exit(): void;
 }
@@ -13,7 +15,7 @@ export function enterPocket(root: HTMLElement, { onExit }: { onExit: () => void 
   const layer = document.createElement("div");
   layer.dataset.pocket = "";
   layer.setAttribute("role", "button");
-  layer.setAttribute("aria-label", "Pocket mode. Double-tap to exit.");
+  layer.setAttribute("aria-label", t("Pocket mode. Double-tap to exit.", "وضع الجيب. اضغط مرتين للخروج.", "Mode poche. Touchez deux fois pour sortir."));
   Object.assign(layer.style, {
     position: "fixed",
     inset: "0",

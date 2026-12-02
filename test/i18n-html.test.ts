@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { applyHtmlTexts, HTML_TEXTS } from "../src/i18n-html";
+
+const html = readFileSync("index.html", "utf8");
+const used = new Set([...html.matchAll(/data-i18n(?:-label|-title|-html)?="([^"]+)"/g)].map((m) => m[1]));
+
+describe("the page's texts", () => {
+  it("has English and French for every marked text", () => {
+    for (const key of used) {
+      expect(HTML_TEXTS[key]?.en, key).toBeTruthy();
+      expect(HTML_TEXTS[key]?.fr, key).toBeTruthy();
+    }
+  });
+  it("has no text left unused", () => expect(Object.keys(HTML_TEXTS).filter((k) => !used.has(k))).toEqual([]));
+
+  beforeEach(() => {
+    document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
+  });
+
+  it("puts French in place: texts, labels, titles, markup, the page title", () => {
+    applyHtmlTexts("fr");
+    expect(document.querySelector("#btn-passage")!.textContent).toBe("Commencer ce passage");
+    expect(document.querySelector("#btn-stop")!.getAttribute("aria-label")).toBe("Arrêter");
+    expect(document.querySelector("#btn-stop")!.getAttribute("title")).toBe("Arrêter");
+    expect(document.querySelector(".credit a")!.textContent).toBe("Tilawa");
+    expect(document.querySelector(".about-author bdi")!.textContent).toBe("Anis Berejeb");
+    expect(document.title).toBe("تلاوتي · Tilawati");
+    expect(document.querySelector("#beep-on")).not.toBeNull(); // a label's input stays
+  });
+  it("changes the page's title only for the whole page", () => {
+    document.title = "x";
+    const part = document.createElement("div");
+    part.innerHTML = '<p data-i18n="start">ابدأ</p>';
+    applyHtmlTexts("en", part);
+    expect(part.textContent).toBe("Start");
+    expect(document.title).toBe("x");
+  });
+  it("leaves the Arabic page as written", () => {
+    const before = document.documentElement.innerHTML;
+    applyHtmlTexts("ar");
+    expect(document.documentElement.innerHTML).toBe(before);
+  });
+});

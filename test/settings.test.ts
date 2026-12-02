@@ -5,19 +5,19 @@ beforeEach(() => localStorage.clear());
 
 describe("settings", () => {
   it("defaults to beep on at full volume", () => {
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false });
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false, lang: null });
   });
 
   it("round-trips through localStorage", () => {
-    saveSettings({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true, hideWords: true });
-    expect(loadSettings()).toEqual({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true, hideWords: true });
+    saveSettings({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true, hideWords: true, lang: "en" });
+    expect(loadSettings()).toEqual({ beepOn: false, volume: 0.3, onMistake: "stop", diagnostics: true, harakat: true, hideWords: true, lang: "en" });
   });
 
   it("falls back to defaults for broken or out-of-range values", () => {
     localStorage.setItem("tilawati-settings", "{not json");
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false });
-    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1, harakat: 0, hideWords: 0, v: 2 }));
-    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false });
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false, lang: null });
+    localStorage.setItem("tilawati-settings", JSON.stringify({ beepOn: "yes", volume: 7, onMistake: "panic", diagnostics: 1, harakat: 0, hideWords: 0, v: 2, lang: "xx" }));
+    expect(loadSettings()).toEqual({ beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: true, hideWords: false, lang: null });
   });
 
   it("turns the orange warnings on once for settings saved before they were on by default, then keeps the choice", () => {
