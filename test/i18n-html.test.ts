@@ -12,6 +12,10 @@ describe("the page's texts", () => {
       expect(HTML_TEXTS[key]?.fr, key).toBeTruthy();
     }
   });
+  it("has no step before a new session: «+» goes straight to the mushaf", () => {
+    expect(html).not.toContain('id="new-page"');
+    expect(html).not.toContain('id="passage-form"');
+  });
   it("has no text left unused", () => expect(Object.keys(HTML_TEXTS).filter((k) => !used.has(k))).toEqual([]));
 
   beforeEach(() => {
@@ -20,7 +24,7 @@ describe("the page's texts", () => {
 
   it("puts French in place: texts, labels, titles, markup, the page title", () => {
     applyHtmlTexts("fr");
-    expect(document.querySelector("#btn-passage")!.textContent).toBe("Commencer ce passage");
+    expect(document.querySelector("#tab-new span")!.textContent).toBe("Nouvelle séance");
     expect(document.querySelector("#btn-stop")!.getAttribute("aria-label")).toBe("Arrêter");
     expect(document.querySelector("#btn-stop")!.getAttribute("title")).toBe("Arrêter");
     expect(document.querySelector(".credit a")!.textContent).toBe("Tilawa");
@@ -31,9 +35,9 @@ describe("the page's texts", () => {
   it("changes the page's title only for the whole page", () => {
     document.title = "x";
     const part = document.createElement("div");
-    part.innerHTML = '<p data-i18n="start">ابدأ</p>';
+    part.innerHTML = '<p data-i18n="tagline">تفرّغ لتلاوتك</p>';
     applyHtmlTexts("en", part);
-    expect(part.textContent).toBe("Start");
+    expect(part.textContent).toBe("Focus on your recitation");
     expect(document.title).toBe("x");
   });
   it("leaves the Arabic page as written", () => {
