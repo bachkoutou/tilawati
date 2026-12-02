@@ -284,31 +284,55 @@ interface Ready {
 /** Tilawati: start the same take over, from a clean page. */
 async function replay() {
   const t = take;
-  if (!t || starting) return;
-  // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-  const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-  await stop(true, false);
-  // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
-  if (getSession(t.base.id)) putSession(t.base);
-  await start(t.passage ?? undefined, ready, t.base.id);
+  if (!t || starting || switching) return;
+  switching = true;
+  try {
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
+    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
+    await stop(true, false);
+    // Undo what the abandoned attempt saved along the way (autosave): the session is as it was before it.
+    if (getSession(t.base.id)) putSession(t.base);
+    await start(t.passage ?? undefined, ready, t.base.id);
+  } finally {
+    switching = false;
+  }
+}
+
+/** Tilawati: replay or «+» is stopping one take and starting the next: the player's buttons wait. */
+let switching = false;
+
+/**
+ * Tilawati: starts a take from a page (new session, a passage, a session to resume). During a recitation, the one
+ * under way is saved and ended first: start() alone would refuse, and the old take would keep listening.
+ */
+function startFresh(passage?: MemorizationPassage, sessionId: string | null = null) {
+  closePages();
+  if (take) void newTakeNow(passage, sessionId);
+  else void start(passage, undefined, sessionId); // inside the tap: iOS opens the microphone
 }
 
 /** Tilawati: saves this session and starts a new one at once, to recite from another place. */
-async function newTakeNow() {
-  if (!take || starting) return;
-  // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
-  const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
-  await stop(true); // saves the sitting
-  field?.survey(); // the old place, its marks and lights go
-  await start(undefined, ready, null);
-  if (take) {
-    $("hint").hidden = false;
-    $("hint").textContent = t("Saved. A new session: recite from the new place.", "حُفظت الجلسة. جلسة جديدة: اقرأ من الموضع الجديد.");
+async function newTakeNow(passage?: MemorizationPassage, sessionId: string | null = null) {
+  if (!take || starting || switching) return;
+  switching = true;
+  try {
+    // Inside the tap, before stop() awaits: iOS only opens audio during the gesture.
+    const ready: Ready = { prepared: prepareMic(), audio: beepContext() };
+    const saved = await stop(true);
+    await start(passage, ready, sessionId); // mic-pending clears the old place, its marks and lights
+    if (take && !sessionId) {
+      $("hint").hidden = false;
+      $("hint").textContent = saved
+        ? t("Saved. A new session: recite from the new place.", "حُفظت الجلسة. جلسة جديدة: اقرأ من الموضع الجديد.")
+        : t("A new session: recite from the new place.", "جلسة جديدة: اقرأ من الموضع الجديد.");
+    }
+  } finally {
+    switching = false;
   }
 }
 
 /** Tilawati: saves the sitting so far into its session. Nothing is saved until something has been recited. */
-function saveTake(t: Take) {
+function saveTake(t: Take): boolean {
   const sitting = {
     ayahs: ayahsRecited(t.events),
     mistakes: [...t.view.kept(t.session.mistakes()), ...t.view.strays].map((m) => {
@@ -319,13 +343,15 @@ function saveTake(t: Take) {
     last: t.view.last,
     seconds: (performance.now() - t.startedAt) / 1000,
   };
-  if (!sitting.ayahs.length && !sitting.mistakes.length && !getSession(t.base.id)) return;
+  if (!sitting.ayahs.length && !sitting.mistakes.length && !getSession(t.base.id)) return false;
   putSession(applySitting(t.base, sitting, Date.now()));
+  return true;
 }
 
-async function stop(quiet = false, save = true) {
+/** Ends the take. Resolves with whether its session was saved. */
+async function stop(quiet = false, save = true): Promise<boolean> {
   const t = take;
-  if (!t) return;
+  if (!t) return false;
   $<HTMLButtonElement>("btn-stop").disabled = true;
   try {
     await t.mic?.stop(); // ends the session: its final events arrive through subscribe
@@ -334,7 +360,7 @@ async function stop(quiet = false, save = true) {
   }
   take = null;
   clearInterval(t.saveTimer);
-  if (save) saveTake(t);
+  const saved = save && saveTake(t);
   t.pocket?.exit();
   t.awake?.release();
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -342,9 +368,10 @@ async function stop(quiet = false, save = true) {
   $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
   t.session.dispose();
   meter(-100);
-  if (quiet) return; // replay: start() follows at once
+  if (quiet) return saved; // replay, «+»: start() follows at once
   show("stopped");
   field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
+  return saved;
 }
 
 function summary(quran: QuranText, recited: { surah: number; ayah: number }[], mistakes: number): string {
@@ -448,6 +475,7 @@ class RecitationView {
     $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.");
     $("hint").hidden = false;
+    delete $("hint").dataset.tone; // a new take starts calm
     $("live-title").textContent = t("Listening", "جارٍ الاستماع");
   }
 
@@ -785,20 +813,18 @@ $<HTMLFormElement>("passage-form").addEventListener("submit", (ev) => {
   const fromAyah = Number($<HTMLInputElement>("passage-from").value);
   const toAyah = Number($<HTMLInputElement>("passage-to").value);
   if (!surah || !fromAyah || toAyah < fromAyah) return;
-  closePages();
-  void start({ surah, fromAyah, toAyah }, undefined, null);
+  startFresh({ surah, fromAyah, toAyah });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-start").addEventListener("click", () => {
-  closePages();
-  void start(undefined, undefined, null); // inside the tap: iOS opens the microphone
-});
+$("btn-start").addEventListener("click", () => startFresh());
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
-$("btn-stop").addEventListener("click", () => void stop());
+$("btn-stop").addEventListener("click", () => {
+  if (!switching) void stop();
+});
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-new-take").addEventListener("click", () => void newTakeNow());
 $("btn-cancel").addEventListener("click", () => loadAbort?.abort());
@@ -896,10 +922,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
     runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${toArabicDigits(r.from)}${r.to !== r.from ? `–${toArabicDigits(r.to)}` : ""}`,
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c,
-    onResume: (id) => {
-      closePages();
-      void start(undefined, undefined, id);
-    },
+    onResume: (id) => startFresh(undefined, id),
   };
 }
 
