@@ -1,12 +1,44 @@
 /// <reference types="vitest/config" />
 import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
 import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+
+// Tilawati v2 · Warsh (experimental): VITE_RIWAYAH=warsh builds the same app on Warsh's files (warsh/README.md). Its
+// public folder is public/ with warsh/data/ laid over it (same names: quran.json, mushaf.json…), in .warsh-public/.
+const WARSH = process.env.VITE_RIWAYAH === "warsh";
+function warshPublic(): string {
+  const dir = path.join(root, ".warsh-public");
+  rmSync(dir, { recursive: true, force: true });
+  cpSync(path.join(root, "public"), dir, { recursive: true });
+  cpSync(path.join(root, "warsh/data"), dir, { recursive: true });
+  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
+  Object.assign(manifest, { name: "تلاوتي ٢ · ورش (تجريبي)", short_name: "تلاوتي ورش", description: "تلاوتي برواية ورش عن نافع: تجريبي." });
+  writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify(manifest, null, 2));
+  return dir;
+}
+// The Warsh build's page: its name, a line saying it is experimental, the Quran font for the text outside the
+// mushaf, and the credits of its text and reference.
+const warshPage = (): Plugin => ({
+  name: "tilawati-warsh-page",
+  transformIndexHtml(html, ctx) {
+    if (!ctx.filename.endsWith(`${path.sep}index.html`)) return html; // not spike.html
+    const swap = (from: RegExp, to: string) => {
+      if (!from.test(html)) throw new Error(`warsh page: ${from} not found in index.html`);
+      html = html.replace(from, to);
+    };
+    swap(/<title>[^<]*<\/title>/, "<title>تلاوتي ٢ · ورش (تجريبي)</title>");
+    swap(/<p class="tagline-sub"[^>]*>[^<]*<\/p>/, "<p class=\"tagline-sub\">برواية ورش عن نافع · نسخة تجريبية: قواعدها مسودة يراجعها الشيوخ</p>");
+    swap(/<\/head>/, `<style>@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(/fonts/scheherazade-new-regular.woff2) format("woff2"); }
+      :root { --quran: "Scheherazade New", serif; }</style></head>`);
+    swap(/(<p class="about-links">)/, `<p class="about-links">نص رواية ورش من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>$1`);
+    return html;
+  },
+});
 
 /** The commit this build comes from (feedback links say which one; "-dirty" with local changes), or "dev" without git. */
 function build(): string {
@@ -33,7 +65,8 @@ const dropOrtWasm = (): Plugin => ({
 // what the model's early layer heard with them (src/harakat.ts). ~800 KB, ~220 KB gzipped, fetched when needed.
 const phonemes = (): Plugin => {
   const text = () => {
-    const ref = JSON.parse(readFileSync(path.join(root, "node_modules/@tilawa/core/assets/ref-v3.json"), "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
+    const refPath = WARSH ? "warsh/data/reference-warsh.json" : "node_modules/@tilawa/core/assets/ref-v3.json";
+    const ref = JSON.parse(readFileSync(path.join(root, refPath), "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
     return ref.ayahs.map((x) => {
       const words = x.p.split("|");
       return `${x.s}:${x.a}\t${words.map((p, i) => annotate(x.w[i], p, i === words.length - 1)).join("|")}`;
@@ -90,7 +123,8 @@ const serviceWorker = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [dropOrtWasm(), phonemes(), serviceWorker()],
+  plugins: [dropOrtWasm(), phonemes(), serviceWorker(), ...(WARSH ? [warshPage()] : [])],
+  ...(WARSH ? { publicDir: warshPublic() } : {}),
   define: { __BUILD__: JSON.stringify(build()) },
   resolve: { conditions: ["onnxruntime-web-use-extern-wasm", ...defaultClientConditions] },
   optimizeDeps: { exclude: ["onnxruntime-web"] },

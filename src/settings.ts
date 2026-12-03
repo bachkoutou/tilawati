@@ -1,4 +1,5 @@
 import { isLang, type Lang } from "./lang";
+import { WARSH } from "./riwayah";
 
 export interface Settings {
   beepOn: boolean;
@@ -34,7 +35,8 @@ export function loadSettings(): Settings {
     volume: typeof raw.volume === "number" && raw.volume > 0 && raw.volume <= 1 ? raw.volume : DEFAULTS.volume,
     onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
-    harakat: raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
+    // The Warsh build: off, its sounds being mapped to the nearest Hafs ones (src/riwayah.ts).
+    harakat: WARSH ? false : raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
     hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
     lang: isLang(raw.lang) ? raw.lang : DEFAULTS.lang,
   };

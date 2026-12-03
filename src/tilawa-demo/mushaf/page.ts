@@ -7,10 +7,12 @@
  */
 
 import { hidden } from "../../hifz";
+import { WARSH } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
-export const FONT = '"Amiri Quran"';
+// The Warsh build: Scheherazade New, which draws every mark of the KFGQPC Warsh text (Amiri Quran lacks ٞ and ے).
+export const FONT = WARSH ? '"Scheherazade New"' : '"Amiri Quran"';
 
 const INK = "#1f1a12";
 const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
@@ -33,7 +35,7 @@ export type Ayah = { surah: number; ayah: number; index: number; words: string[]
  */
 export type Printed = number[];
 
-const BASMALA = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+export const BASMALA = WARSH ? "بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ" : "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
 
 // Pages are set and drawn in a worker where the browser can (pages.worker.ts), and on the main thread where it can't.

@@ -30,6 +30,7 @@ import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
+import { WARSH } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -189,7 +190,12 @@ function loadTilawa(): Promise<Tilawa> {
   let cached = true;
   const p: Promise<Tilawa> = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all"), disposed]).then(([web, ort]) => {
     ortVersion = ort.env.versions?.web ?? "";
-    return web.createTilawa({
+    // The Warsh build: our reference (riwayat, tools/tilawati_files.py), every rule a draft; else Tilawa's own.
+    const reference = WARSH
+      ? fetch("/reference-warsh.json", { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the Warsh reference`))))
+      : Promise.resolve(undefined);
+    return reference.then((ref) => { if (ref) done.reference = 1; return web.createTilawa({
+      ...(ref ? { reference: ref } : {}),
       assetBase: ASSET_BASE,
       tier: TIER,
       signal: abort.signal,
@@ -209,7 +215,7 @@ function loadTilawa(): Promise<Tilawa> {
             ? t("Almost there.", "اقتربنا.", "Presque prêt.")
             : t("Downloading once. Next time Tilawa starts straight away, even offline.", "تنزيل لمرة واحدة. في المرة القادمة يبدأ تلاوة فورًا، حتى بدون إنترنت.", "Un seul téléchargement. La prochaine fois, Tilawa démarre aussitôt, même hors ligne.");
       },
-    });
+    }); });
   });
   tilawaPromise = p;
   p.then(renderTech, () => { if (tilawaPromise === p) tilawaPromise = null; });
@@ -1175,6 +1181,8 @@ function renderDiagnostics() {
     : t("No reports yet.", "لا تقارير بعد.", "Pas encore de rapport.");
 }
 $<HTMLInputElement>("harakat-on").checked = settings.harakat;
+// The Warsh build: the harakat warnings stay off (src/settings.ts), so their setting isn't shown.
+if (WARSH) $("harakat-on").closest("section")?.setAttribute("hidden", "");
 $("harakat-on").addEventListener("change", () => {
   settings.harakat = $<HTMLInputElement>("harakat-on").checked;
   saveSettings(settings);

@@ -4,6 +4,8 @@
  * quran.json writes بَعْدَمَا as one word and the reference splits it in two.
  */
 
+import { WARSH } from "../../riwayah";
+
 export interface QuranVerse {
   surah: number;
   ayah: number;
@@ -38,8 +40,9 @@ export function splitDisplayWords(text: string, surah: number, ayah: number): st
   return out;
 }
 
-/** "surah:ayah" → the display word that holds two reference words (word numbers are 1-based). */
-const MERGED: Record<string, number> = { "2:181": 3, "8:6": 4, "13:37": 8 };
+/** "surah:ayah" → the display word that holds two reference words (word numbers are 1-based). The Warsh build's text
+ * and reference come from the same words: none. */
+const MERGED: Record<string, number> = WARSH ? {} : { "2:181": 3, "8:6": 4, "13:37": 8 };
 
 /** The 0-based display word for a 1-based reference word. */
 export function displayIndex(surah: number, ayah: number, word: number): number {
