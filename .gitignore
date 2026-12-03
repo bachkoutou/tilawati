@@ -6,3 +6,4 @@ dist/
 *.local
 .env*
 .wrangler/
+.warsh-public/
