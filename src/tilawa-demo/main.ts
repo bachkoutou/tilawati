@@ -1510,6 +1510,7 @@ $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about")
 // «ثبّت التطبيق»: the steps at any time, on a phone's browser (not in the app already).
 $("menu-install").hidden = !canInstall();
 $("menu-install").addEventListener("click", () => { closeMenu(); showInstallSheet(); });
+$("menu-riwayat").addEventListener("click", closeMenu); // the link opens Riwayat in a new tab
 
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
 {

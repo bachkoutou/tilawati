@@ -110,6 +110,15 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "runs-on": { en: "Runs on", fr: "Fonctionne avec" },
   "tech-backend": { en: "Not loaded yet. Tilawa uses WebGPU when available, otherwise WebAssembly.", fr: "Pas encore chargé. Tilawa utilise WebGPU si disponible, sinon WebAssembly." },
   "tech-detail": { en: "Flags different, missing and extra words, and skipped passages. It doesn't judge pronunciation or tajweed for now. Your voice stays on your device.", fr: "Signale les mots différents, manquants ou ajoutés, et les passages sautés. N'évalue pas encore la prononciation ni le tajwid. Votre voix reste sur votre appareil." },
+  "riwayat-menu": { en: "Help with Warsh and Qalun", fr: "Aider pour Warsh et Qalun" },
+  "riwayat-invite": {
+    en: "Know a skilled reciter of Warsh or Qalun? Invite them to the <a href=\"https://bachkoutou.github.io/riwayat/#join\" target=\"_blank\" rel=\"noopener\">Riwayat</a> project: reciters review the rules of both riwayat there, so that Tilawati can follow them as it follows Hafs.",
+    fr: "Vous connaissez un récitant qui maîtrise Warsh ou Qalun ? Invitez-le au projet <a href=\"https://bachkoutou.github.io/riwayat/#join\" target=\"_blank\" rel=\"noopener\">Riwayat</a> : des récitants y révisent les règles des deux riwayat, pour que Tilawati les suive comme il suit Hafs.",
+  },
+  "other-projects": {
+    en: "Our other projects: <a href=\"https://bachkoutou.github.io/riwayat/\" target=\"_blank\" rel=\"noopener\">Riwayat</a>, teaching the model Warsh and Qalun with reciters.",
+    fr: "Nos autres projets : <a href=\"https://bachkoutou.github.io/riwayat/\" target=\"_blank\" rel=\"noopener\">Riwayat</a>, pour enseigner au modèle Warsh et Qalun avec des récitants.",
+  },
   "credit": { en: "Built on the open-source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> project (code MIT, model CC BY 4.0).", fr: "Construit sur le projet open source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> (code MIT, modèle CC BY 4.0)." },
   "nav": { en: "Navigation", fr: "Navigation" },
   "continue": { en: "Continue", fr: "Continuer" },
