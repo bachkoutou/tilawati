@@ -89,6 +89,13 @@
       .install li { counter-increment: s; display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgb(252 251 247 / 0.05); }
       .install li::before { content: counter(s, arabic-indic); flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--deep); font-weight: 700; }
 
+      .sister-projects { max-width: 640px; margin: 0 auto; padding: 0 20px 56px; text-align: center; }
+      .sister-projects h2 { font-size: 24px; }
+      .sister { margin-top: 16px; display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 20px; text-align: start; text-decoration: none; color: inherit; background: rgb(252 251 247 / 0.05); border: 1px solid rgb(227 194 122 / 0.22); }
+      .sister img { flex: none; border-radius: 14px; }
+      .sister b { display: block; font-size: 20px; }
+      .sister small { display: block; margin-top: 2px; font-size: 15px; line-height: 1.7; color: rgb(252 251 247 / 0.72); }
+
       footer { padding: 28px 24px calc(env(safe-area-inset-bottom) + 36px); border-top: 1px solid rgb(227 194 122 / 0.14); text-align: center; font-size: 14px; color: rgb(252 251 247 / 0.6); }
       footer p + p { margin-top: 6px; }
 
@@ -169,6 +176,11 @@
         <li data-i18n="i2">اضغط زر المشاركة (أو ⋯ ثم مشاركة).</li>
         <li data-i18n="i3">اختر «إضافة إلى الشاشة الرئيسية»، وافتحه من أيقونته.</li>
       </ol>
+    </section>
+
+    <section class="sister-projects">
+      <h2 data-i18n="other-projects">مشاريعنا الأخرى</h2>
+      <a class="sister" href="https://bachkoutou.github.io/riwayat/"><img src="riwayat-icon.png" alt="" width="56" height="56"><span><b lang="ar">روايات</b><small data-i18n="riwayat-about">نعلّم البرنامج روايتي ورش وقالون، والقرّاء المتقنون هم المرجع. تعرف قارئًا متقنًا؟ ادعُه إليه.</small></span></a>
     </section>
 
     <footer>
@@ -283,6 +295,11 @@
         "author": {
           "en": "Made by <bdi>Anis Berejeb</bdi>",
           "fr": "Créé par <bdi>Anis Berejeb</bdi>"
+        },
+        "other-projects": { "en": "Our other projects", "fr": "Nos autres projets" },
+        "riwayat-about": {
+          "en": "Teaching the model Warsh and Qalun, with skilled reciters as the authority. Know a skilled reciter? Invite them.",
+          "fr": "Enseigner Warsh et Qalun au modèle, avec des récitants qualifiés pour référence. Vous en connaissez un ? Invitez-le."
         },
         "credit": {
           "en": "Built on the open-source <a href=\"https://tilawa.dev\">Tilawa</a> project (code MIT, model CC BY 4.0).",
