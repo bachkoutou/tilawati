@@ -38,6 +38,7 @@
     <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">رواية ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->
     <dialog id="welcome" class="welcome" aria-labelledby="welcome-1">
+      <div class="welcome-view">
       <div class="welcome-track">
         <section class="welcome-slide">
           <h2 id="welcome-1" data-i18n="welcome-1">تلاوتي يستمع إليك.</h2>
@@ -54,11 +55,12 @@
         <section class="welcome-slide">
           <h2 data-i18n="welcome-4">لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.</h2>
           <p data-i18n="welcome-4-detail">ثم اختر مصحفك:</p>
-          <form class="passage-form" onsubmit="return false">
+          <form class="welcome-choice" onsubmit="return false">
             <label class="check"><input type="radio" name="welcome-riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
             <label class="check"><input type="radio" name="welcome-riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
           </form>
         </section>
+      </div>
       </div>
       <div class="welcome-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="welcome-actions">

@@ -565,15 +565,23 @@ details.settings-card:not([open]) { gap: 0; }
   border: 1px solid var(--gold); border-radius: 22px; background: var(--blue-deep); color: var(--white); overflow: hidden;
 }
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
-.welcome-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+/* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
+.welcome-view { overflow: hidden; }
+.welcome-track { display: flex; padding-bottom: 24px; margin-bottom: -24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .welcome-track::-webkit-scrollbar { display: none; }
 .welcome-slide {
   flex: 0 0 100%; scroll-snap-align: start; min-height: 300px; padding: 44px 28px 16px;
   display: flex; flex-direction: column; justify-content: center; gap: 14px;
 }
-.welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
+.welcome .welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
 .welcome-slide p { font-size: 17px; line-height: 1.7; }
-.welcome-slide .passage-form { display: grid; gap: 10px; }
+.welcome-choice { display: grid; gap: 10px; }
+.welcome-choice label.check {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.5;
+  border: 1px solid rgb(252 251 247 / 0.2); border-radius: 12px; cursor: pointer;
+}
+.welcome-choice label.check:has(input:checked) { border-color: var(--gold); background: rgb(227 194 122 / 0.08); }
+.welcome-choice input { flex: none; width: 20px; height: 20px; accent-color: var(--gold); }
 .welcome-dots { display: flex; justify-content: center; gap: 8px; padding: 6px 0 2px; }
 .welcome-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .3); transition: background .2s, transform .2s; }
 .welcome-dots span.current { background: var(--gold); transform: scale(1.25); }
