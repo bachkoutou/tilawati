@@ -99,7 +99,8 @@ async function warshFile(req, path) {
   try {
     const res = await withTimeout(fetch(req), NETWORK_TIMEOUT_MS);
     if (res.ok) {
-      await cache.put(path, res.clone());
+      // Kept when it can be (storage full on a phone: not kept, but the answer still goes to the page).
+      await cache.put(path, res.clone()).catch(() => {});
       return res;
     }
     return (await cache.match(path, { ignoreVary: true })) || res;

@@ -107,6 +107,20 @@ describe("choosing the mushaf in Settings", () => {
   });
 });
 
+describe("where storage is blocked", () => {
+  it("opens on Hafs instead of failing to start", async () => {
+    const was = Object.getOwnPropertyDescriptor(globalThis, "localStorage")!;
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } });
+    try {
+      vi.resetModules();
+      expect((await import("../src/riwayah")).RIWAYAH).toBe("hafs");
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", was);
+      vi.resetModules();
+    }
+  });
+});
+
 describe("«تجريبي»: the app is in beta", () => {
   const html = readFileSync("index.html", "utf8");
   const page = () => {
@@ -124,6 +138,23 @@ describe("«تجريبي»: the app is in beta", () => {
     expect(document.getElementById("experimental-band")).toBeNull(); // no tab fixed over the page any more
     const css = readFileSync("src/tilawa-demo/site.css", "utf8");
     expect(css.slice(css.indexOf(".beta-pill {"), css.indexOf("}", css.indexOf(".beta-pill {")))).not.toMatch(/position: (fixed|absolute)/);
+  });
+
+  it("without the Popover API (iOS 16), the note stays hidden until a tap, and a second tap hides it", async () => {
+    page();
+    const { wireBetaNote } = await import("../src/beta");
+    wireBetaNote(document);
+    const note = document.getElementById("experimental-note")!;
+    expect(note.hidden).toBe(true);
+    const [first, second] = document.querySelectorAll<HTMLButtonElement>(".beta-pill");
+    first.click();
+    expect(note.hidden).toBe(false);
+    first.click();
+    expect(note.hidden).toBe(true);
+    second.click();
+    expect(note.hidden).toBe(false);
+    note.click();
+    expect(note.hidden).toBe(true);
   });
 
   it("a tap says why, on every mushaf", async () => {

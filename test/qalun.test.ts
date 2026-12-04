@@ -1,7 +1,7 @@
 // The Qalun mushaf (Abu Nashit, from al-Shatibiyya; experimental, chosen in the app: src/riwayah.ts): Qalun's files,
 // qalun/data/ (riwayat's tools/tilawati_files.py --mushaf=qaloon), served under /qalun/. It shares with Warsh what
 // comes from the KFGQPC text: the font, the Madani numbering of al-Fatiha, no harakat warnings.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,44 @@ describe("the Qalun mushaf", () => {
     const { loadSettings, saveSettings } = await qalun<typeof import("../src/settings")>("../src/settings");
     saveSettings({ ...loadSettings(), harakat: true });
     expect(loadSettings().harakat).toBe(false);
+  });
+
+  it("keeps a Hafs reader's harakat choice when a setting is saved on Qalun (off only while on Qalun)", async () => {
+    localStorage.setItem("tilawati-settings", JSON.stringify({ harakat: true, v: 2 }));
+    const q = await qalun<typeof import("../src/settings")>("../src/settings");
+    expect(q.loadSettings().harakat).toBe(false);
+    q.saveSettings({ ...q.loadSettings(), beepOn: false });
+    localStorage.setItem("tilawati-riwayah", "hafs");
+    vi.resetModules();
+    const h = (await import("../src/settings")).loadSettings();
+    expect([h.harakat, h.beepOn]).toEqual([true, false]);
+  });
+
+  it("numbers al-Fatiha as its mushaf wherever a number is shown: places, ranges, mistakes", async () => {
+    const { ayahNumber } = await qalun<typeof import("../src/riwayah")>("../src/riwayah");
+    expect([ayahNumber(1, 1), ayahNumber(1, 2), ayahNumber(1, 8), ayahNumber(2, 8)]).toEqual([1, 1, 7, 8]);
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).not.toMatch(/\$\("place"\)\.textContent = `\$\{surahLabel\(ayah, ayah\.surah\)\} \$\{key\}`/);
+    expect(main).toMatch(/runLabel: \(r\) => [^\n]*ayahNumber\(r\.surah, r\.from\)/);
+    const { renderSessions } = await qalun<typeof import("../src/sessions-ui")>("../src/sessions-ui");
+    const s = await import("../src/sessions");
+    s.putSession(s.applySitting(s.newSession(1), { ayahs: [{ surah: 1, ayah: 8 }], mistakes: [{ errorClass: "omitted_word", location: { surah: 1, ayah: 8, word: 2 } }], last: null, seconds: 5 }, 2));
+    const root = document.createElement("ol");
+    renderSessions(root, { runLabel: () => "", wordText: () => "w", mistakeLabel: (c) => c, onResume: () => {}, onReview: () => {}, onErase: () => {} });
+    expect(root.querySelector(".session-mistake")!.textContent).toMatch(/(1|١):(7|٧) /);
+  });
+
+  it("once chosen, fetches all its files, so the service worker keeps them and it recites offline", async () => {
+    const { keepForOffline } = await qalun<typeof import("../src/riwayah")>("../src/riwayah");
+    const fetched: string[] = [];
+    await keepForOffline((u) => (fetched.push(String(u)), Promise.resolve(new Response(""))));
+    expect(fetched.sort()).toEqual(["/qalun/field.json", "/qalun/mushaf.json", "/qalun/phonemes.txt", "/qalun/quran-text.txt", "/qalun/quran.json", "/qalun/reference-qalun.json", "/warsh/fonts/scheherazade-new-regular.woff2"]);
+    for (const f of fetched.filter((f) => f.startsWith("/qalun/"))) expect(existsSync(path.join(__dirname, "../qalun/data", f.slice(7))) || f.endsWith("phonemes.txt"), f).toBe(true);
+    localStorage.setItem("tilawati-riwayah", "hafs");
+    vi.resetModules();
+    const none: string[] = [];
+    await (await import("../src/riwayah")).keepForOffline((u) => (none.push(String(u)), Promise.resolve(new Response(""))));
+    expect(none).toEqual([]); // Hafs's are kept at install
   });
 
   it("plays its example in Qalun's text", async () => {

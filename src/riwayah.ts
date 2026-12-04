@@ -13,16 +13,16 @@ const KEY = "tilawati-riwayah";
 export const isRiwayah = (v: unknown): v is Riwayah => v === "hafs" || v === "warsh" || v === "qalun";
 
 function read(): Riwayah {
-  // The pages worker has no localStorage: the main thread names it after the riwayah (mushaf.ts).
-  if (typeof localStorage === "undefined" || !localStorage) {
-    const name = (globalThis as { name?: unknown }).name;
-    return isRiwayah(name) ? name : "hafs";
-  }
   let stored: string | null = null;
   try {
+    // The pages worker has no localStorage: the main thread names it after the riwayah (mushaf.ts).
+    if (typeof localStorage === "undefined" || !localStorage) {
+      const name = (globalThis as { name?: unknown }).name;
+      return isRiwayah(name) ? name : "hafs";
+    }
     stored = localStorage.getItem(KEY);
   } catch {
-    /* private mode: the default */
+    /* storage blocked (even reading `localStorage` throws then) or private mode: the default */
   }
   if (isRiwayah(stored)) return stored;
   return import.meta.env.VITE_RIWAYAH === "warsh" ? "warsh" : "hafs";
@@ -69,3 +69,16 @@ export function markPage(doc: Document): void {
  * does), but the Warsh and Qalun mushafs don't number it: there, al-Fatiha shows 1 to 7, and 0 means no number.
  */
 export const shownAyah = (surah: number, ayah: number): number => (KFGQPC && surah === 1 ? ayah - 1 : ayah);
+
+/** An ayah's number as the chosen mushaf prints it, for every number shown outside the page (the place line, ranges,
+ * mistakes): al-Fatiha's basmala (the engine's 1:1) is told as its first ayah. */
+export const ayahNumber = (surah: number, ayah: number): number => Math.max(1, shownAyah(surah, ayah));
+
+/** Warsh's or Qalun's files, fetched once the mushaf is chosen (main.ts, when idle), so the service worker keeps them
+ * all ("tilawati-warsh") and the mushaf recites offline, not only the files the pages happened to load. Hafs's are
+ * kept at install. */
+export async function keepForOffline(get: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<void> {
+  if (!KFGQPC) return;
+  const files = ["/quran.json", "/mushaf.json", "/field.json", "/quran-text.txt", "/phonemes.txt", `/reference-${RIWAYAH}.json`];
+  await Promise.all([...files.map(dataUrl), KFGQPC_FONT].map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
+}

@@ -81,8 +81,11 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
     q(".welcome-skip").addEventListener("click", close);
     q(".welcome-start").addEventListener("click", () => {
       const chosen = dialog.querySelector<HTMLInputElement>('input[name="welcome-riwayah"]:checked')?.value;
+      const other = isRiwayah(chosen) && chosen !== RIWAYAH;
+      // During a recitation, the choice isn't dropped without a word: the welcome stays open and says why.
+      if (other && busy()) return void (q(".welcome-wait").hidden = false);
       close();
-      if (isRiwayah(chosen) && chosen !== RIWAYAH && !busy()) {
+      if (other) {
         chooseRiwayah(chosen);
         reload();
       }
@@ -94,6 +97,7 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
         if (!isLang(r.value) || r.value === pageLang) return;
         if (busy()) {
           for (const o of langs()) o.checked = o.value === pageLang;
+          q(".welcome-wait").hidden = false;
           return;
         }
         saveSettings({ ...loadSettings(), lang: r.value });
@@ -114,6 +118,7 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
 
   for (const r of dialog.querySelectorAll<HTMLInputElement>('input[name="welcome-riwayah"]')) r.checked = r.value === RIWAYAH;
   for (const r of langs()) r.checked = r.value === pageLang;
+  q(".welcome-wait").hidden = true;
   // Always from the first slide: the track keeps where it was left when the welcome is opened again.
   slideTo(0, "instant");
   show(0, false);

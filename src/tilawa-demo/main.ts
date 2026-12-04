@@ -1,4 +1,6 @@
 import "@fontsource-variable/bricolage-grotesque/standard.css";
+import { wireBetaNote } from "../beta";
+import { fetchJson } from "./lib/fetch-progress";
 import "@fontsource/amiri-quran/arabic-400.css";
 import "./arabic-font.css";
 import "./site.css";
@@ -31,12 +33,15 @@ import { offerInstall } from "../install";
 import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { chooseRiwayah, dataUrl, isRiwayah, KFGQPC, markPage, RIWAYAH, shownAyah } from "../riwayah";
+import { ayahNumber, chooseRiwayah, dataUrl, isRiwayah, KFGQPC, keepForOffline, markPage, RIWAYAH, shownAyah } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
 // Two mushafs: the chosen one's texts and font (src/riwayah.ts).
 markPage(document);
+wireBetaNote(document);
+// Warsh or Qalun: all its files, once, when the page is idle, so the mushaf recites offline (riwayah.ts).
+if (KFGQPC) (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 3000)))(() => void keepForOffline());
 // The welcome on first open: what the app does and doesn't, and the mushaf (src/welcome.ts).
 if (shouldWelcome()) openWelcome(document, { reload: () => location.reload() });
 
@@ -196,16 +201,26 @@ function loadTilawa(): Promise<Tilawa> {
   const p: Promise<Tilawa> = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all"), disposed]).then(([web, ort]) => {
     ortVersion = ort.env.versions?.web ?? "";
     // Warsh and Qalun: our reference (riwayat, tools/tilawati_files.py), every rule a draft; Hafs: Tilawa's own.
+    // Its progress shows on the bar as the reference's; it is downloading unless it comes at once (kept on the device).
+    const began = performance.now();
     const reference = KFGQPC
-      ? fetch(dataUrl(`/reference-${RIWAYAH}.json`), { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the ${RIWAYAH} reference`))))
+      ? fetchJson(dataUrl(`/reference-${RIWAYAH}.json`), {
+          signal: abort.signal,
+          onProgress: (f) => {
+            if (f < 1 && performance.now() - began > 300) cached = false;
+            shown({ stage: "reference", fraction: f, fromCache: cached } as LoadProgress);
+          },
+        })
       : Promise.resolve(undefined);
-    return reference.then((ref) => { if (ref) done.reference = 1; return web.createTilawa({
-      ...(ref ? { reference: ref } : {}),
+    return reference.then((ref) => { return web.createTilawa({
+      ...(ref ? { reference: ref as never } : {}),
       assetBase: ASSET_BASE,
       tier: TIER,
       signal: abort.signal,
       recordEvidence: evidenceOn,
-      onProgress: (p: LoadProgress) => {
+      onProgress: shown,
+    }); });
+    function shown(p: LoadProgress) {
         done[p.stage] = p.fraction;
         if (!p.fromCache && p.stage !== "warmup" && p.fraction < 1) cached = false;
         const overall = Object.entries(done).reduce((n, [k, f]) => n + f * STAGE_WEIGHT[k as keyof typeof done], 0);
@@ -219,8 +234,7 @@ function loadTilawa(): Promise<Tilawa> {
           : p.stage === "warmup"
             ? t("Almost there.", "اقتربنا.", "Presque prêt.")
             : t("Downloading once. Next time Tilawa starts straight away, even offline.", "تنزيل لمرة واحدة. في المرة القادمة يبدأ تلاوة فورًا، حتى بدون إنترنت.", "Un seul téléchargement. La prochaine fois, Tilawa démarre aussitôt, même hors ligne.");
-      },
-    }); });
+    }
   });
   tilawaPromise = p;
   p.then(renderTech, () => { if (tilawaPromise === p) tilawaPromise = null; });
@@ -636,7 +650,8 @@ function summary(quran: QuranText, recited: { surah: number; ayah: number }[], m
     while (i + 1 < recited.length && recited[i + 1].surah === first.surah && recited[i + 1].ayah === last.ayah + 1) last = recited[++i];
     i++;
     const name = surahLabel(quran.get(ayahKey(first.surah, first.ayah)), first.surah);
-    runs.push(`${name} ${num(first.surah)}:${num(first.ayah)}${last.ayah !== first.ayah ? `–${num(last.ayah)}` : ""}`);
+    const [from, to] = [ayahNumber(first.surah, first.ayah), ayahNumber(last.surah, last.ayah)];
+    runs.push(`${name} ${num(first.surah)}:${num(from)}${to !== from ? `–${num(to)}` : ""}`);
   }
   if (AR) {
     const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${num(mistakes)} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
@@ -951,7 +966,7 @@ class RecitationView {
       marker.textContent = `\u06DD${toArabicDigits(shown)}`;
       if (shown) this.ayah.append(marker);
       this.ayah.dataset.ref = key;
-      $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${key}`;
+      $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${ayahKey(w.surah, ayahNumber(w.surah, w.ayah))}`;
       for (const m of this.marks.values()) this.applyMark(m);
       for (const k of this.warns) {
         const [s, a, wd] = k.split(":").map(Number);
@@ -1357,7 +1372,7 @@ $("btn-pocket").addEventListener("click", () => {
 
 function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
-    runLabel: (r) => `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(r.from)}${r.to !== r.from ? `–${num(r.to)}` : ""}`,
+    runLabel: (r) => { const [from, to] = [ayahNumber(r.surah, r.from), ayahNumber(r.surah, r.to)]; return `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(from)}${to !== from ? `–${num(to)}` : ""}`; },
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
     mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
     onResume: (id) => startFresh(id),
@@ -1407,7 +1422,7 @@ function previewSession() {
   const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
-    const place = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, here.ayah)}`;
+    const place = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, ayahNumber(here.surah, here.ayah))}`;
     const word = at ? q.get(ayahKey(at.surah, at.ayah))?.words[displayIndex(at.surah, at.ayah, at.word)] : undefined;
     $("place").textContent = at ? `${place} · ${word ? `«${word}» ` : ""}${sessionsDeps(q).mistakeLabel(at.errorClass)}` : place;
     const m = mushaf;

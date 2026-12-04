@@ -557,6 +557,9 @@ details.settings-card:not([open]) { gap: 0; }
   border-radius: 14px; background: var(--blue-deep); color: var(--white); line-height: 1.6;
 }
 .experimental-note::backdrop { background: rgb(0 0 0 / .45); }
+/* Without the Popover API (iOS 16, src/beta.ts): the same note, shown over the screen's middle. */
+.experimental-note.no-popover { position: fixed; inset: 0; z-index: 90; height: fit-content; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); }
+.experimental-note.no-popover[hidden] { display: none; }
 
 /* The welcome (src/welcome.ts): slides that scroll sideways and snap, so a swipe needs no code. */
 .welcome {
@@ -590,6 +593,7 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome .welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
 .welcome-slide p { font-size: 17px; line-height: 1.7; }
 .welcome-choice { display: grid; gap: 10px; }
+.welcome-wait { margin-top: 12px; color: var(--gold); font-size: 14px; }
 .welcome-choice label.check {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.5;
   border: 1px solid rgb(252 251 247 / 0.2); border-radius: 12px; cursor: pointer;

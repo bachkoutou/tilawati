@@ -75,6 +75,17 @@ describe("offline", () => {
     );
   });
 
+  it("still gives a Warsh or Qalun file the network sent when the phone can't keep it (storage full)", async () => {
+    const caches = fakeCaches();
+    const open = caches.open;
+    caches.open = async (n: string) => {
+      const c = await open(n);
+      return n === "tilawati-warsh" ? { ...c, put: async () => { throw new DOMException("full", "QuotaExceededError"); } } : c;
+    };
+    const w = worker("v1", ["/"], caches);
+    expect(await w.request("https://app.test/qalun/reference-qalun.json")).toBe("v1 /qalun/reference-qalun.json");
+  });
+
   it("leaves Warsh's files (~12 MB) out of the install: Hafs readers never download them", () => {
     expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2", "qalun/quran.json", "site/index.html"])).toEqual(["/", "/index.html", "/quran.json"]);
   });

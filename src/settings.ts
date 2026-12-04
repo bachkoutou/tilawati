@@ -44,8 +44,20 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...s, v: VERSION }));
+    // Warsh and Qalun turn the warnings off for the page, not for good: the stored choice (Hafs's) stays as it was.
+    const harakat = KFGQPC ? storedHarakat() : s.harakat;
+    localStorage.setItem(KEY, JSON.stringify({ ...s, harakat, v: VERSION }));
   } catch {
     /* private mode or full: keep going with in-memory values */
+  }
+}
+
+/** The harakat choice as stored (as loadSettings reads it on Hafs). */
+function storedHarakat(): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+    return raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat;
+  } catch {
+    return DEFAULTS.harakat;
   }
 }

@@ -1,4 +1,5 @@
 import { AR, LANG, t } from "./tilawa-demo/i18n";
+import { ayahNumber } from "./riwayah";
 import { ayahRuns, deleteSession, loadSessions, renameSession, type SavedMistake, type SessionRecord } from "./sessions";
 
 /** What the list needs from the app: names and words from the Quran text, and how to resume. */
@@ -99,7 +100,7 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         el("ol", {}, ...ordered.map((m) => {
           const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
             el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
-            ` ${digits(m.surah)}:${digits(m.ayah)} · ${deps.mistakeLabel(m.errorClass)}`);
+            ` ${digits(m.surah)}:${digits(ayahNumber(m.surah, m.ayah))} · ${deps.mistakeLabel(m.errorClass)}`);
           b.addEventListener("click", () => deps.onReview(s.id, m));
           return el("li", {}, b);
         })));

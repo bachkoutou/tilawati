@@ -98,6 +98,9 @@ describe("the welcome", () => {
     click(".welcome-start");
     expect(localStorage.getItem("tilawati-riwayah")).toBeNull();
     expect(reload).not.toHaveBeenCalled();
+    // The choice isn't dropped without a word: the welcome stays open and says why.
+    expect((document.getElementById("welcome") as HTMLDialogElement).open).toBe(true);
+    expect(document.querySelector<HTMLElement>(".welcome-wait")!.hidden).toBe(false);
   });
 
   it("goes slide by slide, skip on each, the mushaf choice on the last", async () => {
