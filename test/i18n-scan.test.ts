@@ -17,7 +17,7 @@ const QURAN = /[ً-ْ]/; // harakat: a Quran text
 const ALLOWED: Record<string, string[]> = {
   "src/diagnostics.ts": ["|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~"],
   "src/harakat.ts": ["|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~"],
-  "src/install.ts": ['</li>\n             <li><span class="install-icon install-app">ت</span> '],
+  "src/install.ts": ['</li>\n           <li><span class="install-icon install-app">ت</span> '],
   "src/sessions-ui.ts": ["٠١٢٣٤٥٦٧٨٩", " س ", " د", "تنبيه واحد", "تنبيهان", "تنبيهات", "تنبيهًا", "تنبيه", "بلا أخطاء", "خطأ واحد", "خطآن", "أخطاء", "خطأً", "خطأ"],
   "src/tilawa-demo/example.ts": ["٠١٢٣٤٥٦٧٨٩", "۝"],
   "src/tilawa-demo/field.ts": ["، ", " كلمة"],

@@ -30,7 +30,7 @@ import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
-import { offerInstall } from "../install";
+import { canInstall, offerInstall, showInstallSheet } from "../install";
 import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
@@ -1506,6 +1506,9 @@ $("tab-more").addEventListener("click", (e) => {
 $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
+// «ثبّت التطبيق»: the steps at any time, on a phone's browser (not in the app already).
+$("menu-install").hidden = !canInstall();
+$("menu-install").addEventListener("click", () => { closeMenu(); showInstallSheet(); });
 
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
 {
