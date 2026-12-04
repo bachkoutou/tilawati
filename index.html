@@ -33,9 +33,9 @@
   </head>
   <!-- The Arabic page. Same structure and ids as ../index.html: change both together. -->
   <body data-view="idle">
-    <!-- Warsh and Qalun are experimental (src/riwayah.ts shows this tab only there). -->
-    <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note" data-only="warsh qalun" hidden><span data-i18n="experimental">تجريبي</span></button>
-    <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">هذه الرواية تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
+    <!-- The app is in beta (the user's decision, 2026-12-04): the tab on every mushaf. -->
+    <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note"><span data-i18n="experimental">تجريبي</span></button>
+    <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">تلاوتي في مرحلة تجريبية. وأحكام ورش وقالون مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->
     <dialog id="welcome" class="welcome" aria-labelledby="welcome-1" tabindex="-1" autofocus>
       <div class="welcome-head">
@@ -51,8 +51,8 @@
       <div class="welcome-view">
       <div class="welcome-track">
         <section class="welcome-slide">
-          <h2 id="welcome-1" data-i18n="welcome-1">تلاوتي للحافظ المتقن.</h2>
-          <p data-i18n="welcome-1-detail">اقرأ من حفظك، ويتابعك كلمةً كلمة على المصحف، لتراجع حفظك وتثبّته.</p>
+          <h2 id="welcome-1" data-i18n="welcome-1">لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.</h2>
+          <p data-i18n="welcome-1-detail">إذا كنت متقنًا للقراءة وهدفك الحفظ والمراجعة، فتلاوتي مناسب لك.</p>
         </section>
         <section class="welcome-slide">
           <h2 data-i18n="welcome-2">ينبّهك على الخطأ في الكلمات.</h2>
@@ -63,8 +63,7 @@
           <p data-i18n="welcome-3-detail">لا يحكم على التجويد ولا على دقائق الأداء؛ يعينك على مراجعة حفظك.</p>
         </section>
         <section class="welcome-slide">
-          <h2 data-i18n="welcome-4">لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.</h2>
-          <p data-i18n="welcome-4-detail">ثم اختر مصحفك:</p>
+          <h2 data-i18n="welcome-4">اختر مصحفك.</h2>
           <form class="welcome-choice" onsubmit="return false">
             <label class="check"><input type="radio" name="welcome-riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
             <label class="check"><input type="radio" name="welcome-riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>

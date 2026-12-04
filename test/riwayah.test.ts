@@ -113,11 +113,12 @@ describe("the experimental band", () => {
     document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
   };
 
-  it("shows «تجريبي» only on Warsh, and a tap says why", async () => {
+  it("shows «تجريبي» on every mushaf (the app is in beta), and a tap says why", async () => {
     page();
     (await load()).markPage(document);
     const band = () => document.getElementById("experimental-band")!;
-    expect(band().hidden).toBe(true);
+    expect(band().hidden).toBe(false);
+    expect(document.getElementById("experimental-note")!.textContent).toContain("تلاوتي في مرحلة تجريبية");
     page();
     localStorage.setItem("tilawati-riwayah", "warsh");
     (await load()).markPage(document);

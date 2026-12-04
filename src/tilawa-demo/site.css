@@ -544,8 +544,8 @@ details.settings-card:not([open]) { gap: 0; }
 .about-links { text-align: center; font-size: 14px; opacity: 0.75; }
 .about-links a { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Two mushafs: «تجريبي» as a small tab on the end edge (left in Arabic, right in English and French), partway
-   down, only on Warsh (src/riwayah.ts): a corner band would cover the header's name on a phone. Above the pages and
+/* «تجريبي»: the app is in beta (on every mushaf). A small tab on the end edge (left in Arabic, right in English and
+   French), partway down: a corner band would cover the header's name on a phone. Above the pages and
    the tab bar; pocket mode's black layer still covers it. */
 .experimental-band {
   position: fixed; top: 34%; right: 0; z-index: 80;

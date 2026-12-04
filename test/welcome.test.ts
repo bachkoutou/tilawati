@@ -36,7 +36,7 @@ describe("the welcome", () => {
     page();
     const text = document.getElementById("welcome")!.textContent!;
     expect(document.querySelectorAll("#welcome .welcome-slide").length).toBe(4);
-    for (const s of ["يتابعك كلمةً كلمة", "كلمة سقطت أو تبدّلت", "لا يحكم على التجويد", "اقرأ على شيخ متقن، مشافهةً وجهًا لوجه"]) expect(text).toContain(s);
+    for (const s of ["كلمة سقطت أو تبدّلت", "لا يحكم على التجويد", "اقرأ على شيخ متقن، مشافهةً وجهًا لوجه"]) expect(text).toContain(s);
   });
 
   it("opens with the logo, says it is for the hafiz who knows the Quran well: a help for the hifz, not for tajweed", () => {
@@ -44,7 +44,11 @@ describe("the welcome", () => {
     const w = document.getElementById("welcome")!;
     expect(w.querySelector<HTMLImageElement>(".welcome-logo")!.getAttribute("src")).toBe("/icon-192.png");
     expect(w.querySelector(".welcome-logo")!.closest(".welcome-slide")).toBeNull(); // on every slide
-    expect(w.querySelector(".welcome-slide h2")!.textContent).toBe("تلاوتي للحافظ المتقن.");
+    // First the sheikh, then who the app is for; the mushaf is chosen on the last slide.
+    const slides = [...w.querySelectorAll(".welcome-slide")];
+    expect(slides[0].querySelector("h2")!.textContent).toBe("لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.");
+    expect(slides[0].querySelector("p")!.textContent).toBe("إذا كنت متقنًا للقراءة وهدفك الحفظ والمراجعة، فتلاوتي مناسب لك.");
+    expect(slides[3].querySelector("h2")!.textContent).toBe("اختر مصحفك.");
     expect(w.textContent).toContain("عونٌ على الحفظ، لا على التجويد.");
   });
 

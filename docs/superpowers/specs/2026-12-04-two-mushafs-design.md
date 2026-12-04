@@ -1,7 +1,12 @@
 # Tilawati with two mushafs: Hafs and Warsh (experimental), a welcome, a disclaimer
 
 **Update (2026-12-04, the user's request): Qalun is the third mushaf** (Abu Nashit, from al-Shatibiyya; experimental like
-Warsh, under `/qalun/`, `qalun/README.md`). What is said below of Warsh's files, font, numbering and tab holds for it.
+Warsh, under `/qalun/`, `qalun/README.md`). What is said below of Warsh's files, font and numbering holds for it.
+
+**Update (2026-12-04, the user's decisions):** the «تجريبي» tab shows on every mushaf (the app is in beta). The welcome
+opens on the sheikh: 1. «لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.» with «إذا كنت متقنًا للقراءة وهدفك الحفظ
+والمراجعة، فتلاوتي مناسب لك.»; 2 and 3 as below; 4. «اختر مصحفك.» The logo, the name and the languages sit above the
+slides.
 
 Date: 2026-12-04. Status: draft, for the user's yes. Branch `feature/two-mushafs` (from `experimental/warsh`).
 
