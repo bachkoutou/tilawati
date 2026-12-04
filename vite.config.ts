@@ -10,7 +10,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 
 // Three mushafs (src/riwayah.ts): the app's public folder is public/ (Hafs, as always) with warsh/data/ under warsh/
 // and qalun/data/ under qalun/ (their files, from riwayat), put together in .app-public/. The test bench (tilawati-v2, VITE_RIWAYAH=warsh) opens
-// on Warsh and installs under its own name.
+// on Warsh, installs under its own name, and carries the project page at /site/ (its staging).
 const BENCH = process.env.VITE_RIWAYAH === "warsh";
 function appPublic(): string {
   const dir = path.join(root, ".app-public");
@@ -23,6 +23,10 @@ function appPublic(): string {
     const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
     Object.assign(manifest, { name: "تلاوتي ٢ (تجريبي)", short_name: "تلاوتي ٢", description: "تلاوتي بحفص وورش وقالون: نسخة التجربة." });
     writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify(manifest, null, 2));
+    // The project page's staging copy, at /site/ behind the same Access: its «open the app» goes to the bench.
+    cpSync(path.join(root, "site"), path.join(dir, "site"), { recursive: true });
+    const page = path.join(dir, "site/index.html");
+    writeFileSync(page, readFileSync(page, "utf8").replaceAll("https://tilawati.anisberejebzaytouna.workers.dev", "/"));
   }
   return dir;
 }
@@ -94,11 +98,11 @@ export function swSource(version: string, files: string[], runtime: string): str
   return Object.entries(head).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};\n`).join("") + readFileSync(path.join(root, "src/sw.js"), "utf8");
 }
 /** Every file of the build, as the app asks for it: "/" and "/index.html", not the spike page or the worker itself,
- * nor Warsh's and Qalun's files (kept when first opened, sw.js). */
+ * nor Warsh's and Qalun's files (kept when first opened, sw.js), nor the bench's copy of the project page. */
 export function swFiles(paths: string[]): string[] {
   const files = paths
     .map((p) => "/" + p.split(path.sep).join("/"))
-    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !/^\/(warsh|qalun)\//.test(f));
+    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !/^\/(warsh|qalun|site)\//.test(f));
   return ["/", ...files.sort()];
 }
 const serviceWorker = (): Plugin => {

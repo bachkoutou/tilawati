@@ -76,7 +76,7 @@ describe("offline", () => {
   });
 
   it("leaves Warsh's files (~12 MB) out of the install: Hafs readers never download them", () => {
-    expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2", "qalun/quran.json"])).toEqual(["/", "/index.html", "/quran.json"]);
+    expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2", "qalun/quran.json", "site/index.html"])).toEqual(["/", "/index.html", "/quran.json"]);
   });
 
   it("keeps Warsh's files the first time Warsh is opened, then serves them offline, across new versions", async () => {
