@@ -38,8 +38,9 @@ corepack pnpm typecheck
 corepack pnpm build      # dist/
 ```
 
-The speech model and its runtime are fetched from `https://tilawa.dev/v2/` the first time and cached by the
-browser. They are not part of this repository or of the build.
+The speech model and its runtime are fetched the first time and cached by the browser. They come from Tilawati's own
+copy of Tilawa's v2 files (a Cloudflare R2 bucket, `src/asset-base.ts`), unchanged and checked by size and sha256; a
+build can point elsewhere with `VITE_TILAWA_ASSET_BASE`. They are not part of this repository or of the build.
 
 ## Deploy
 

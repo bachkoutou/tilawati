@@ -4,6 +4,7 @@ import { cpSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writ
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
+import { DEFAULT_ASSET_BASE } from "./src/asset-base";
 import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,7 @@ function build(): string {
   }
 }
 
-// @tilawa/core points onnxruntime-web at the WASM runtime it hosts (tilawa.dev/v2/runtime/ort/<version>/,
+// @tilawa/core points onnxruntime-web at the WASM runtime under the asset base (<base>runtime/ort/<version>/,
 // version-matched and cached). The extern-wasm condition (as in Tilawa's own web/frontend) keeps the runtime out
 // of our bundle; this plugin drops any copy that still slips in, since it would exceed Cloudflare's 25 MiB limit.
 const dropOrtWasm = (): Plugin => ({
@@ -107,7 +108,7 @@ export function swFiles(paths: string[]): string[] {
 }
 const serviceWorker = (): Plugin => {
   let outDir = "";
-  let assetBase = "https://tilawa.dev/v2/"; // as main.ts: VITE_TILAWA_ASSET_BASE, else tilawa.dev
+  let assetBase = DEFAULT_ASSET_BASE; // as main.ts: VITE_TILAWA_ASSET_BASE, else our copy of Tilawa's files
   return {
     name: "tilawati-sw",
     apply: "build",

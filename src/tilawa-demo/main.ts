@@ -23,6 +23,7 @@ import { enterPocket, type Pocket } from "../pocket";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
+import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { passed, type At } from "../hifz";
@@ -51,8 +52,8 @@ if (shouldWelcome()) openWelcome(document, { reload: () => location.reload() });
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Tilawati: the model and runtime come from tilawa.dev itself (sha256-checked, then cached on the device). */
-const ASSET_BASE = new URL(import.meta.env.VITE_TILAWA_ASSET_BASE ?? "https://tilawa.dev/v2/", location.href).href;
+/** Tilawati: the model and runtime come from our copy of Tilawa's files (src/asset-base.ts; sha256-checked, then cached on the device). */
+const ASSET_BASE = new URL(import.meta.env.VITE_TILAWA_ASSET_BASE ?? DEFAULT_ASSET_BASE, location.href).href;
 const params = new URLSearchParams(location.search);
 // Not in the UI: lets tests and developers pin a tier (?tier=lite).
 const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : "auto";
