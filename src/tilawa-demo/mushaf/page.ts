@@ -7,7 +7,7 @@
  */
 
 import { hidden } from "../../hifz";
-import { WARSH } from "../../riwayah";
+import { shownAyah, WARSH } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
@@ -196,7 +196,9 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     if (!run) blocks.push({ kind: "run", tokens: (run = []) });
     const a = `${surah}:${ayah}`;
     ws.forEach((text, w) => run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }));
-    const end = `۝${arabicDigits(ayah)}`;
+    const shown = shownAyah(surah, ayah);
+    if (!shown) continue; // the Warsh build: al-Fatiha's basmala has no number
+    const end = `۝${arabicDigits(shown)}`;
     run.push({ text: end, k: `${a}:end`, a, end: true, w: width(end), code: index * 256 + 255 });
   }
   for (const b of blocks) if (b.kind === "run") all.push(...b.tokens);

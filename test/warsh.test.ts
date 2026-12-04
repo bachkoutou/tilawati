@@ -50,6 +50,15 @@ describe("the Warsh build", () => {
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
   });
 
+  it("numbers al-Fatiha as the Warsh mushaf: the basmala unnumbered, then 1 to 7 (the engine counts the basmala as 1:1)", async () => {
+    const { shownAyah } = await warsh<typeof import("../src/riwayah")>("../src/riwayah");
+    expect([1, 2, 8].map((a) => shownAyah(1, a))).toEqual([0, 1, 7]);
+    expect(shownAyah(2, 1)).toBe(1);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    expect((await import("../src/riwayah")).shownAyah(1, 1)).toBe(1); // Hafs: as today
+  });
+
   it("plays its example with Warsh's text and numbering", async () => {
     const { PASSAGES } = await warsh<typeof import("../src/tilawa-demo/example")>("../src/tilawa-demo/example");
     const verses = new Map((data("quran.json") as { surah: number; ayah: number; text_uthmani: string }[]).map((v) => [`${v.surah}:${v.ayah}`, v.text_uthmani]));

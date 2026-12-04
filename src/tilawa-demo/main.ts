@@ -30,7 +30,7 @@ import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { WARSH } from "../riwayah";
+import { shownAyah, WARSH } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -856,9 +856,9 @@ class RecitationView {
     $("hint").hidden = false;
     $("hint").dataset.tone = "error";
     $("hint").textContent = t(
-      `That's another place. Go back to ${this.surahName(next.surah)} ${next.ayah}.`,
-      `هذا موضع آخر. عُد إلى ${this.surahName(next.surah)}، الآية ${toArabicDigits(next.ayah)}.`,
-      `C'est un autre passage. Revenez à ${this.surahName(next.surah)} ${next.ayah}.`,
+      `That's another place. Go back to ${this.surahName(next.surah)} ${Math.max(1, shownAyah(next.surah, next.ayah))}.`,
+      `هذا موضع آخر. عُد إلى ${this.surahName(next.surah)}، الآية ${toArabicDigits(Math.max(1, shownAyah(next.surah, next.ayah)))}.`,
+      `C'est un autre passage. Revenez à ${this.surahName(next.surah)} ${Math.max(1, shownAyah(next.surah, next.ayah))}.`,
     );
   }
 
@@ -942,8 +942,9 @@ class RecitationView {
       this.ayah.dataset.len = ayah.words.length > 30 ? "l" : ayah.words.length > 12 ? "m" : "s";
       const marker = document.createElement("span");
       marker.className = "ayah-number";
-      marker.textContent = `\u06DD${toArabicDigits(w.ayah)}`;
-      this.ayah.append(marker);
+      const shown = shownAyah(w.surah, w.ayah);
+      marker.textContent = `\u06DD${toArabicDigits(shown)}`;
+      if (shown) this.ayah.append(marker);
       this.ayah.dataset.ref = key;
       $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${key}`;
       for (const m of this.marks.values()) this.applyMark(m);
