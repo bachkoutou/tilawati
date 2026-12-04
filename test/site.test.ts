@@ -30,6 +30,15 @@ describe("the project page", () => {
     expect(html).toContain('data-i18n="for-whom-2">إذا كنت متقنًا للقراءة وهدفك الحفظ والمراجعة، فتلاوتي مناسب لك.<');
   });
 
+  it("puts it on the first screen, before the buttons: what it does, and that it doesn't judge tajweed for now", () => {
+    const hero = html.slice(html.indexOf('<header class="hero">'), html.indexOf("</header>"));
+    const at = (s: string) => hero.indexOf(s);
+    expect(at('class="for-whom"')).toBeGreaterThan(0);
+    expect(at('class="for-whom"')).toBeLessThan(at('class="actions"'));
+    expect(hero).toContain('data-i18n="does">يتابعك كلمةً كلمة، وينبّهك على الخطأ في الكلمات: كلمة سقطت أو تبدّلت، أو انتقال إلى موضع آخر.<');
+    expect(hero).toContain('data-i18n="does-not">لا يحكم على التجويد ولا على دقائق الأداء، في هذه المرحلة.<');
+  });
+
   it("has English and French for every marked text, and uses every one", () => {
     load(null, ["ar"]);
     const texts = (globalThis as unknown as { TEXTS?: Record<string, { en: string; fr: string }> }).TEXTS
@@ -102,7 +111,7 @@ describe("the project page", () => {
     load(null, ["en"]);
     expect(document.querySelector("h1.name")!.getAttribute("lang")).toBe("ar");
     expect(document.querySelector(".ayah")!.getAttribute("lang")).toBe("ar");
-    expect(document.querySelector("[data-i18n-html=lead] bdi[lang=ar]")!.textContent).toBe("تلاوتي");
+    expect(document.querySelector("[data-i18n-html=license] bdi[lang=ar]")!.textContent).toBe("تلاوتي");
     expect(document.documentElement.classList.contains("i18n-wait")).toBe(false);
   });
 });
