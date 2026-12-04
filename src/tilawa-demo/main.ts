@@ -1,4 +1,5 @@
 import "@fontsource-variable/bricolage-grotesque/standard.css";
+import { NATIVE } from "../native";
 import { wireBetaNote } from "../beta";
 import { fetchJson } from "./lib/fetch-progress";
 import "@fontsource/amiri-quran/arabic-400.css";
@@ -64,7 +65,7 @@ void cleanupOldClient().then((r) => {
 // Tilawati: works offline once loaded (src/sw.js keeps the app's files and Tilawa's runtime on the device). At once:
 // the sooner it installs, the sooner the runtime is kept. The cleanup above leaves it alone (see isOld in
 // migrate.ts). Only in the built app: in development it would serve stale files.
-if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
+if (import.meta.env.PROD && !NATIVE && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
 
 // Tilawati: "ready" is reading mode on the latest session, before ▶.
 type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";

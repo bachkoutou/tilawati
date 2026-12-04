@@ -1,3 +1,4 @@
+import { NATIVE } from "./native";
 import { t } from "./tilawa-demo/i18n";
 /**
  * "Add to Home Screen". iOS has no install prompt: the sheet shows the steps (Share, then Add to Home Screen),
@@ -17,8 +18,8 @@ export function installPlatform(ua: string, maxTouchPoints: number): InstallPlat
   return "desktop";
 }
 
-export function shouldOfferInstall(o: { standalone: boolean; dismissedAt: number | null; now: number; platform: InstallPlatform }): boolean {
-  if (o.standalone || o.platform === "desktop") return false;
+export function shouldOfferInstall(o: { standalone: boolean; dismissedAt: number | null; now: number; platform: InstallPlatform; native?: boolean }): boolean {
+  if (o.native || o.standalone || o.platform === "desktop") return false; // the iPhone app is installed already
   return o.dismissedAt === null || o.now - o.dismissedAt > SNOOZE_MS;
 }
 
@@ -59,7 +60,7 @@ export function offerInstall(): void {
     e.preventDefault();
     deferred = e as InstallPromptEvent;
   });
-  if (!shouldOfferInstall({ standalone: isStandalone(), dismissedAt: dismissedAt(), now: Date.now(), platform })) return;
+  if (!shouldOfferInstall({ standalone: isStandalone(), dismissedAt: dismissedAt(), now: Date.now(), platform, native: NATIVE })) return;
 
   setTimeout(() => {
     const view = document.body.dataset.view;
