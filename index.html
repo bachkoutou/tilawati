@@ -36,6 +36,37 @@
     <!-- Two mushafs: Warsh is experimental (src/riwayah.ts shows this band only there). -->
     <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note" data-only="warsh" hidden><span data-i18n="experimental">تجريبي</span></button>
     <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">رواية ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
+    <!-- The welcome (src/welcome.ts): on first open, again from About. -->
+    <dialog id="welcome" class="welcome" aria-labelledby="welcome-1">
+      <div class="welcome-track">
+        <section class="welcome-slide">
+          <h2 id="welcome-1" data-i18n="welcome-1">تلاوتي يستمع إليك.</h2>
+          <p data-i18n="welcome-1-detail">اقرأ من حفظك، ويتابعك كلمةً كلمة على المصحف.</p>
+        </section>
+        <section class="welcome-slide">
+          <h2 data-i18n="welcome-2">ينبّهك على الخطأ في الكلمات.</h2>
+          <p data-i18n="welcome-2-detail">كلمة سقطت أو تبدّلت، أو انتقال إلى موضع آخر. صوتك لا يغادر هاتفك.</p>
+        </section>
+        <section class="welcome-slide">
+          <h2 data-i18n="welcome-3">لكنه ليس معلّمًا.</h2>
+          <p data-i18n="welcome-3-detail">لا يحكم على التجويد ولا على دقائق الأداء. هو عونٌ على المراجعة.</p>
+        </section>
+        <section class="welcome-slide">
+          <h2 data-i18n="welcome-4">لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.</h2>
+          <p data-i18n="welcome-4-detail">ثم اختر مصحفك:</p>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input type="radio" name="welcome-riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
+            <label class="check"><input type="radio" name="welcome-riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
+          </form>
+        </section>
+      </div>
+      <div class="welcome-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="welcome-actions">
+        <button class="welcome-skip secondary-btn" type="button" data-i18n="welcome-skip">تخطٍّ</button>
+        <button class="welcome-next primary-btn" type="button" data-i18n="welcome-next">التالي</button>
+        <button class="welcome-start primary-btn" type="button" data-i18n="welcome-start" hidden>ابدأ</button>
+      </div>
+    </dialog>
     <div id="app">
       <main>
         <div class="hero">
@@ -161,6 +192,7 @@
         <section class="settings-card">
           <p data-i18n="about-1">اقرأ القرآن من حفظك، ويتابعك تلاوتي كلمةً كلمة على المصحف. إن سقطت كلمة أو اختلفت، أضاءت بالأحمر مع تنبيه، فتصحّح وتمضي.</p>
           <p data-i18n="about-2">صوتك لا يغادر جهازك: التعرّف على التلاوة يجري على هاتفك، بلا حسابات ولا خوادم. جلساتك محفوظة عندك.</p>
+          <button id="btn-welcome" class="secondary-btn" type="button" data-i18n="welcome-again">ما الغاية من التطبيق؟</button>
         </section>
         <button id="btn-share" class="primary-btn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" /></svg><span data-i18n="share">شارك تلاوتي مع من تحب</span></button>
         <p id="share-note" class="share-note" role="status" hidden data-i18n="share-note">نُسخ الرابط. ألصقه حيث تشاء.</p>

@@ -28,6 +28,7 @@ import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
+import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
 import { chooseRiwayah, dataUrl, markPage, RIWAYAH, shownAyah, WARSH } from "../riwayah";
@@ -36,6 +37,8 @@ import { chooseRiwayah, dataUrl, markPage, RIWAYAH, shownAyah, WARSH } from "../
 applyHtmlTexts(LANG);
 // Two mushafs: the chosen one's texts and font (src/riwayah.ts).
 markPage(document);
+// The welcome on first open: what the app does and doesn't, and the mushaf (src/welcome.ts).
+if (shouldWelcome()) openWelcome(document, { reload: () => location.reload() });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Setup
@@ -1236,6 +1239,10 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]'
     if (r.value !== LANG) location.reload();
   });
 }
+// The welcome again, from About. Another mushaf chosen there is applied as in Settings: never during a recitation.
+$("btn-welcome").addEventListener("click", () => openWelcome(document, {
+  reload: () => (take || starting || switching ? chooseRiwayah(RIWAYAH) : location.reload()),
+}));
 // Two mushafs: Hafs or Warsh (src/riwayah.ts). Applied by loading the page again: never during a recitation.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) {
   r.checked = r.value === RIWAYAH;

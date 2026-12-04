@@ -558,3 +558,24 @@ details.settings-card:not([open]) { gap: 0; }
   border-radius: 14px; background: var(--blue-deep); color: var(--white); line-height: 1.6;
 }
 .experimental-note::backdrop { background: rgb(0 0 0 / .45); }
+
+/* The welcome (src/welcome.ts): slides that scroll sideways and snap, so a swipe needs no code. */
+.welcome {
+  margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--gold); border-radius: 22px; background: var(--blue-deep); color: var(--white); overflow: hidden;
+}
+.welcome::backdrop { background: rgb(0 0 0 / .65); }
+.welcome-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.welcome-track::-webkit-scrollbar { display: none; }
+.welcome-slide {
+  flex: 0 0 100%; scroll-snap-align: start; min-height: 300px; padding: 44px 28px 16px;
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+}
+.welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
+.welcome-slide p { font-size: 17px; line-height: 1.7; }
+.welcome-slide .passage-form { display: grid; gap: 10px; }
+.welcome-dots { display: flex; justify-content: center; gap: 8px; padding: 6px 0 2px; }
+.welcome-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .3); transition: background .2s, transform .2s; }
+.welcome-dots span.current { background: var(--gold); transform: scale(1.25); }
+.welcome-actions { display: flex; gap: 12px; padding: 16px 20px 20px; }
+.welcome-actions button { flex: 1; height: 50px; font-size: 16px; }
