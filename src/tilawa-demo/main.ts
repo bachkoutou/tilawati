@@ -1506,6 +1506,7 @@ $("tab-more").addEventListener("click", (e) => {
 $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
+$("menu-riwayat").addEventListener("click", closeMenu); // the link opens Riwayat in a new tab
 
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
 {
