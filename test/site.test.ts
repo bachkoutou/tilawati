@@ -24,6 +24,12 @@ describe("the project page", () => {
     expect(html).toMatch(/data-i18n="f5-text">[^<]*تجريبي/);
   });
 
+  it("says what the app says: in beta, learn from a sheikh, and who Tilawati is for", () => {
+    expect(html).toMatch(/<span class="beta" data-i18n="beta">تجريبي<\/span>/);
+    expect(html).toContain('data-i18n="for-whom-1">لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.<');
+    expect(html).toContain('data-i18n="for-whom-2">إذا كنت متقنًا للقراءة وهدفك الحفظ والمراجعة، فتلاوتي مناسب لك.<');
+  });
+
   it("has English and French for every marked text, and uses every one", () => {
     load(null, ["ar"]);
     const texts = (globalThis as unknown as { TEXTS?: Record<string, { en: string; fr: string }> }).TEXTS
