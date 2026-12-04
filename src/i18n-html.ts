@@ -52,6 +52,11 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "code-on-github": { en: "Code on GitHub", fr: "Code sur GitHub" },
   "settings": { en: "Settings", fr: "Réglages" },
   "language": { en: "Language", fr: "Langue" },
+  "experimental": { en: "Experimental", fr: "Expérimental" },
+  "experimental-note": {
+    en: "Warsh is experimental: its rules are drafts until the reciters review them. The app follows the words, not the riwayah's particular forms.",
+    fr: "Warsh est expérimental : ses règles sont des brouillons jusqu'à leur relecture par les récitateurs. L'application suit les mots, pas les formes propres à la riwaya.",
+  },
   "mushaf": { en: "Mushaf", fr: "Mushaf" },
   "riwayah-hafs": { en: "Hafs from ‘Asim", fr: "Hafs d'après ‘Asim" },
   "riwayah-warsh": { en: "Warsh from Nafi‘, by way of al-Azraq (experimental)", fr: "Warsh d'après Nafi‘, par la voie d'al-Azraq (expérimental)" },

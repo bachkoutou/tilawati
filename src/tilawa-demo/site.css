@@ -543,3 +543,18 @@ details.settings-card:not([open]) { gap: 0; }
 .about-author { text-align: center; font-size: 15px; font-weight: 600; opacity: 0.85; }
 .about-links { text-align: center; font-size: 14px; opacity: 0.75; }
 .about-links a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Two mushafs: the band in the end corner (left in Arabic, right in English and French), only on Warsh
+   (src/riwayah.ts). Above the pages and the tab bar; pocket mode's black layer still covers it. */
+.experimental-band {
+  position: fixed; top: calc(env(safe-area-inset-top) + 18px); inset-inline-end: -36px; z-index: 80;
+  width: 140px; padding: 3px 0; border: 0; background: var(--gold); color: var(--blue-deep);
+  font: 700 12px/1.4 var(--sans); letter-spacing: .02em; text-align: center;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .35); transform: rotate(45deg);
+}
+[dir="rtl"] .experimental-band { transform: rotate(-45deg); }
+.experimental-note {
+  margin: auto; max-width: min(340px, calc(100vw - 40px)); padding: 16px 18px; border: 1px solid var(--gold);
+  border-radius: 14px; background: var(--blue-deep); color: var(--white); line-height: 1.6;
+}
+.experimental-note::backdrop { background: rgb(0 0 0 / .45); }

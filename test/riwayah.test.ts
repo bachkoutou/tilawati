@@ -106,3 +106,32 @@ describe("choosing the mushaf in Settings", () => {
     expect(main).toMatch(/input\[name="riwayah"\][\s\S]*chooseRiwayah\([\s\S]*location\.reload\(\)/);
   });
 });
+
+describe("the experimental band", () => {
+  const html = readFileSync("index.html", "utf8");
+  const page = () => {
+    document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
+  };
+
+  it("shows «تجريبي» only on Warsh, and a tap says why", async () => {
+    page();
+    (await load()).markPage(document);
+    const band = () => document.getElementById("experimental-band")!;
+    expect(band().hidden).toBe(true);
+    page();
+    localStorage.setItem("tilawati-riwayah", "warsh");
+    (await load()).markPage(document);
+    expect(band().hidden).toBe(false);
+    expect(band().textContent).toContain("تجريبي");
+    const note = document.getElementById(band().getAttribute("popovertarget")!)!;
+    expect(note.hasAttribute("popover")).toBe(true);
+    expect(note.textContent).toContain("مسودّة حتى يراجعها القرّاء");
+  });
+
+  it("sits in a corner, above the pages and tab bar (pocket mode still covers it)", () => {
+    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+    const rule = css.slice(css.indexOf(".experimental-band {"));
+    expect(rule).toMatch(/position: fixed/);
+    expect(Number(rule.match(/z-index: (\d+)/)![1])).toBeGreaterThan(70);
+  });
+});
