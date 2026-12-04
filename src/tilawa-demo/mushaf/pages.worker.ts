@@ -5,14 +5,14 @@
  */
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
-import { FONT, inkPage, layoutPage, type Ayah, type Printed } from "./page";
+import { FONT, FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
 
 export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean };
 
 const ready = (async () => {
   const fonts = (self as unknown as { fonts?: FontFaceSet }).fonts;
   if (typeof OffscreenCanvas === "undefined" || !fonts) throw new Error("unsupported");
-  fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${fontUrl})`).load());
+  fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE ?? fontUrl})`).load());
 })();
 
 self.onmessage = async (e: MessageEvent<PageRequest>) => {

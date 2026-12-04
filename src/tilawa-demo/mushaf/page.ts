@@ -13,6 +13,8 @@ export const PW = 1000;
 export const PH = 1470;
 // The Warsh build: Scheherazade New, which draws every mark of the KFGQPC Warsh text (Amiri Quran lacks ٞ and ے).
 export const FONT = WARSH ? '"Scheherazade New"' : '"Amiri Quran"';
+/** The Warsh build's font file (warsh/data/fonts), for the pages worker; the Hafs build's comes from @fontsource. */
+export const FONT_FILE = WARSH ? "/fonts/scheherazade-new-regular.woff2" : null;
 
 const INK = "#1f1a12";
 const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)

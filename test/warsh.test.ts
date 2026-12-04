@@ -47,6 +47,9 @@ describe("the Warsh build", () => {
   it("draws the mushaf in Scheherazade New (Amiri Quran lacks marks of the Warsh text) with Warsh's basmala", async () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
     expect(page.FONT).toBe('"Scheherazade New"');
+    // The pages worker loads this file under FONT's name: the font the main thread measures and lights words with.
+    expect(page.FONT_FILE).toBe("/fonts/scheherazade-new-regular.woff2");
+    expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!)).length).toBeGreaterThan(100_000);
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
   });
 
