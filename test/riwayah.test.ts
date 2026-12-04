@@ -91,3 +91,18 @@ describe("the page, for the chosen mushaf", () => {
     expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/scheherazade-new-regular.woff2"))).toBe(true);
   });
 });
+
+describe("choosing the mushaf in Settings", () => {
+  const html = readFileSync("index.html", "utf8");
+  it("offers Hafs and Warsh, Warsh marked experimental, and says when the change happens", () => {
+    const settings = html.slice(html.indexOf('id="settings-page"'));
+    expect(settings).toMatch(/<input type="radio" name="riwayah" value="hafs"/);
+    expect(settings).toMatch(/<input type="radio" name="riwayah" value="warsh"/);
+    expect(settings).toMatch(/data-i18n="riwayah-warsh">[^<]*تجريبي/);
+    expect(settings).toContain('id="riwayah-wait"');
+  });
+  it("the code switches it as it switches the language: kept, then the page loaded again", () => {
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).toMatch(/input\[name="riwayah"\][\s\S]*chooseRiwayah\([\s\S]*location\.reload\(\)/);
+  });
+});

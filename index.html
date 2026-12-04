@@ -185,6 +185,15 @@
           </form>
         </section>
         <section class="settings-card">
+          <h3 data-i18n="mushaf">المصحف</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input type="radio" name="riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
+            <label class="check"><input type="radio" name="riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
+            <p data-i18n="riwayah-detail">ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. يُنزَّل مصحفها (نحو ١٥ ميغابايت) عند أول فتح، ثم يعمل بلا اتصال.</p>
+            <p id="riwayah-wait" data-i18n="riwayah-wait" hidden>يُغيَّر المصحف بعد انتهاء التلاوة.</p>
+          </form>
+        </section>
+        <section class="settings-card">
           <h3 data-i18n="beep">التنبيه الصوتي</h3>
           <form class="passage-form" onsubmit="return false">
             <label class="check"><input id="beep-on" type="checkbox" checked /> <span data-i18n="beep-on">صفّارة عند كل خطأ</span></label>

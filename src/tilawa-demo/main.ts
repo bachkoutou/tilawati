@@ -30,7 +30,7 @@ import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { dataUrl, markPage, shownAyah, WARSH } from "../riwayah";
+import { chooseRiwayah, dataUrl, markPage, RIWAYAH, shownAyah, WARSH } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -1234,6 +1234,21 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]'
     settings.lang = r.value;
     saveSettings(settings);
     if (r.value !== LANG) location.reload();
+  });
+}
+// Two mushafs: Hafs or Warsh (src/riwayah.ts). Applied by loading the page again: never during a recitation.
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) {
+  r.checked = r.value === RIWAYAH;
+  r.addEventListener("click", () => {
+    if (r.value !== "hafs" && r.value !== "warsh") return;
+    if (take || starting || switching) {
+      for (const o of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) o.checked = o.value === RIWAYAH;
+      $("riwayah-wait").hidden = false;
+      return;
+    }
+    $("riwayah-wait").hidden = true;
+    chooseRiwayah(r.value);
+    if (r.value !== RIWAYAH) location.reload();
   });
 }
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
