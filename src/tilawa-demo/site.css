@@ -543,6 +543,14 @@ details.settings-card:not([open]) { gap: 0; }
 .about-author { text-align: center; font-size: 15px; font-weight: 600; opacity: 0.85; }
 .about-links { text-align: center; font-size: 14px; opacity: 0.75; }
 .about-links a { text-decoration: underline; text-underline-offset: 3px; }
+/* «Our other projects»: each sister app as a card, its logo, its name, what it is. */
+.sister-title { margin-top: 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--gold); }
+.sister { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: inherit;
+  background: rgb(252 251 247 / 0.06); border: 1px solid rgb(227 194 122 / 0.22); }
+.sister:active { background: rgb(252 251 247 / 0.12); }
+.sister img { flex: none; border-radius: 13px; }
+.sister b { display: block; font-size: 18px; }
+.sister small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.6; opacity: 0.75; }
 
 /* «تجريبي»: the app is in beta (on every mushaf). A label in the layout, never over the mushaf: after the name in
    the header, and at the end of the bar above the page while reciting. A tap opens the note. */

@@ -115,10 +115,8 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
     en: "Know a skilled reciter of Warsh or Qalun? Invite them to the <a href=\"https://bachkoutou.github.io/riwayat/#join\" target=\"_blank\" rel=\"noopener\">Riwayat</a> project: reciters review the rules of both riwayat there, so that Tilawati can follow them as it follows Hafs.",
     fr: "Vous connaissez un récitant qui maîtrise Warsh ou Qalun ? Invitez-le au projet <a href=\"https://bachkoutou.github.io/riwayat/#join\" target=\"_blank\" rel=\"noopener\">Riwayat</a> : des récitants y révisent les règles des deux riwayat, pour que Tilawati les suive comme il suit Hafs.",
   },
-  "other-projects": {
-    en: "Our other projects: <a href=\"https://bachkoutou.github.io/riwayat/\" target=\"_blank\" rel=\"noopener\">Riwayat</a>, teaching the model Warsh and Qalun with reciters.",
-    fr: "Nos autres projets : <a href=\"https://bachkoutou.github.io/riwayat/\" target=\"_blank\" rel=\"noopener\">Riwayat</a>, pour enseigner au modèle Warsh et Qalun avec des récitants.",
-  },
+  "other-projects": { en: "Our other projects", fr: "Nos autres projets" },
+  "riwayat-about": { en: "Teaching the model Warsh and Qalun, with skilled reciters as the authority.", fr: "Enseigner Warsh et Qalun au modèle, avec des récitants qualifiés pour référence." },
   "credit": { en: "Built on the open-source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> project (code MIT, model CC BY 4.0).", fr: "Construit sur le projet open source <a href=\"https://tilawa.dev\" target=\"_blank\" rel=\"noopener\">Tilawa</a> (code MIT, modèle CC BY 4.0)." },
   "nav": { en: "Navigation", fr: "Navigation" },
   "continue": { en: "Continue", fr: "Continuer" },
