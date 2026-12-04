@@ -1241,7 +1241,8 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]'
 }
 // The welcome again, from About. Another mushaf chosen there is applied as in Settings: never during a recitation.
 $("btn-welcome").addEventListener("click", () => openWelcome(document, {
-  reload: () => (take || starting || switching ? chooseRiwayah(RIWAYAH) : location.reload()),
+  reload: () => location.reload(),
+  busy: () => !!(take || starting || switching),
 }));
 // Two mushafs: Hafs or Warsh (src/riwayah.ts). Applied by loading the page again: never during a recitation.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) {

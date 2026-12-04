@@ -1,12 +1,16 @@
 /**
  * The welcome: four slides on first open (again from About). What Tilawati does (follows the words, catches a word
  * dropped or changed, a jump to another place), what it doesn't (it is no judge of tajweed), and that the Quran is
- * learnt from a sheikh, face to face. The last slide chooses the mushaf (src/riwayah.ts).
+ * learnt from a sheikh, face to face. Above the slides, the logo, the name and the language; the last slide chooses
+ * the mushaf (src/riwayah.ts). A language or mushaf chosen here is applied by loading the page again (never during a
+ * recitation: `busy`); a new language opens the welcome again, in it.
  *
  * The slides are index.html's (#welcome, translated with the page). They scroll sideways with CSS snapping, so a swipe
  * moves them with no code; «التالي» moves them too. Nothing here leaves the device.
  */
+import { isLang } from "./lang";
 import { chooseRiwayah, RIWAYAH } from "./riwayah";
+import { loadSettings, saveSettings } from "./settings";
 
 const KEY = "tilawati-welcomed";
 
@@ -26,15 +30,27 @@ function welcomed(): void {
   }
 }
 
+/** Shows the welcome again at the next page load. */
+function welcomeAgain(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
 let wired: HTMLDialogElement | null = null;
 
-/** Opens the welcome on its first slide. `reload` loads the page again when another mushaf is chosen. */
-export function openWelcome(doc: Document, { reload }: { reload: () => void }): void {
+/** Opens the welcome on its first slide. `reload` loads the page again for another language or mushaf, unless
+ * `busy` (a recitation going on). */
+export function openWelcome(doc: Document, { reload, busy = () => false }: { reload: () => void; busy?: () => boolean }): void {
   const dialog = doc.getElementById("welcome") as HTMLDialogElement;
   const slides = [...dialog.querySelectorAll<HTMLElement>(".welcome-slide")];
   const dots = [...dialog.querySelectorAll<HTMLElement>(".welcome-dots span")];
   const q = <T extends HTMLElement>(sel: string) => dialog.querySelector<T>(sel)!;
   let at = 0;
+  const pageLang = isLang(doc.documentElement.lang) ? doc.documentElement.lang : "ar";
+  const langs = () => [...dialog.querySelectorAll<HTMLInputElement>('input[name="welcome-lang"]')];
 
   const show = (i: number, scroll: boolean) => {
     at = Math.max(0, Math.min(slides.length - 1, i));
@@ -58,12 +74,24 @@ export function openWelcome(doc: Document, { reload }: { reload: () => void }): 
     q(".welcome-start").addEventListener("click", () => {
       const chosen = dialog.querySelector<HTMLInputElement>('input[name="welcome-riwayah"]:checked')?.value;
       close();
-      if ((chosen === "hafs" || chosen === "warsh") && chosen !== RIWAYAH) {
+      if ((chosen === "hafs" || chosen === "warsh") && chosen !== RIWAYAH && !busy()) {
         chooseRiwayah(chosen);
         reload();
       }
     });
     dialog.addEventListener("cancel", welcomed); // Escape: seen all the same
+    // A click, not a change: tapping the language already shown (guessed from the browser) does nothing.
+    for (const r of langs())
+      r.addEventListener("click", () => {
+        if (!isLang(r.value) || r.value === pageLang) return;
+        if (busy()) {
+          for (const o of langs()) o.checked = o.value === pageLang;
+          return;
+        }
+        saveSettings({ ...loadSettings(), lang: r.value });
+        welcomeAgain();
+        reload();
+      });
     // A swipe: the slide that fills the view is the current one.
     if (typeof IntersectionObserver !== "undefined") {
       const seen = new IntersectionObserver(
@@ -77,6 +105,7 @@ export function openWelcome(doc: Document, { reload }: { reload: () => void }): 
   }
 
   for (const r of dialog.querySelectorAll<HTMLInputElement>('input[name="welcome-riwayah"]')) r.checked = r.value === RIWAYAH;
+  for (const r of langs()) r.checked = r.value === pageLang;
   show(0, false);
   dialog.showModal();
   slides[0].scrollIntoView?.({ block: "nearest", inline: "start" });

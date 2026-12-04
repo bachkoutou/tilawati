@@ -48,6 +48,54 @@ describe("the welcome", () => {
     expect(w.textContent).toContain("عونٌ على الحفظ، لا على التجويد.");
   });
 
+  it("under the logo: the name in Arabic, and the three languages side by side", () => {
+    page();
+    const w = document.getElementById("welcome")!;
+    const name = w.querySelector(".welcome-name")!;
+    expect(name.textContent).toBe("تلاوتي");
+    expect(name.getAttribute("lang")).toBe("ar");
+    expect(name.hasAttribute("data-i18n")).toBe(false); // the name stays Arabic in every language
+    expect([...w.querySelectorAll<HTMLInputElement>('.welcome-langs input[name="welcome-lang"]')].map((r) => r.value)).toEqual(["ar", "en", "fr"]);
+  });
+
+  it("a language tapped is kept and the page loaded again, the welcome reopening in it", async () => {
+    page();
+    const reload = vi.fn();
+    const w = await load();
+    w.openWelcome(document, { reload });
+    expect(document.querySelector<HTMLInputElement>('#welcome input[value="ar"]')!.checked).toBe(true); // the page's language
+    document.querySelector<HTMLInputElement>('#welcome input[value="fr"]')!.click();
+    expect(JSON.parse(localStorage.getItem("tilawati-settings")!).lang).toBe("fr");
+    expect(reload).toHaveBeenCalledOnce();
+    expect((await load()).shouldWelcome()).toBe(true); // reopens after the reload…
+    w.openWelcome(document, { reload });
+    click(".welcome-skip");
+    expect((await load()).shouldWelcome()).toBe(false); // …and not again once closed
+  });
+
+  it("reopens after a language change even when it was opened from About", async () => {
+    localStorage.setItem("tilawati-welcomed", "1");
+    page();
+    const reload = vi.fn();
+    (await load()).openWelcome(document, { reload });
+    document.querySelector<HTMLInputElement>('#welcome input[value="en"]')!.click();
+    expect((await load()).shouldWelcome()).toBe(true);
+  });
+
+  it("during a recitation, neither the language nor the mushaf changes", async () => {
+    page();
+    const reload = vi.fn();
+    (await load()).openWelcome(document, { reload, busy: () => true });
+    document.querySelector<HTMLInputElement>('#welcome input[value="fr"]')!.click();
+    expect(localStorage.getItem("tilawati-settings")).toBeNull();
+    expect(document.querySelector<HTMLInputElement>('#welcome input[value="ar"]')!.checked).toBe(true);
+    for (let i = 0; i < 3; i++) click(".welcome-next");
+    document.querySelector<HTMLInputElement>('#welcome input[value="warsh"]')!.checked = true;
+    click(".welcome-start");
+    expect(localStorage.getItem("tilawati-riwayah")).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("goes slide by slide, skip on each, the mushaf choice on the last", async () => {
     page();
     (await load()).openWelcome(document, { reload: () => {} });
@@ -82,7 +130,7 @@ describe("the welcome", () => {
   it("opens again from About, from the first slide", () => {
     const about = html.slice(html.indexOf('id="about-page"'), html.indexOf('id="settings-page"'));
     expect(about).toContain('id="btn-welcome"');
-    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-welcome"\)\.addEventListener\("click", \(\) => openWelcome\(/);
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-welcome"\)\.addEventListener\("click", \(\) => openWelcome\([\s\S]{0,120}busy/);
   });
 });
 

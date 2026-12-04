@@ -564,7 +564,18 @@ details.settings-card:not([open]) { gap: 0; }
   margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0;
   border: 1px solid var(--gold); border-radius: 22px; background: var(--blue-deep); color: var(--white); overflow: hidden;
 }
-.welcome-logo { display: block; margin: 26px auto 0; width: 72px; height: 72px; border-radius: 18px; }
+.welcome-logo { display: block; margin: 24px auto 0; width: 64px; height: 64px; border-radius: 16px; }
+.welcome-name { margin-top: 2px; text-align: center; font: 400 34px/1.7 var(--quran); color: var(--gold); }
+.welcome-langs { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 16px 0; color: rgb(252 251 247 / 0.7); }
+.welcome-langs svg { flex: none; margin-inline-end: 2px; }
+.welcome-langs label { cursor: pointer; }
+.welcome-langs input { position: absolute; opacity: 0; pointer-events: none; }
+.welcome-langs span {
+  display: block; padding: 5px 12px; border: 1px solid rgb(252 251 247 / 0.25); border-radius: 999px;
+  font-size: 14px; line-height: 1.4; color: var(--white);
+}
+.welcome-langs input:checked + span { border-color: var(--gold); background: var(--gold); color: var(--blue-deep); font-weight: 650; }
+.welcome-langs input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
 /* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
 .welcome-view { overflow: hidden; }
