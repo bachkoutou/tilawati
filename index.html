@@ -37,7 +37,7 @@
     <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note" data-only="warsh" hidden><span data-i18n="experimental">تجريبي</span></button>
     <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">رواية ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->
-    <dialog id="welcome" class="welcome" aria-labelledby="welcome-1">
+    <dialog id="welcome" class="welcome" aria-labelledby="welcome-1" tabindex="-1" autofocus>
       <img class="welcome-logo" src="/icon-192.png" alt="" width="72" height="72" />
       <p class="welcome-name" lang="ar">تلاوتي</p>
       <form class="welcome-langs" onsubmit="return false" aria-label="اللغة" data-i18n-label="language">

@@ -143,3 +143,19 @@ describe("the disclaimer", () => {
     expect(readme).toMatch(/Warsh/);
   });
 });
+
+describe("opening the welcome again", () => {
+  it("starts from the first slide, wherever it was left; the dialog itself takes the focus", async () => {
+    page();
+    const w = await load();
+    w.openWelcome(document, { reload: () => {} });
+    const track = document.querySelector<HTMLElement>("#welcome .welcome-track")!;
+    for (let i = 0; i < 3; i++) click(".welcome-next");
+    track.scrollLeft = 900; // where the last slide was
+    click(".welcome-start");
+    w.openWelcome(document, { reload: () => {} });
+    expect(track.scrollLeft).toBe(0);
+    expect(current()).toBe(0);
+    expect(document.activeElement).toBe(document.getElementById("welcome"));
+  });
+});

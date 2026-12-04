@@ -51,6 +51,14 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
   let at = 0;
   const pageLang = isLang(doc.documentElement.lang) ? doc.documentElement.lang : "ar";
   const langs = () => [...dialog.querySelectorAll<HTMLInputElement>('input[name="welcome-lang"]')];
+  const track = q(".welcome-track");
+  /** Scrolls the track to a slide by its offset from the first one: the same sum left to right and right to left
+   * (where scrollLeft counts down from 0). Safari ignores scrollIntoView in a dialog that is just opening. */
+  const slideTo = (i: number, behavior: ScrollBehavior) => {
+    const left = slides[i].offsetLeft - slides[0].offsetLeft;
+    if (track.scrollTo) track.scrollTo({ left, behavior });
+    else track.scrollLeft = left;
+  };
 
   const show = (i: number, scroll: boolean) => {
     at = Math.max(0, Math.min(slides.length - 1, i));
@@ -60,7 +68,7 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
     q(".welcome-next").hidden = last;
     q(".welcome-skip").hidden = last;
     q(".welcome-start").hidden = !last;
-    if (scroll) slides[at].scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "start" });
+    if (scroll) slideTo(at, "smooth");
   };
   const close = () => {
     welcomed();
@@ -106,7 +114,14 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
 
   for (const r of dialog.querySelectorAll<HTMLInputElement>('input[name="welcome-riwayah"]')) r.checked = r.value === RIWAYAH;
   for (const r of langs()) r.checked = r.value === pageLang;
+  // Always from the first slide: the track keeps where it was left when the welcome is opened again.
+  slideTo(0, "instant");
   show(0, false);
   dialog.showModal();
-  slides[0].scrollIntoView?.({ block: "nearest", inline: "start" });
+  dialog.focus({ preventScroll: true }); // the dialog, not the first language: none should look picked but the page's
+  slideTo(0, "instant");
+  requestAnimationFrame(() => {
+    slideTo(0, "instant");
+    show(0, false);
+  });
 }
