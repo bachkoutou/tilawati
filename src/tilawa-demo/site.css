@@ -544,15 +544,16 @@ details.settings-card:not([open]) { gap: 0; }
 .about-links { text-align: center; font-size: 14px; opacity: 0.75; }
 .about-links a { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Two mushafs: the band in the end corner (left in Arabic, right in English and French), only on Warsh
-   (src/riwayah.ts). Above the pages and the tab bar; pocket mode's black layer still covers it. */
+/* Two mushafs: «تجريبي» as a small tab on the end edge (left in Arabic, right in English and French), partway
+   down, only on Warsh (src/riwayah.ts): a corner band would cover the header's name on a phone. Above the pages and
+   the tab bar; pocket mode's black layer still covers it. */
 .experimental-band {
-  position: fixed; top: calc(env(safe-area-inset-top) + 18px); inset-inline-end: -36px; z-index: 80;
-  width: 140px; padding: 3px 0; border: 0; background: var(--gold); color: var(--blue-deep);
-  font: 700 12px/1.4 var(--sans); letter-spacing: .02em; text-align: center;
-  box-shadow: 0 1px 4px rgb(0 0 0 / .35); transform: rotate(45deg);
+  position: fixed; top: 34%; right: 0; z-index: 80;
+  padding: 12px 5px; border: 0; border-radius: 10px 0 0 10px; background: var(--gold); color: var(--blue-deep);
+  font: 700 12px/1.2 var(--sans); letter-spacing: .02em; writing-mode: vertical-rl;
+  box-shadow: 0 1px 6px rgb(0 0 0 / .35);
 }
-[dir="rtl"] .experimental-band { transform: rotate(-45deg); }
+[dir="rtl"] .experimental-band { right: auto; left: 0; border-radius: 0 10px 10px 0; transform: rotate(180deg); }
 .experimental-note {
   margin: auto; max-width: min(340px, calc(100vw - 40px)); padding: 16px 18px; border: 1px solid var(--gold);
   border-radius: 14px; background: var(--blue-deep); color: var(--white); line-height: 1.6;

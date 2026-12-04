@@ -60,7 +60,8 @@ project page (`site/index.html`) and in the README, in each page's languages.
 
 ### The experimental band
 
-A diagonal band in the top-left corner (the end corner in Arabic, away from the controls): «تجريبي». Shown only
+A small tab on the screen's end edge, partway down (left in Arabic, right in English and French): «تجريبي». A corner
+band, tried first, covered the header's name on a phone. Shown only
 with the Warsh mushaf, on every screen. Tapping it says: «رواية ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء.»
 
 ## What stays the same

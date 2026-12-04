@@ -128,7 +128,7 @@ describe("the experimental band", () => {
     expect(note.textContent).toContain("مسودّة حتى يراجعها القرّاء");
   });
 
-  it("sits in a corner, above the pages and tab bar (pocket mode still covers it)", () => {
+  it("sits on the screen's edge, above the pages and tab bar (pocket mode still covers it)", () => {
     const css = readFileSync("src/tilawa-demo/site.css", "utf8");
     const rule = css.slice(css.indexOf(".experimental-band {"));
     expect(rule).toMatch(/position: fixed/);
