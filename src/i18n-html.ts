@@ -9,6 +9,11 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "name": { en: "تلاوتي · Tilawati", fr: "تلاوتي · Tilawati" },
   "tagline": { en: "Focus on your recitation", fr: "Concentrez-vous sur votre récitation" },
   "tagline-sub": { en: "Recite from memory, we follow you word by word", fr: "Récitez de mémoire, nous vous suivons mot à mot" },
+  "tagline-warsh": { en: "In the riwayah of Warsh from Nafi‘, by way of al-Azraq", fr: "Selon la riwaya de Warsh d'après Nafi‘, par la voie d'al-Azraq" },
+  "credits-warsh": {
+    en: 'The Warsh text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font is by SIL (OFL).',
+    fr: 'Le texte de Warsh est celui du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New est de SIL (OFL).',
+  },
   "demo-title": { en: "Try a recitation", fr: "Essayez une récitation" },
   "example": { en: "Example", fr: "Exemple" },
   "listening": { en: "Listening", fr: "À l'écoute" },

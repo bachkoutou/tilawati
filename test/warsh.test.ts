@@ -1,4 +1,4 @@
-// Tilawati v2 · Warsh (experimental, VITE_RIWAYAH=warsh): the build reads warsh/data/ in place of public/'s files.
+// The Warsh mushaf (experimental, chosen in the app: src/riwayah.ts): Warsh's files, warsh/data/, served under /warsh/.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const data = (f: string) => JSON.parse(readFileSync(path.join(__dirname, "../warsh/data", f), "utf8"));
 
 async function warsh<T>(mod: string): Promise<T> {
-  vi.stubEnv("VITE_RIWAYAH", "warsh");
+  localStorage.setItem("tilawati-riwayah", "warsh");
   vi.resetModules();
   return (await import(mod)) as T;
 }
@@ -17,8 +17,8 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("the Warsh build", () => {
-  it("knows it is the Warsh build; the Hafs build doesn't", async () => {
+describe("the Warsh mushaf", () => {
+  it("knows Warsh is chosen; Hafs doesn't", async () => {
     expect((await import("../src/riwayah")).WARSH).toBe(false);
     expect((await warsh<typeof import("../src/riwayah")>("../src/riwayah")).WARSH).toBe(true);
   });
@@ -48,8 +48,8 @@ describe("the Warsh build", () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
     expect(page.FONT).toBe('"Scheherazade New"');
     // The pages worker loads this file under FONT's name: the font the main thread measures and lights words with.
-    expect(page.FONT_FILE).toBe("/fonts/scheherazade-new-regular.woff2");
-    expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!)).length).toBeGreaterThan(100_000);
+    expect(page.FONT_FILE).toBe("/warsh/fonts/scheherazade-new-regular.woff2");
+    expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!.replace(/^\/warsh/, ""))).length).toBeGreaterThan(100_000);
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
   });
 
@@ -57,7 +57,7 @@ describe("the Warsh build", () => {
     const { shownAyah } = await warsh<typeof import("../src/riwayah")>("../src/riwayah");
     expect([1, 2, 8].map((a) => shownAyah(1, a))).toEqual([0, 1, 7]);
     expect(shownAyah(2, 1)).toBe(1);
-    vi.unstubAllEnvs();
+    localStorage.clear();
     vi.resetModules();
     expect((await import("../src/riwayah")).shownAyah(1, 1)).toBe(1); // Hafs: as today
   });

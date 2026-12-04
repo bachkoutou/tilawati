@@ -16,6 +16,7 @@ import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
 import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
+import { dataUrl, WARSH } from "../riwayah";
 import type { PageRequest } from "./mushaf/pages.worker";
 
 type Data = { pages: number[]; juz: number[]; lines?: number[][]; verses: Record<string, string> };
@@ -104,8 +105,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   root.append(canvas);
   const book = new BookGL(canvas); // throws without WebGL2: the caller shows the field instead
   const [data, meta] = await Promise.all([
-    fetch("/mushaf.json").then((r) => r.json() as Promise<Data>),
-    fetch("/field.json").then((r) => r.json() as Promise<Meta>),
+    fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
+    fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
     document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}),
   ]);
   stage.append(root);
@@ -228,7 +229,10 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let generation = 0;
   const asked = new Set<string>();
   const arrived: [number, boolean][] = []; // pages from the worker whose textures aren't uploaded yet
-  try { worker = new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module" }); } catch { worker = null; }
+  try { // Named after the riwayah: the worker has no localStorage to read it from (riwayah.ts). Vite wants literal options.
+    worker = WARSH
+      ? new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "warsh" })
+      : new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "hafs" }); } catch { worker = null; }
   if (worker) worker.onmessage = (e: MessageEvent) => {
     const r = e.data as { id: number; unsupported?: boolean; lay: PageArt["lay"]; inked: ImageBitmap; base: ImageBitmap | null };
     if (r.unsupported) { worker?.terminate(); worker = null; asked.clear(); return; }
@@ -242,7 +246,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
 
   // The full text, when the page has a moment.
   const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 1200));
-  idle(() => void fetch("/quran-text.txt").then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then((t) => {
+  idle(() => void fetch(dataUrl("/quran-text.txt")).then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then((t) => {
     if (full) return;
     lines = t.split("\n");
     forget(true);

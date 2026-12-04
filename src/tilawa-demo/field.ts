@@ -5,6 +5,7 @@
  */
 
 import { AR, LANG } from "./i18n";
+import { dataUrl } from "../riwayah";
 
 type Data = { names: string[]; namesAr: string[]; ayahs: number[]; words: number[] };
 
@@ -30,7 +31,7 @@ const ZOOM = 9;
 let dataPromise: Promise<Data> | null = null;
 
 export async function createField(canvas: HTMLCanvasElement, tip?: HTMLElement, INK = "#fcfbf7"): Promise<Field> {
-  const data = await (dataPromise ??= fetch("/field.json").then((r) => r.json() as Promise<Data>));
+  const data = await (dataPromise ??= fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Data>));
   const words = data.words, names = AR ? data.namesAr : data.names;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d")!;

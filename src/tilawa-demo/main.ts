@@ -30,10 +30,12 @@ import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { offerInstall } from "../install";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { shownAyah, WARSH } from "../riwayah";
+import { dataUrl, markPage, shownAyah, WARSH } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
+// Two mushafs: the chosen one's texts and font (src/riwayah.ts).
+markPage(document);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Setup
@@ -144,7 +146,7 @@ function setStatus(text: string) {
 
 let quranPromise: Promise<QuranText> | null = null;
 function loadQuran(): Promise<QuranText> {
-  quranPromise ??= fetch("/quran.json")
+  quranPromise ??= fetch(dataUrl("/quran.json"))
     .then((r) => {
       if (!r.ok) throw new Error(`${r.status} fetching the Quran text`);
       return r.json() as Promise<QuranVerse[]>;
@@ -168,7 +170,7 @@ const evidenceWanted = () => settings.diagnostics || settings.harakat;
 /** Tilawati: the sounds Tilawa expects for each word (phonemes.txt, built from its reference), for the harakat warnings. */
 let referencePromise: Promise<Reference> | null = null;
 function loadReference(): Promise<Reference> {
-  referencePromise ??= fetch("/phonemes.txt").then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then(parseReference);
+  referencePromise ??= fetch(dataUrl("/phonemes.txt")).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then(parseReference);
   referencePromise.catch(() => (referencePromise = null));
   return referencePromise;
 }
@@ -192,7 +194,7 @@ function loadTilawa(): Promise<Tilawa> {
     ortVersion = ort.env.versions?.web ?? "";
     // The Warsh build: our reference (riwayat, tools/tilawati_files.py), every rule a draft; else Tilawa's own.
     const reference = WARSH
-      ? fetch("/reference-warsh.json", { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the Warsh reference`))))
+      ? fetch(dataUrl("/reference-warsh.json"), { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the Warsh reference`))))
       : Promise.resolve(undefined);
     return reference.then((ref) => { if (ref) done.reference = 1; return web.createTilawa({
       ...(ref ? { reference: ref } : {}),

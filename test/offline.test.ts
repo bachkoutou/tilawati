@@ -75,6 +75,28 @@ describe("offline", () => {
     );
   });
 
+  it("leaves Warsh's files (~12 MB) out of the install: Hafs readers never download them", () => {
+    expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2"])).toEqual(["/", "/index.html", "/quran.json"]);
+  });
+
+  it("keeps Warsh's files the first time Warsh is opened, then serves them offline, across new versions", async () => {
+    const caches = fakeCaches();
+    const v1 = worker("v1", ["/"], caches);
+    await v1.lifecycle("install");
+    expect(await v1.request("https://app.test/warsh/quran.json")).toBe("v1 /warsh/quran.json");
+    v1.net.online = false;
+    expect(await v1.request("https://app.test/warsh/quran.json")).toBe("v1 /warsh/quran.json");
+    const v2 = worker("v2", ["/"], caches);
+    await v2.lifecycle("install");
+    await v2.lifecycle("activate");
+    v2.net.online = false;
+    expect(await v2.request("https://app.test/warsh/quran.json")).toBe("v1 /warsh/quran.json");
+    v2.net.online = true; // online: the deploy's copy, kept in its place
+    expect(await v2.request("https://app.test/warsh/quran.json")).toBe("v2 /warsh/quran.json");
+    v2.net.online = false;
+    expect(await v2.request("https://app.test/warsh/quran.json")).toBe("v2 /warsh/quran.json");
+  });
+
   it("opens and loads the app's files without a network once installed", async () => {
     const w = worker("v1", ["/", "/index.html", "/assets/main-x.js", "/quran.json"]);
     await w.lifecycle("install");
