@@ -39,6 +39,15 @@ describe("the welcome", () => {
     for (const s of ["يتابعك كلمةً كلمة", "كلمة سقطت أو تبدّلت", "لا يحكم على التجويد", "اقرأ على شيخ متقن، مشافهةً وجهًا لوجه"]) expect(text).toContain(s);
   });
 
+  it("opens with the logo, says it is for the hafiz who knows the Quran well: a help for the hifz, not for tajweed", () => {
+    page();
+    const w = document.getElementById("welcome")!;
+    expect(w.querySelector<HTMLImageElement>(".welcome-logo")!.getAttribute("src")).toBe("/icon-192.png");
+    expect(w.querySelector(".welcome-logo")!.closest(".welcome-slide")).toBeNull(); // on every slide
+    expect(w.querySelector(".welcome-slide h2")!.textContent).toBe("تلاوتي للحافظ المتقن.");
+    expect(w.textContent).toContain("عونٌ على الحفظ، لا على التجويد.");
+  });
+
   it("goes slide by slide, skip on each, the mushaf choice on the last", async () => {
     page();
     (await load()).openWelcome(document, { reload: () => {} });

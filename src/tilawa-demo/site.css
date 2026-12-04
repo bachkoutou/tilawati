@@ -564,13 +564,14 @@ details.settings-card:not([open]) { gap: 0; }
   margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0;
   border: 1px solid var(--gold); border-radius: 22px; background: var(--blue-deep); color: var(--white); overflow: hidden;
 }
+.welcome-logo { display: block; margin: 26px auto 0; width: 72px; height: 72px; border-radius: 18px; }
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
 /* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
 .welcome-view { overflow: hidden; }
 .welcome-track { display: flex; padding-bottom: 24px; margin-bottom: -24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .welcome-track::-webkit-scrollbar { display: none; }
 .welcome-slide {
-  flex: 0 0 100%; scroll-snap-align: start; min-height: 300px; padding: 44px 28px 16px;
+  flex: 0 0 100%; scroll-snap-align: start; min-height: 260px; padding: 18px 28px 16px;
   display: flex; flex-direction: column; justify-content: center; gap: 14px;
 }
 .welcome .welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }

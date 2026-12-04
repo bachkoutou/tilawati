@@ -45,12 +45,12 @@ this change are Hafs. A Warsh session never resumes on Hafs's numbering, or the 
 
 ### The welcome
 
-- Shown once on first open, before anything else; "تخطٍّ" (skip) on every slide; again from About
+- The logo above the slides (the first thing a new user sees). Shown once on first open, before anything else; "تخطٍّ" (skip) on every slide; again from About
   ("ما الغاية من التطبيق؟"). Plain HTML and CSS, swiped or tapped, no library (lightness rule).
 - In the interface's language (Arabic, English, French). Proposed Arabic text, **for the user to correct:**
-  1. **تلاوتي يستمع إليك.** اقرأ من حفظك، ويتابعك كلمةً كلمة على المصحف.
+  1. **تلاوتي للحافظ المتقن.** اقرأ من حفظك، ويتابعك كلمةً كلمة على المصحف، لتراجع حفظك وتثبّته.
   2. **ينبّهك على الخطأ في الكلمات:** كلمة سقطت أو تبدّلت، أو انتقال إلى موضع آخر. صوتك لا يغادر هاتفك.
-  3. **لكنه ليس معلّمًا.** لا يحكم على التجويد ولا على دقائق الأداء. هو عونٌ على المراجعة.
+  3. **عونٌ على الحفظ، لا على التجويد.** لا يحكم على التجويد ولا على دقائق الأداء؛ يعينك على مراجعة حفظك.
   4. **لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.** ثم اختر مصحفك: حفص، أو ورش (تجريبي).
 
 ### The disclaimer line
