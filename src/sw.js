@@ -9,8 +9,9 @@
  * - The page and the app's fixed-name files (quran.json, mushaf.json, fonts…): the network first (a few seconds), so
  *   a deploy's page never runs with the previous build's data; the kept copy offline or when slow.
  * - Hashed build files (/assets/…): the kept copy, else the network (their name changes with their content).
- * - Warsh's files (/warsh/…, ~12 MB): not kept at install, so Hafs readers never download them. The network first,
- *   each answer kept in "tilawati-warsh" (kept across versions), so Warsh works offline once it has been opened.
+ * - Warsh's and Qalun's files (/warsh/…, /qalun/…, ~15 MB each): not kept at install, so Hafs readers never download
+ *   them. The network first, each answer kept in "tilawati-warsh" (kept across versions), so each works offline once
+ *   it has been opened.
  * - The model and its reference are not touched: Tilawa keeps them itself (the "tilawa-models" cache).
  * - No skipWaiting: a new version takes over at the next launch. Old app and runtime copies are deleted then.
  */
@@ -63,7 +64,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === self.location.origin) {
     if (req.mode === "navigate") return event.respondWith(networkFirst(req, "/"));
     if (url.pathname.startsWith("/assets/")) return event.respondWith(keptFirst(req));
-    if (url.pathname.startsWith("/warsh/")) return event.respondWith(warshFile(req, url.pathname));
+    if (/^\/(warsh|qalun)\//.test(url.pathname)) return event.respondWith(warshFile(req, url.pathname));
     return event.respondWith(networkFirst(req, url.pathname));
   }
   if (req.url.startsWith(RUNTIME_AT)) return event.respondWith(runtimeFile(req));
@@ -92,7 +93,7 @@ async function keptFirst(req) {
   return (await kept(new URL(req.url).pathname)) || fetch(req);
 }
 
-/** Warsh's files: the network (up to a few seconds), kept for offline; else the kept copy. */
+/** Warsh's and Qalun's files: the network (up to a few seconds), kept for offline; else the kept copy. */
 async function warshFile(req, path) {
   const cache = await caches.open(WARSH);
   try {

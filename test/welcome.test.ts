@@ -107,7 +107,7 @@ describe("the welcome", () => {
     expect(document.querySelector<HTMLElement>("#welcome .welcome-next")!.hidden).toBe(true);
     expect(document.querySelector<HTMLElement>("#welcome .welcome-start")!.hidden).toBe(false);
     expect(document.querySelector<HTMLElement>("#welcome .welcome-skip")!.hidden).toBe(true);
-    expect(document.querySelectorAll('#welcome input[name="welcome-riwayah"]').length).toBe(2);
+    expect(document.querySelectorAll('#welcome input[name="welcome-riwayah"]').length).toBe(3);
   });
 
   it("starting on the mushaf already chosen just closes; another one is kept and the page loaded again", async () => {

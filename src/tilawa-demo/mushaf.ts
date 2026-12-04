@@ -16,7 +16,7 @@ import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
 import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
-import { dataUrl, WARSH } from "../riwayah";
+import { dataUrl, RIWAYAH } from "../riwayah";
 import type { PageRequest } from "./mushaf/pages.worker";
 
 type Data = { pages: number[]; juz: number[]; lines?: number[][]; verses: Record<string, string> };
@@ -230,9 +230,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const asked = new Set<string>();
   const arrived: [number, boolean][] = []; // pages from the worker whose textures aren't uploaded yet
   try { // Named after the riwayah: the worker has no localStorage to read it from (riwayah.ts). Vite wants literal options.
-    worker = WARSH
+    worker = RIWAYAH === "warsh"
       ? new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "warsh" })
-      : new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "hafs" }); } catch { worker = null; }
+      : RIWAYAH === "qalun"
+        ? new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "qalun" })
+        : new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "hafs" }); } catch { worker = null; }
   if (worker) worker.onmessage = (e: MessageEvent) => {
     const r = e.data as { id: number; unsupported?: boolean; lay: PageArt["lay"]; inked: ImageBitmap; base: ImageBitmap | null };
     if (r.unsupported) { worker?.terminate(); worker = null; asked.clear(); return; }

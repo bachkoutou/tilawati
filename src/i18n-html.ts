@@ -10,6 +10,11 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "tagline": { en: "Focus on your recitation", fr: "Concentrez-vous sur votre récitation" },
   "tagline-sub": { en: "Recite from memory, we follow you word by word", fr: "Récitez de mémoire, nous vous suivons mot à mot" },
   "tagline-warsh": { en: "In the riwayah of Warsh from Nafi‘, by way of al-Azraq", fr: "Selon la riwaya de Warsh d'après Nafi‘, par la voie d'al-Azraq" },
+  "tagline-qalun": { en: "In the riwayah of Qalun from Nafi‘, by way of Abu Nashit", fr: "Selon la riwaya de Qalun d'après Nafi‘, par la voie d'Abu Nashit" },
+  "credits-qalun": {
+    en: 'The Qalun text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font is by SIL (OFL).',
+    fr: 'Le texte de Qalun est celui du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New est de SIL (OFL).',
+  },
   "credits-warsh": {
     en: 'The Warsh text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font is by SIL (OFL).',
     fr: 'Le texte de Warsh est celui du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New est de SIL (OFL).',
@@ -70,15 +75,16 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "welcome-again": { en: "What is the app for?", fr: "À quoi sert l'application ?" },
   "experimental": { en: "Experimental", fr: "Expérimental" },
   "experimental-note": {
-    en: "Warsh is experimental: its rules are drafts until the reciters review them. The app follows the words, not the riwayah's particular forms.",
-    fr: "Warsh est expérimental : ses règles sont des brouillons jusqu'à leur relecture par les récitateurs. L'application suit les mots, pas les formes propres à la riwaya.",
+    en: "This riwayah is experimental: its rules are drafts until the reciters review them. The app follows the words, not the riwayah's particular forms.",
+    fr: "Cette riwaya est expérimentale : ses règles sont des brouillons jusqu'à leur relecture par les récitateurs. L'application suit les mots, pas les formes propres à la riwaya.",
   },
   "mushaf": { en: "Mushaf", fr: "Mushaf" },
   "riwayah-hafs": { en: "Hafs from ‘Asim", fr: "Hafs d'après ‘Asim" },
   "riwayah-warsh": { en: "Warsh from Nafi‘, by way of al-Azraq (experimental)", fr: "Warsh d'après Nafi‘, par la voie d'al-Azraq (expérimental)" },
+  "riwayah-qalun": { en: "Qalun from Nafi‘, by way of Abu Nashit (experimental)", fr: "Qalun d'après Nafi‘, par la voie d'Abu Nashit (expérimental)" },
   "riwayah-detail": {
-    en: "Warsh is experimental: its rules are drafts until the reciters review them. Its mushaf (about 15 MB) downloads the first time you open it, then works offline.",
-    fr: "Warsh est expérimental : ses règles sont des brouillons jusqu'à leur relecture par les récitateurs. Son mushaf (environ 15 Mo) se télécharge à la première ouverture, puis fonctionne hors ligne.",
+    en: "Warsh and Qalun are experimental: their rules are drafts until the reciters review them. Each mushaf (about 15 MB) downloads the first time you open it, then works offline.",
+    fr: "Warsh et Qalun sont expérimentaux : leurs règles sont des brouillons jusqu'à leur relecture par les récitateurs. Chaque mushaf (environ 15 Mo) se télécharge à la première ouverture, puis fonctionne hors ligne.",
   },
   "riwayah-wait": { en: "The mushaf changes once the recitation is over.", fr: "Le mushaf change une fois la récitation terminée." },
   "lang-note": { en: "The language changes once the recitation is over.", fr: "La langue change une fois la récitation terminée." },

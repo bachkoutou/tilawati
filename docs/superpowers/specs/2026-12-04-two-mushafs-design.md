@@ -1,5 +1,8 @@
 # Tilawati with two mushafs: Hafs and Warsh (experimental), a welcome, a disclaimer
 
+**Update (2026-12-04, the user's request): Qalun is the third mushaf** (Abu Nashit, from al-Shatibiyya; experimental like
+Warsh, under `/qalun/`, `qalun/README.md`). What is said below of Warsh's files, font, numbering and tab holds for it.
+
 Date: 2026-12-04. Status: draft, for the user's yes. Branch `feature/two-mushafs` (from `experimental/warsh`).
 
 ## What the user asked

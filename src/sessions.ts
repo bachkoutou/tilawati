@@ -3,7 +3,7 @@
  * (localStorage), never sent anywhere. Each belongs to a mushaf (src/riwayah.ts): the app lists and opens only the
  * chosen one's, so a Warsh session never resumes on Hafs's numbering, or the reverse.
  */
-import { RIWAYAH, type Riwayah } from "./riwayah";
+import { isRiwayah, RIWAYAH, type Riwayah } from "./riwayah";
 
 export interface Place {
   surah: number;
@@ -115,7 +115,7 @@ function readAll(): SessionRecord[] {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     // Sessions saved before warnings existed have none; a broken warning is dropped, never the session.
     return Array.isArray(raw)
-      ? raw.filter(valid).map((s) => ({ ...s, riwayah: s.riwayah === "warsh" ? "warsh" : "hafs", warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
+      ? raw.filter(valid).map((s) => ({ ...s, riwayah: isRiwayah(s.riwayah) ? s.riwayah : "hafs", warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
       : [];
   } catch {
     return [];

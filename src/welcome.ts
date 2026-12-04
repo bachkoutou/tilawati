@@ -9,7 +9,7 @@
  * moves them with no code; «التالي» moves them too. Nothing here leaves the device.
  */
 import { isLang } from "./lang";
-import { chooseRiwayah, RIWAYAH } from "./riwayah";
+import { chooseRiwayah, isRiwayah, RIWAYAH } from "./riwayah";
 import { loadSettings, saveSettings } from "./settings";
 
 const KEY = "tilawati-welcomed";
@@ -82,7 +82,7 @@ export function openWelcome(doc: Document, { reload, busy = () => false }: { rel
     q(".welcome-start").addEventListener("click", () => {
       const chosen = dialog.querySelector<HTMLInputElement>('input[name="welcome-riwayah"]:checked')?.value;
       close();
-      if ((chosen === "hafs" || chosen === "warsh") && chosen !== RIWAYAH && !busy()) {
+      if (isRiwayah(chosen) && chosen !== RIWAYAH && !busy()) {
         chooseRiwayah(chosen);
         reload();
       }

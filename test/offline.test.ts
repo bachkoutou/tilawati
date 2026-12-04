@@ -76,7 +76,7 @@ describe("offline", () => {
   });
 
   it("leaves Warsh's files (~12 MB) out of the install: Hafs readers never download them", () => {
-    expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2"])).toEqual(["/", "/index.html", "/quran.json"]);
+    expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2", "qalun/quran.json"])).toEqual(["/", "/index.html", "/quran.json"]);
   });
 
   it("keeps Warsh's files the first time Warsh is opened, then serves them offline, across new versions", async () => {
@@ -95,6 +95,14 @@ describe("offline", () => {
     expect(await v2.request("https://app.test/warsh/quran.json")).toBe("v2 /warsh/quran.json");
     v2.net.online = false;
     expect(await v2.request("https://app.test/warsh/quran.json")).toBe("v2 /warsh/quran.json");
+  });
+
+  it("keeps Qalun's files the same way, once Qalun is opened", async () => {
+    const w = worker("v1", ["/"]);
+    await w.lifecycle("install");
+    expect(await w.request("https://app.test/qalun/quran.json")).toBe("v1 /qalun/quran.json");
+    w.net.online = false;
+    expect(await w.request("https://app.test/qalun/quran.json")).toBe("v1 /qalun/quran.json");
   });
 
   it("opens and loads the app's files without a network once installed", async () => {

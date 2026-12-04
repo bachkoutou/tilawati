@@ -1,6 +1,6 @@
 # The Warsh mushaf (experimental)
 
-Tilawati reads two mushafs, Hafs and Warsh, chosen in the app (`src/riwayah.ts`; design:
+Tilawati reads three mushafs, Hafs, Warsh and Qalun (see `qalun/README.md`), chosen in the app (`src/riwayah.ts`; design:
 `docs/superpowers/specs/2026-12-04-two-mushafs-design.md`). The build serves `warsh/data/` under `/warsh/`, and the
 service worker keeps it only once Warsh is opened. The test bench `tilawati-v2` (`wrangler.warsh.jsonc`, built with
 `VITE_RIWAYAH=warsh`) is the same app, opening on Warsh: try each new set of Warsh files there before the public app.

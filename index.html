@@ -33,9 +33,9 @@
   </head>
   <!-- The Arabic page. Same structure and ids as ../index.html: change both together. -->
   <body data-view="idle">
-    <!-- Two mushafs: Warsh is experimental (src/riwayah.ts shows this band only there). -->
-    <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note" data-only="warsh" hidden><span data-i18n="experimental">تجريبي</span></button>
-    <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">رواية ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
+    <!-- Warsh and Qalun are experimental (src/riwayah.ts shows this tab only there). -->
+    <button id="experimental-band" class="experimental-band" type="button" popovertarget="experimental-note" data-only="warsh qalun" hidden><span data-i18n="experimental">تجريبي</span></button>
+    <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">هذه الرواية تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->
     <dialog id="welcome" class="welcome" aria-labelledby="welcome-1" tabindex="-1" autofocus>
       <div class="welcome-head">
@@ -68,6 +68,7 @@
           <form class="welcome-choice" onsubmit="return false">
             <label class="check"><input type="radio" name="welcome-riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
             <label class="check"><input type="radio" name="welcome-riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
+            <label class="check"><input type="radio" name="welcome-riwayah" value="qalun" /> <span data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط (تجريبي)</span></label>
           </form>
         </section>
       </div>
@@ -87,6 +88,7 @@
             <p class="tagline" data-i18n="tagline">تفرّغ لتلاوتك</p>
             <p class="tagline-sub" data-i18n="tagline-sub">اقرأ من حفظك، ونتابعك كلمةً كلمة</p>
             <p class="tagline-sub" data-only="warsh" data-i18n="tagline-warsh" hidden>برواية ورش عن نافع من طريق الأزرق</p>
+            <p class="tagline-sub" data-only="qalun" data-i18n="tagline-qalun" hidden>برواية قالون عن نافع من طريق أبي نشيط</p>
           </header>
 
           <h1 id="intro-title" class="sr" data-i18n="name">تلاوتي</h1>
@@ -216,6 +218,7 @@
         <p class="feedback-note" data-i18n="feedback-note">على GitHub، بحساب فيه. لا يُرسَل شيء من التطبيق.</p>
         <p class="about-author" data-i18n-html="author">صنعه <bdi>Anis Berejeb</bdi></p>
         <p class="about-links" data-only="warsh" data-i18n-html="credits-warsh" hidden>نص رواية ورش من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>
+        <p class="about-links" data-only="qalun" data-i18n-html="credits-qalun" hidden>نص رواية قالون من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>
         <p class="about-links"><a href="https://bachkoutou.github.io/tilawati/" target="_blank" rel="noopener" data-i18n="project-page">صفحة المشروع</a> · <a href="https://github.com/bachkoutou/tilawati" target="_blank" rel="noopener" data-i18n="code-on-github">الشيفرة على GitHub</a></p>
       </section>
 
@@ -237,7 +240,8 @@
           <form class="passage-form" onsubmit="return false">
             <label class="check"><input type="radio" name="riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
             <label class="check"><input type="radio" name="riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
-            <p data-i18n="riwayah-detail">ورش تجريبية: أحكامها مسودّة حتى يراجعها القرّاء. يُنزَّل مصحفها (نحو ١٥ ميغابايت) عند أول فتح، ثم يعمل بلا اتصال.</p>
+            <label class="check"><input type="radio" name="riwayah" value="qalun" /> <span data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط (تجريبي)</span></label>
+            <p data-i18n="riwayah-detail">ورش وقالون تجريبيتان: أحكامهما مسودّة حتى يراجعها القرّاء. يُنزَّل مصحف كلٍّ منهما (نحو ١٥ ميغابايت) عند أول فتح، ثم يعمل بلا اتصال.</p>
             <p id="riwayah-wait" data-i18n="riwayah-wait" hidden>يُغيَّر المصحف بعد انتهاء التلاوة.</p>
           </form>
         </section>

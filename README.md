@@ -19,9 +19,9 @@ never leaves the phone, and there is no backend.
   microphone on iOS).
 - **Sessions:** each recitation is saved on the device. Resume where you stopped (earlier mistakes in a softer
   red), or start a new one; rename and delete them.
-- **Two mushafs:** Hafs (the default) or Warsh from Nafi‘ by way of al-Azraq, chosen in Settings. Warsh is
-  **experimental**: its rules are drafts until reciters review them (they come from the
-  [Riwayat](https://github.com/bachkoutou/riwayat) project), and a band in the corner says so.
+- **Three mushafs:** Hafs (the default), Warsh from Nafi‘ by way of al-Azraq, or Qalun from Nafi‘ by way of Abu
+  Nashit, chosen in Settings. Warsh and Qalun are **experimental**: their rules are drafts until reciters review them
+  (they come from the [Riwayat](https://github.com/bachkoutou/riwayat) project), and a tab on the screen's edge says so.
 - **A welcome:** on first open, what the app does and doesn't; again from About.
 - **Installable:** add it to the home screen (PWA).
 

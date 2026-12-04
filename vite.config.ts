@@ -8,8 +8,8 @@ import { annotate } from "./src/phonemes";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-// Two mushafs (src/riwayah.ts): the app's public folder is public/ (Hafs, as always) with warsh/data/ under warsh/
-// (Warsh's files, from riwayat), put together in .app-public/. The test bench (tilawati-v2, VITE_RIWAYAH=warsh) opens
+// Three mushafs (src/riwayah.ts): the app's public folder is public/ (Hafs, as always) with warsh/data/ under warsh/
+// and qalun/data/ under qalun/ (their files, from riwayat), put together in .app-public/. The test bench (tilawati-v2, VITE_RIWAYAH=warsh) opens
 // on Warsh and installs under its own name.
 const BENCH = process.env.VITE_RIWAYAH === "warsh";
 function appPublic(): string {
@@ -18,9 +18,10 @@ function appPublic(): string {
   rmSync(dir, { recursive: true, force: true });
   cpSync(path.join(root, "public"), dir, { recursive: true });
   cpSync(path.join(root, "warsh/data"), path.join(dir, "warsh"), { recursive: true });
+  cpSync(path.join(root, "qalun/data"), path.join(dir, "qalun"), { recursive: true });
   if (BENCH) {
     const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
-    Object.assign(manifest, { name: "تلاوتي ٢ · ورش (تجريبي)", short_name: "تلاوتي ورش", description: "تلاوتي برواية ورش عن نافع من طريق الأزرق: تجريبي." });
+    Object.assign(manifest, { name: "تلاوتي ٢ (تجريبي)", short_name: "تلاوتي ٢", description: "تلاوتي بحفص وورش وقالون: نسخة التجربة." });
     writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify(manifest, null, 2));
   }
   return dir;
@@ -50,7 +51,11 @@ const dropOrtWasm = (): Plugin => ({
 // quran-transcript), one ayah per line, "surah:ayah<TAB>sounds" with words split by "|". The harakat warnings compare
 // what the model's early layer heard with them (src/harakat.ts). ~800 KB, ~220 KB gzipped, fetched when needed.
 // Warsh's, from our reference, is /warsh/phonemes.txt.
-const REFS = { "phonemes.txt": "node_modules/@tilawa/core/assets/ref-v3.json", "warsh/phonemes.txt": "warsh/data/reference-warsh.json" };
+const REFS = {
+  "phonemes.txt": "node_modules/@tilawa/core/assets/ref-v3.json",
+  "warsh/phonemes.txt": "warsh/data/reference-warsh.json",
+  "qalun/phonemes.txt": "qalun/data/reference-qalun.json",
+};
 const phonemes = (): Plugin => {
   const text = (refPath: string) => {
     const ref = JSON.parse(readFileSync(path.join(root, refPath), "utf8")) as { ayahs: { s: number; a: number; w: string[]; p: string }[] };
@@ -89,11 +94,11 @@ export function swSource(version: string, files: string[], runtime: string): str
   return Object.entries(head).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};\n`).join("") + readFileSync(path.join(root, "src/sw.js"), "utf8");
 }
 /** Every file of the build, as the app asks for it: "/" and "/index.html", not the spike page or the worker itself,
- * nor Warsh's files (kept when Warsh is first opened, sw.js). */
+ * nor Warsh's and Qalun's files (kept when first opened, sw.js). */
 export function swFiles(paths: string[]): string[] {
   const files = paths
     .map((p) => "/" + p.split(path.sep).join("/"))
-    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !f.startsWith("/warsh/"));
+    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !/^\/(warsh|qalun)\//.test(f));
   return ["/", ...files.sort()];
 }
 const serviceWorker = (): Plugin => {

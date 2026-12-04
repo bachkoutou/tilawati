@@ -31,7 +31,7 @@ import { offerInstall } from "../install";
 import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { chooseRiwayah, dataUrl, markPage, RIWAYAH, shownAyah, WARSH } from "../riwayah";
+import { chooseRiwayah, dataUrl, isRiwayah, KFGQPC, markPage, RIWAYAH, shownAyah } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -195,9 +195,9 @@ function loadTilawa(): Promise<Tilawa> {
   let cached = true;
   const p: Promise<Tilawa> = Promise.all([import("@tilawa/core/web"), import("onnxruntime-web/all"), disposed]).then(([web, ort]) => {
     ortVersion = ort.env.versions?.web ?? "";
-    // The Warsh build: our reference (riwayat, tools/tilawati_files.py), every rule a draft; else Tilawa's own.
-    const reference = WARSH
-      ? fetch(dataUrl("/reference-warsh.json"), { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the Warsh reference`))))
+    // Warsh and Qalun: our reference (riwayat, tools/tilawati_files.py), every rule a draft; Hafs: Tilawa's own.
+    const reference = KFGQPC
+      ? fetch(dataUrl(`/reference-${RIWAYAH}.json`), { signal: abort.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} fetching the ${RIWAYAH} reference`))))
       : Promise.resolve(undefined);
     return reference.then((ref) => { if (ref) done.reference = 1; return web.createTilawa({
       ...(ref ? { reference: ref } : {}),
@@ -1188,7 +1188,7 @@ function renderDiagnostics() {
 }
 $<HTMLInputElement>("harakat-on").checked = settings.harakat;
 // The Warsh build: the harakat warnings stay off (src/settings.ts), so their setting isn't shown.
-if (WARSH) $("harakat-on").closest("section")?.setAttribute("hidden", "");
+if (KFGQPC) $("harakat-on").closest("section")?.setAttribute("hidden", "");
 $("harakat-on").addEventListener("change", () => {
   settings.harakat = $<HTMLInputElement>("harakat-on").checked;
   saveSettings(settings);
@@ -1248,7 +1248,7 @@ $("btn-welcome").addEventListener("click", () => openWelcome(document, {
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) {
   r.checked = r.value === RIWAYAH;
   r.addEventListener("click", () => {
-    if (r.value !== "hafs" && r.value !== "warsh") return;
+    if (!isRiwayah(r.value)) return;
     if (take || starting || switching) {
       for (const o of document.querySelectorAll<HTMLInputElement>('input[name="riwayah"]')) o.checked = o.value === RIWAYAH;
       $("riwayah-wait").hidden = false;

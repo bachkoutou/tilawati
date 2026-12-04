@@ -1,15 +1,16 @@
 /**
- * Tilawati reads two mushafs: Hafs (the default) and Warsh (al-Azraq, from al-Shatibiyya; experimental, its rules
- * drafts until the reciters confirm them). The choice is kept on the device and read once, when the page loads:
- * changing it reloads the page (see chooseRiwayah), so `WARSH` is a constant for the page's life.
+ * Tilawati reads three mushafs: Hafs (the default), Warsh (al-Azraq) and Qalun (Abu Nashit), both from al-Shatibiyya
+ * and experimental: their rules are drafts until the reciters confirm them. The choice is kept on the device and read
+ * once, when the page loads: changing it reloads the page (see chooseRiwayah), so it is a constant for the page's life.
  *
- * Warsh's files (riwayat's tools/tilawati_files.py, in warsh/data/) are served under /warsh/ (dataUrl).
- * The test bench (tilawati-v2, built with VITE_RIWAYAH=warsh) opens on Warsh until the user chooses.
+ * Warsh's and Qalun's files (riwayat's tools/tilawati_files.py, in warsh/data/ and qalun/data/) are served under
+ * /warsh/ and /qalun/ (dataUrl). The test bench (tilawati-v2, built with VITE_RIWAYAH=warsh) opens on Warsh until the
+ * user chooses.
  */
-export type Riwayah = "hafs" | "warsh";
+export type Riwayah = "hafs" | "warsh" | "qalun";
 
 const KEY = "tilawati-riwayah";
-const isRiwayah = (v: unknown): v is Riwayah => v === "hafs" || v === "warsh";
+export const isRiwayah = (v: unknown): v is Riwayah => v === "hafs" || v === "warsh" || v === "qalun";
 
 function read(): Riwayah {
   // The pages worker has no localStorage: the main thread names it after the riwayah (mushaf.ts).
@@ -29,6 +30,9 @@ function read(): Riwayah {
 
 export const RIWAYAH: Riwayah = read();
 export const WARSH = RIWAYAH === "warsh";
+/** Warsh or Qalun: the KFGQPC text, with what comes with it (its font, the Madani numbering of al-Fatiha, words as
+ * the reference counts them, no harakat warnings: their sounds are mapped to the nearest Hafs ones). */
+export const KFGQPC = RIWAYAH !== "hafs";
 
 /** Keeps the choice for the next page load (the caller reloads). */
 export function chooseRiwayah(r: Riwayah): void {
@@ -39,28 +43,29 @@ export function chooseRiwayah(r: Riwayah): void {
   }
 }
 
-/** Where the chosen riwayah's copy of a fixed-name file is: Warsh's under /warsh/. */
-export const dataUrl = (file: string): string => (WARSH ? `/warsh${file}` : file);
+/** Where the chosen riwayah's copy of a fixed-name file is: Warsh's under /warsh/, Qalun's under /qalun/. */
+export const dataUrl = (file: string): string => (KFGQPC ? `/${RIWAYAH}${file}` : file);
 
-/** Warsh's font for the Quran's text outside the mushaf (the mushaf's own: mushaf/page.ts). */
-const WARSH_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
+/** The KFGQPC text's font (Scheherazade New, kept once, with Warsh's files), for the mushaf and the text outside it. */
+export const KFGQPC_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
 
 /**
- * Marks the page with the chosen riwayah (html[data-riwayah]) and hides what belongs to the other ([data-only]).
- * Warsh: the Quran's text outside the mushaf in Scheherazade New (fetched only then: a font is loaded when used).
+ * Marks the page with the chosen riwayah (html[data-riwayah]) and hides what belongs to the others ([data-only]: the
+ * riwayat it is for, space-separated). Warsh and Qalun: the Quran's text outside the mushaf in Scheherazade New
+ * (fetched only then: a font is loaded when used).
  */
 export function markPage(doc: Document): void {
   doc.documentElement.dataset.riwayah = RIWAYAH;
-  for (const el of doc.querySelectorAll<HTMLElement>("[data-only]")) el.hidden = el.dataset.only !== RIWAYAH;
-  if (!WARSH) return;
+  for (const el of doc.querySelectorAll<HTMLElement>("[data-only]")) el.hidden = !el.dataset.only!.split(" ").includes(RIWAYAH);
+  if (!KFGQPC) return;
   const style = doc.createElement("style");
-  style.textContent = `@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(${WARSH_FONT}) format("woff2"); }`;
+  style.textContent = `@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(${KFGQPC_FONT}) format("woff2"); }`;
   doc.head.append(style);
   doc.documentElement.style.setProperty("--quran", '"Scheherazade New", serif');
 }
 
 /**
- * The ayah number shown for an ayah as the engine counts it. The Warsh engine counts al-Fatiha's basmala as 1:1 (as
- * Hafs does), but the Warsh mushaf doesn't number it: there, al-Fatiha shows 1 to 7, and 0 means no number.
+ * The ayah number shown for an ayah as the engine counts it. The engine counts al-Fatiha's basmala as 1:1 (as Hafs
+ * does), but the Warsh and Qalun mushafs don't number it: there, al-Fatiha shows 1 to 7, and 0 means no number.
  */
-export const shownAyah = (surah: number, ayah: number): number => (WARSH && surah === 1 ? ayah - 1 : ayah);
+export const shownAyah = (surah: number, ayah: number): number => (KFGQPC && surah === 1 ? ayah - 1 : ayah);

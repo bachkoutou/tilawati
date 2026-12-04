@@ -7,15 +7,15 @@
  */
 
 import { hidden } from "../../hifz";
-import { dataUrl, shownAyah, WARSH } from "../../riwayah";
+import { KFGQPC, KFGQPC_FONT, shownAyah } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
-// Warsh: Scheherazade New, which draws every mark of the KFGQPC Warsh text (Amiri Quran lacks ٞ and ے).
-export const FONT = WARSH ? '"Scheherazade New"' : '"Amiri Quran"';
-/** Warsh's font file (warsh/data/fonts, served under /warsh/), for the page and the pages worker; Hafs's comes from
- * @fontsource. */
-export const FONT_FILE = WARSH ? dataUrl("/fonts/scheherazade-new-regular.woff2") : null;
+// Warsh and Qalun: Scheherazade New, which draws every mark of the KFGQPC Warsh text (Amiri Quran lacks ٞ and ے).
+export const FONT = KFGQPC ? '"Scheherazade New"' : '"Amiri Quran"';
+/** The KFGQPC text's font file (warsh/data/fonts, served under /warsh/), for the page and the pages worker; Hafs's
+ * comes from @fontsource. */
+export const FONT_FILE = KFGQPC ? KFGQPC_FONT : null;
 
 const INK = "#1f1a12";
 const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
@@ -38,7 +38,7 @@ export type Ayah = { surah: number; ayah: number; index: number; words: string[]
  */
 export type Printed = number[];
 
-export const BASMALA = WARSH ? "بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ" : "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+export const BASMALA = KFGQPC ? "بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ" : "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
 
 // Pages are set and drawn in a worker where the browser can (pages.worker.ts), and on the main thread where it can't.

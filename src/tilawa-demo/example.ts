@@ -1,7 +1,7 @@
 import type { Field } from "./field";
 import type { Mushaf } from "./mushaf";
 import { AR, LANG, t } from "./i18n";
-import { WARSH } from "../riwayah";
+import { RIWAYAH } from "../riwayah";
 
 /**
  * The example recitation on the idle page: a scripted loop that searches, locks and follows three passages, with one
@@ -11,8 +11,13 @@ import { WARSH } from "../riwayah";
 type Passage = { surah: number; from: number; ayahs: string[]; miss?: number };
 
 // Text from public/quran.json. `miss` is the word (0-based across the passage) the example reciter skips.
-// The Warsh build: the same passages in Warsh's text and numbering (warsh/data/quran.json).
-export const PASSAGES: Passage[] = WARSH ? [
+// Warsh and Qalun: the same passages in their text and numbering (warsh/data/, qalun/data/quran.json).
+const QALUN: Passage[] = [
+  { surah: 20, from: 24, ayahs: ["قَالَ رَبِّ اِ۪شْرَحْ لِے صَدْرِے", "وَيَسِّرْ لِيَ أَمْرِے", "وَاحْلُلْ عُقْدَةٗ مِّن لِّسَانِے", "يَفْقَهُواْ قَوْلِے"], miss: 9 },
+  { surah: 94, from: 5, ayahs: ["فَإِنَّ مَعَ اَ۬لْعُسْرِ يُسْراً", "إِنَّ مَعَ اَ۬لْعُسْرِ يُسْراٗۖ"] },
+  { surah: 55, from: 1, ayahs: ["اِ۬لرَّحْمَٰنُ عَلَّمَ اَ۬لْقُرْءَانَۖ", "خَلَقَ اَ۬لْإِنسَٰنَ عَلَّمَهُ اُ۬لْبَيَانَۖ"] },
+];
+export const PASSAGES: Passage[] = RIWAYAH === "qalun" ? QALUN : RIWAYAH === "warsh" ? [
   { surah: 20, from: 24, ayahs: ["قَالَ رَبِّ اِ۪شْرَحْ لِے صَدْرِے", "وَيَسِّرْ لِيَ أَمْرِے", "وَاحْلُلْ عُقْدَةٗ مِّن لِّسَانِے", "يَفْقَهُواْ قَوْلِے"], miss: 9 },
   { surah: 94, from: 5, ayahs: ["فَإِنَّ مَعَ اَ۬لْعُسْرِ يُسْراً", "اِنَّ مَعَ اَ۬لْعُسْرِ يُسْراٗۖ"] },
   { surah: 55, from: 1, ayahs: ["اِ۬لرَّحْمَٰنُ عَلَّمَ اَ۬لْقُرْءَانَۖ", "خَلَقَ اَ۬لِانسَٰنَ عَلَّمَهُ اُ۬لْبَيَانَۖ"] },
