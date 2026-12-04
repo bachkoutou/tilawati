@@ -63,6 +63,10 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "welcome-skip": { en: "Skip", fr: "Passer" },
   "welcome-next": { en: "Next", fr: "Suivant" },
   "welcome-start": { en: "Start", fr: "Commencer" },
+  "disclaimer": {
+    en: "Tilawati is a help for revising: it is no substitute for reciting to a qualified sheikh, face to face.",
+    fr: "Tilawati est une aide à la révision : il ne remplace pas la récitation auprès d'un cheikh qualifié, en face à face.",
+  },
   "welcome-again": { en: "What is the app for?", fr: "À quoi sert l'application ?" },
   "experimental": { en: "Experimental", fr: "Expérimental" },
   "experimental-note": {

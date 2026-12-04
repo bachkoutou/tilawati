@@ -6,6 +6,9 @@ recitation word by word on a mushaf, marks a missed or wrong word in red the mom
 Built on [Tilawa](https://tilawa.dev) (`@tilawa/core`): the speech model runs **on the device**. Audio
 never leaves the phone, and there is no backend.
 
+> تلاوتي عونٌ على المراجعة، لا يُغني عن القراءة على شيخ متقن مشافهةً.
+> Tilawati is a help for revising: it is no substitute for reciting to a qualified sheikh, face to face.
+
 ## Features
 
 - **Live mistakes:** a missed, extra or different word turns red on the mushaf with a beep; a self-correction
@@ -16,6 +19,10 @@ never leaves the phone, and there is no backend.
   microphone on iOS).
 - **Sessions:** each recitation is saved on the device. Resume where you stopped (earlier mistakes in a softer
   red), or start a new one; rename and delete them.
+- **Two mushafs:** Hafs (the default) or Warsh from Nafi‘ by way of al-Azraq, chosen in Settings. Warsh is
+  **experimental**: its rules are drafts until reciters review them (they come from the
+  [Riwayat](https://github.com/bachkoutou/riwayat) project), and a band in the corner says so.
+- **A welcome:** on first open, what the app does and doesn't; again from About.
 - **Installable:** add it to the home screen (PWA).
 
 ## Develop

@@ -579,3 +579,4 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome-dots span.current { background: var(--gold); transform: scale(1.25); }
 .welcome-actions { display: flex; gap: 12px; padding: 16px 20px 20px; }
 .welcome-actions button { flex: 1; height: 50px; font-size: 16px; }
+.about-page .disclaimer { color: var(--gold); font-weight: 600; }

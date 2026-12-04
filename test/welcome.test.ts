@@ -76,3 +76,13 @@ describe("the welcome", () => {
     expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-welcome"\)\.addEventListener\("click", \(\) => openWelcome\(/);
   });
 });
+
+describe("the disclaimer", () => {
+  it("is in About and in the README", () => {
+    const about = html.slice(html.indexOf('id="about-page"'), html.indexOf('id="settings-page"'));
+    expect(about).toContain('data-i18n="disclaimer">تلاوتي عونٌ على المراجعة، لا يُغني عن القراءة على شيخ متقن مشافهةً.<');
+    const readme = readFileSync("README.md", "utf8");
+    expect(readme).toContain("تلاوتي عونٌ على المراجعة، لا يُغني عن القراءة على شيخ متقن مشافهةً.");
+    expect(readme).toMatch(/Warsh/);
+  });
+});

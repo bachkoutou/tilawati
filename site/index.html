@@ -67,6 +67,7 @@
       .ayah small { display: block; font: 400 14px/1.6 var(--sans); color: rgb(252 251 247 / 0.5); }
 
       .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 980px; margin: 0 auto; padding: 0 20px 56px; }
+      .disclaimer { max-width: 640px; margin: -28px auto 56px; padding: 0 20px; text-align: center; font-size: 16px; line-height: 1.8; color: var(--gold); }
       .card { padding: 24px 22px; border-radius: 22px; background: rgb(252 251 247 / 0.05); border: 1px solid rgb(227 194 122 / 0.16); }
       .card .ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgb(227 194 122 / 0.14); color: var(--gold); }
       .card h3 { margin-top: 14px; font-size: 19px; }
@@ -136,7 +137,14 @@
         <h3 data-i18n="f4">صوتك لا يغادر جهازك</h3>
         <p data-i18n="f4-text">التعرّف على التلاوة يجري على هاتفك. لا حسابات، ولا خوادم، ولا تسجيل. جلساتك محفوظة عندك.</p>
       </article>
+      <article class="card">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h7v14H4zM13 5.5h7v14h-7z" /></svg></span>
+        <h3 data-i18n="f5">حفص، وورش</h3>
+        <p data-i18n="f5-text">اختر مصحفك في الإعدادات: رواية حفص عن عاصم، أو رواية ورش عن نافع من طريق الأزرق (تجريبي: أحكامها مسودّة حتى يراجعها القرّاء).</p>
+      </article>
     </section>
+
+    <p class="disclaimer" data-i18n="disclaimer">تلاوتي عونٌ على المراجعة، لا يُغني عن القراءة على شيخ متقن مشافهةً.</p>
 
     <section class="install">
       <h2 data-i18n="install">ثبّته على الآيفون</h2>
@@ -207,6 +215,18 @@
         "f4": {
           "en": "Your voice never leaves your device",
           "fr": "Votre voix ne quitte jamais votre appareil"
+        },
+        "f5": {
+          "en": "Hafs and Warsh",
+          "fr": "Hafs et Warsh"
+        },
+        "f5-text": {
+          "en": "Choose your mushaf in Settings: Hafs from ‘Asim, or Warsh from Nafi‘ by way of al-Azraq (experimental: its rules are drafts until the reciters review them).",
+          "fr": "Choisissez votre mushaf dans les réglages : Hafs d'après ‘Asim, ou Warsh d'après Nafi‘ par la voie d'al-Azraq (expérimental : ses règles sont des brouillons jusqu'à leur relecture par les récitateurs)."
+        },
+        "disclaimer": {
+          "en": "Tilawati is a help for revising: it is no substitute for reciting to a qualified sheikh, face to face.",
+          "fr": "Tilawati est une aide à la révision : il ne remplace pas la récitation auprès d'un cheikh qualifié, en face à face."
         },
         "f4-text": {
           "en": "The recognition runs on your phone. No accounts, no servers, no recordings. Your sessions stay with you.",

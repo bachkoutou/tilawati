@@ -18,6 +18,12 @@ const text = (sel: string) => document.querySelector(sel)!.textContent!.trim();
 describe("the project page", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("says the app is a help for revising, no substitute for a sheikh face to face; and that it has Hafs and Warsh (experimental)", () => {
+    expect(html).toMatch(/data-i18n="disclaimer">تلاوتي عونٌ على المراجعة، لا يُغني عن القراءة على شيخ متقن مشافهةً\.</);
+    expect(html).toMatch(/data-i18n="f5">[^<]*حفص[^<]*ورش/);
+    expect(html).toMatch(/data-i18n="f5-text">[^<]*تجريبي/);
+  });
+
   it("has English and French for every marked text, and uses every one", () => {
     load(null, ["ar"]);
     const texts = (globalThis as unknown as { TEXTS?: Record<string, { en: string; fr: string }> }).TEXTS
