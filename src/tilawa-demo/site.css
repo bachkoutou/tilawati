@@ -335,7 +335,7 @@ body[data-view="listening"] #notes-wrap { display: none; }
    line above the page, and a small player of round buttons sits under it. */
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .top,
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #status { display: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 12px); } /* clear of the status bar's fade (iPhone) */
+body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
 body[data-view="listening"] .hero { height: 100svh; }
 body[data-view="listening"] :is(.strip, footer) { display: none; }
 body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
