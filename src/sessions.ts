@@ -1,7 +1,9 @@
 /**
  * Sessions: one ongoing piece of recitation, possibly over several sittings. Kept on the device only
- * (localStorage), never sent anywhere.
+ * (localStorage), never sent anywhere. Each belongs to a mushaf (src/riwayah.ts): the app lists and opens only the
+ * chosen one's, so a Warsh session never resumes on Hafs's numbering, or the reverse.
  */
+import { RIWAYAH, type Riwayah } from "./riwayah";
 
 export interface Place {
   surah: number;
@@ -19,6 +21,8 @@ export interface SavedMistake extends Place {
 
 export interface SessionRecord {
   id: string;
+  /** The mushaf it was recited on. Sessions saved before there were two: Hafs. */
+  riwayah: Riwayah;
   /** Empty: the page names it by its date. */
   name: string;
   createdAt: number;
@@ -48,7 +52,7 @@ const KEY = "tilawati-sessions";
 let counter = 0;
 export function newSession(now: number): SessionRecord {
   const id = `${now.toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  return { id, name: "", createdAt: now, updatedAt: now, seconds: 0, ayahs: [], last: null, mistakes: [], warnings: [] };
+  return { id, riwayah: RIWAYAH, name: "", createdAt: now, updatedAt: now, seconds: 0, ayahs: [], last: null, mistakes: [], warnings: [] };
 }
 
 /**
@@ -111,7 +115,7 @@ function readAll(): SessionRecord[] {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     // Sessions saved before warnings existed have none; a broken warning is dropped, never the session.
     return Array.isArray(raw)
-      ? raw.filter(valid).map((s) => ({ ...s, warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
+      ? raw.filter(valid).map((s) => ({ ...s, riwayah: s.riwayah === "warsh" ? "warsh" : "hafs", warnings: Array.isArray(s.warnings) ? s.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] }))
       : [];
   } catch {
     return [];
@@ -132,13 +136,14 @@ function writeAll(all: SessionRecord[]): void {
   }
 }
 
-/** Most recently used first. */
+/** The chosen mushaf's sessions, most recently used first. */
 export function loadSessions(): SessionRecord[] {
-  return readAll().sort((a, b) => b.updatedAt - a.updatedAt);
+  return readAll().filter((s) => s.riwayah === RIWAYAH).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** One of the chosen mushaf's sessions. */
 export function getSession(id: string): SessionRecord | null {
-  return readAll().find((s) => s.id === id) ?? null;
+  return readAll().find((s) => s.id === id && s.riwayah === RIWAYAH) ?? null;
 }
 
 export function putSession(s: SessionRecord): void {

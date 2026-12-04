@@ -163,3 +163,42 @@ describe("ayahRuns", () => {
     expect(ayahRuns([])).toEqual([]);
   });
 });
+
+describe("sessions and the two mushafs", () => {
+  type Mod = typeof import("../src/sessions");
+  const on = async (r: "hafs" | "warsh"): Promise<Mod> => {
+    localStorage.setItem("tilawati-riwayah", r);
+    vi.resetModules();
+    return import("../src/sessions");
+  };
+
+  it("a new session records the chosen mushaf", async () => {
+    expect((await on("warsh")).newSession(1).riwayah).toBe("warsh");
+    expect((await on("hafs")).newSession(1).riwayah).toBe("hafs");
+  });
+
+  it("lists and opens only the chosen mushaf's sessions; those saved before count as Hafs", async () => {
+    putSession({ ...newSession(1), id: "old" } as ReturnType<typeof newSession>); // as saved before: no riwayah
+    const raw = JSON.parse(localStorage.getItem("tilawati-sessions")!);
+    delete raw[0].riwayah;
+    localStorage.setItem("tilawati-sessions", JSON.stringify(raw));
+    const w = await on("warsh");
+    w.putSession({ ...w.newSession(2), id: "w" });
+    expect(w.loadSessions().map((s) => s.id)).toEqual(["w"]);
+    expect(w.getSession("old")).toBeNull();
+    const h = await on("hafs");
+    expect(h.loadSessions().map((s) => s.id)).toEqual(["old"]);
+    expect(h.getSession("w")).toBeNull();
+  });
+
+  it("saving, renaming or deleting on one mushaf never touches the other's sessions", async () => {
+    const h = await on("hafs");
+    h.putSession({ ...h.newSession(1), id: "h" });
+    const w = await on("warsh");
+    w.putSession({ ...w.newSession(2), id: "w" });
+    w.renameSession("w", "ورش");
+    w.deleteSession("w");
+    expect(w.loadSessions()).toEqual([]);
+    expect((await on("hafs")).loadSessions().map((s) => s.id)).toEqual(["h"]);
+  });
+});
