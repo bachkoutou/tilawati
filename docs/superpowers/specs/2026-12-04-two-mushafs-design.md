@@ -3,7 +3,8 @@
 **Update (2026-12-04, the user's request): Qalun is the third mushaf** (Abu Nashit, from al-Shatibiyya; experimental like
 Warsh, under `/qalun/`, `qalun/README.md`). What is said below of Warsh's files, font and numbering holds for it.
 
-**Update (2026-12-04, the user's decisions):** the «تجريبي» tab shows on every mushaf (the app is in beta). The welcome
+**Update (2026-12-04, the user's decisions):** «تجريبي» shows on every mushaf (the app is in beta), as a label in the
+layout, never over the mushaf: under the name in the header, and in the bar above the page while reciting. The welcome
 opens on the sheikh: 1. «لتتعلّم القرآن، اقرأ على شيخ متقن، مشافهةً وجهًا لوجه.» with «إذا كنت متقنًا للقراءة وهدفك الحفظ
 والمراجعة، فتلاوتي مناسب لك.»; 2 and 3 as below; 4. «اختر مصحفك.» The logo, the name and the languages sit above the
 slides.

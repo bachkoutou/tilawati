@@ -22,7 +22,7 @@ never leaves the phone, and there is no backend.
 - **Three mushafs:** Hafs (the default), Warsh from Nafi‘ by way of al-Azraq, or Qalun from Nafi‘ by way of Abu
   Nashit, chosen in Settings. Warsh and Qalun are **experimental**: their rules are drafts until reciters review them
   (they come from the [Riwayat](https://github.com/bachkoutou/riwayat) project).
-- **In beta:** a «تجريبي» tab on the screen's edge says so, whatever the mushaf.
+- **In beta:** a «تجريبي» label under the name and in the bar above the page says so, whatever the mushaf.
 - **A welcome:** on first open, what the app does and doesn't; again from About.
 - **Installable:** add it to the home screen (PWA).
 

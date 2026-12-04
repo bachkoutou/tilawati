@@ -83,10 +83,9 @@ describe("the Qalun mushaf", () => {
     expect(html).toMatch(/data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط \(تجريبي\)</);
   });
 
-  it("shows the experimental tab, its line and its credits", async () => {
+  it("shows its line and its credits", async () => {
     document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
     (await qalun<typeof import("../src/riwayah")>("../src/riwayah")).markPage(document);
-    expect(document.getElementById("experimental-band")!.hidden).toBe(false);
     const shown = [...document.querySelectorAll<HTMLElement>("[data-only]")].filter((e) => !e.hidden).map((e) => e.textContent!).join(" ");
     expect(shown).toContain("برواية قالون عن نافع من طريق أبي نشيط");
     expect(shown).toContain("نص رواية قالون");

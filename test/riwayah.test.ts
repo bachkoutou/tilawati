@@ -107,32 +107,32 @@ describe("choosing the mushaf in Settings", () => {
   });
 });
 
-describe("the experimental band", () => {
+describe("«تجريبي»: the app is in beta", () => {
   const html = readFileSync("index.html", "utf8");
   const page = () => {
     document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
   };
 
-  it("shows «تجريبي» on every mushaf (the app is in beta), and a tap says why", async () => {
+  it("is in the layout, never over the mushaf: under the name in the header, and in the bar above the page", () => {
     page();
-    (await load()).markPage(document);
-    const band = () => document.getElementById("experimental-band")!;
-    expect(band().hidden).toBe(false);
-    expect(document.getElementById("experimental-note")!.textContent).toContain("تلاوتي في مرحلة تجريبية");
-    page();
-    localStorage.setItem("tilawati-riwayah", "warsh");
-    (await load()).markPage(document);
-    expect(band().hidden).toBe(false);
-    expect(band().textContent).toContain("تجريبي");
-    const note = document.getElementById(band().getAttribute("popovertarget")!)!;
-    expect(note.hasAttribute("popover")).toBe(true);
-    expect(note.textContent).toContain("مسودّة حتى يراجعها القرّاء");
+    const pills = [...document.querySelectorAll<HTMLElement>(".beta-pill")];
+    expect(pills.map((p) => p.parentElement!.className)).toEqual(["top", "place-row"]);
+    for (const p of pills) {
+      expect(p.textContent).toContain("تجريبي");
+      expect(p.hasAttribute("data-only")).toBe(false); // every mushaf
+    }
+    expect(document.getElementById("experimental-band")).toBeNull(); // no tab fixed over the page any more
+    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+    expect(css.slice(css.indexOf(".beta-pill {"), css.indexOf("}", css.indexOf(".beta-pill {")))).not.toMatch(/position: (fixed|absolute)/);
   });
 
-  it("sits on the screen's edge, above the pages and tab bar (pocket mode still covers it)", () => {
-    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
-    const rule = css.slice(css.indexOf(".experimental-band {"));
-    expect(rule).toMatch(/position: fixed/);
-    expect(Number(rule.match(/z-index: (\d+)/)![1])).toBeGreaterThan(70);
+  it("a tap says why, on every mushaf", async () => {
+    page();
+    const pill = document.querySelector<HTMLElement>(".beta-pill")!;
+    const note = document.getElementById(pill.getAttribute("popovertarget")!)!;
+    expect(note.hasAttribute("popover")).toBe(true);
+    expect(note.textContent).toContain("تلاوتي في مرحلة تجريبية");
+    expect(note.textContent).toContain("مسودّة حتى يراجعها القرّاء");
   });
 });
+
