@@ -17,7 +17,7 @@ function warshPublic(): string {
   cpSync(path.join(root, "public"), dir, { recursive: true });
   cpSync(path.join(root, "warsh/data"), dir, { recursive: true });
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.webmanifest"), "utf8"));
-  Object.assign(manifest, { name: "تلاوتي ٢ · ورش (تجريبي)", short_name: "تلاوتي ورش", description: "تلاوتي برواية ورش عن نافع: تجريبي." });
+  Object.assign(manifest, { name: "تلاوتي ٢ · ورش (تجريبي)", short_name: "تلاوتي ورش", description: "تلاوتي برواية ورش عن نافع من طريق الأزرق: تجريبي." });
   writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify(manifest, null, 2));
   return dir;
 }
@@ -32,7 +32,7 @@ const warshPage = (): Plugin => ({
       html = html.replace(from, to);
     };
     swap(/<title>[^<]*<\/title>/, "<title>تلاوتي ٢ · ورش (تجريبي)</title>");
-    swap(/<p class="tagline-sub"[^>]*>[^<]*<\/p>/, "<p class=\"tagline-sub\">برواية ورش عن نافع · نسخة تجريبية: قواعدها مسودة يراجعها الشيوخ</p>");
+    swap(/<p class="tagline-sub"[^>]*>[^<]*<\/p>/, "<p class=\"tagline-sub\">برواية ورش عن نافع من طريق الأزرق · نسخة تجريبية: قواعدها مسودة يراجعها الشيوخ</p>");
     swap(/<\/head>/, `<style>@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(/fonts/scheherazade-new-regular.woff2) format("woff2"); }
       :root { --quran: "Scheherazade New", serif; }</style></head>`);
     swap(/(<p class="about-links">)/, `<p class="about-links">نص رواية ورش من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>$1`);
