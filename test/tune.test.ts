@@ -61,25 +61,54 @@ describe("the sensitivity panel (test bench)", () => {
 });
 
 describe("the panel's screen", () => {
-  it("shows every setting, saves a change, copies what changed and resets", async () => {
+  const open = async (values: Record<string, number>) => {
     const { renderTune } = await import("../src/tune-ui");
     const card = document.createElement("section");
-    let saved: Record<string, number> = {};
-    let reloads = 0;
-    renderTune(card, { values: { "guard.ADOPT_WORDS": 5 }, save: (v) => (saved = v), reload: () => reloads++ });
+    const log = { saved: null as Record<string, number> | null, reloads: [] as string[] };
+    renderTune(card, { values, save: (v) => (log.saved = v), reload: (key) => log.reloads.push(key) });
+    const q = <T extends Element>(sel: string) => card.querySelector<T>(sel)!;
+    const row = (key: string) => q<HTMLElement>(`.tune-row[data-row="${key}"]`);
+    const move = (key: string, v: string) => {
+      const i = q<HTMLInputElement>(`[data-key="${key}"]`);
+      i.value = v;
+      i.dispatchEvent(new Event("input"));
+    };
+    return { card, log, q, row, move };
+  };
+
+  it("shows every setting, and lists the ones changed at the top, by name", async () => {
+    const { card, q } = await open({ "guard.ADOPT_WORDS": 5 });
     expect(card.querySelectorAll("[data-key]").length).toBe(PARAMS.length);
-    const words = card.querySelector<HTMLInputElement>('[data-key="guard.ADOPT_WORDS"]')!;
-    expect(words.value).toBe("5");
-    const hard = card.querySelector<HTMLInputElement>('[data-key="checker.MIN_HARD"]')!;
-    hard.value = "1";
-    hard.dispatchEvent(new Event("input"));
-    expect(saved).toEqual({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
-    card.querySelector<HTMLButtonElement>("#tune-copy")!.click();
-    expect(JSON.parse(card.querySelector<HTMLTextAreaElement>("#tune-text")!.value)).toEqual({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
-    card.querySelector<HTMLButtonElement>("#tune-apply")!.click();
-    expect(reloads).toBe(1);
-    card.querySelector<HTMLButtonElement>("#tune-reset")!.click();
-    expect(saved).toEqual({});
-    expect(card.querySelector<HTMLInputElement>('[data-key="guard.ADOPT_WORDS"]')!.value).toBe("3");
+    expect(q<HTMLInputElement>('[data-key="guard.ADOPT_WORDS"]').value).toBe("5");
+    expect(q("#tune-changed").textContent).toContain(param("guard.ADOPT_WORDS").name);
+  });
+
+  it("moving a slider saves nothing: that setting's own Save keeps it, and applies it", async () => {
+    const { log, row, move } = await open({ "guard.ADOPT_WORDS": 5 });
+    move("checker.MIN_HARD", "1");
+    expect(log.saved).toBeNull();
+    expect(row("checker.MIN_HARD").classList.contains("draft")).toBe(true);
+    // Another setting's draft isn't saved with it.
+    move("checker.HELD", "6");
+    row("checker.MIN_HARD").querySelector<HTMLButtonElement>(".tune-save")!.click();
+    expect(log.saved).toEqual({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
+    expect(log.reloads).toEqual(["checker.MIN_HARD"]);
+  });
+
+  it("a setting's Reset puts it back to its default, the others stay", async () => {
+    const { log, row } = await open({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
+    expect(row("checker.HELD").querySelector<HTMLButtonElement>(".tune-reset")!.disabled).toBe(true);
+    row("guard.ADOPT_WORDS").querySelector<HTMLButtonElement>(".tune-reset")!.click();
+    expect(log.saved).toEqual({ "checker.MIN_HARD": 1 });
+    expect(log.reloads).toEqual(["guard.ADOPT_WORDS"]);
+  });
+
+  it("copies what is saved, and resets everything at once", async () => {
+    const { log, q } = await open({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
+    q<HTMLButtonElement>("#tune-copy").click();
+    expect(JSON.parse(q<HTMLTextAreaElement>("#tune-text").value)).toEqual({ "guard.ADOPT_WORDS": 5, "checker.MIN_HARD": 1 });
+    q<HTMLButtonElement>("#tune-reset-all").click();
+    expect(log.saved).toEqual({});
+    expect(log.reloads).toEqual([""]);
   });
 });

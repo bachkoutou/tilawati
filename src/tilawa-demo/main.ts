@@ -1523,7 +1523,16 @@ $("menu-riwayat").addEventListener("click", closeMenu); // the link opens Riwaya
 // The test bench: the sensitivity panel at the bottom of Settings (src/tune.ts).
 if (TUNABLE) {
   $("tune-card").hidden = false;
-  renderTune($("tune-card"), { values: readTune(), save: saveTune, reload: () => location.reload() });
+  // A setting saved: reload so it applies (the engine reads its settings once, as it loads), back at that setting.
+  const BACK_TO = "tilawati-tune-open";
+  renderTune($("tune-card"), { values: readTune(), save: saveTune, reload: (key) => { sessionStorage.setItem(BACK_TO, key); location.reload(); } });
+  const back = sessionStorage.getItem(BACK_TO);
+  if (back !== null) {
+    sessionStorage.removeItem(BACK_TO);
+    openPage("settings");
+    const row = back ? document.querySelector(`.tune-row[data-row="${CSS.escape(back)}"]`) : null;
+    requestAnimationFrame(() => (row ?? $("tune-card")).scrollIntoView({ block: "center" }));
+  }
 }
 
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).

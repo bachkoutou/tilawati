@@ -624,4 +624,11 @@ details.settings-card:not([open]) { gap: 0; }
 .tune-row input[type="range"], .tune-row select { flex: 1 1 100%; }
 .tune-row.tuned output { color: #c2410c; }
 .tune-help { margin: 4px 0 0; font-size: 13px; opacity: 0.75; }
-.tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.tune-changed { font-weight: 600; }
+.tune-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.tune-row-actions button { width: auto; min-height: 0; flex: 0 0 auto; margin: 0; padding: 4px 14px; font-size: 13px; }
+.tune-row-actions button:disabled { opacity: 0.4; }
+.tune-state { font-size: 13px; }
+.tune-row.draft { background: rgba(234, 179, 8, 0.12); }
+.tune-row.draft .tune-state { color: #b45309; font-weight: 700; }
