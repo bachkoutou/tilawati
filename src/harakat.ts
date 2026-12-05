@@ -13,6 +13,7 @@
  * madd). A madd there is judged (الرَّحِيم). The early layer must be clearly sure of what it heard, and clearly unsure
  * of the expected vowel.
  */
+import { tuned } from "./tune";
 
 export const TOKENS = "|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~";
 const SHORT = "aiu";
@@ -75,27 +76,27 @@ export function decodeEarly(h: { startFrame: number; nFrames: number; vocab: num
 }
 
 /** How sure the early layer must be of the vowel it heard, and how unsure of the expected one. */
-export const HEARD_MIN = 0.5;
+export const HEARD_MIN = tuned("orange.HEARD_MIN"); // 0.5 (test bench: src/tune.ts)
 /** At the first lock of a take, how many words before it may be judged. */
 const FIRST_BACK = 6;
-export const EXPECTED_MAX = 0.25;
+export const EXPECTED_MAX = tuned("orange.EXPECTED_MAX"); // 0.25 (test bench: src/tune.ts)
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
-export const LAST_MIN = 0.6;
+export const LAST_MIN = tuned("orange.LAST_MIN"); // 0.6 (test bench: src/tune.ts)
 /**
  * And how unsure of the right ending, inside an ayah: the model leans toward it, so a little more of it is let through
  * (يؤمنونُ heard with the right one at .27). At an ayah's end, heard less surely, the bar stays EXPECTED_MAX.
  */
-export const LAST_EXPECTED_MAX = 0.3;
+export const LAST_EXPECTED_MAX = tuned("orange.LAST_EXPECTED_MAX"); // 0.3 (test bench: src/tune.ts)
 /**
  * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
  * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
  */
-export const AYAH_END_MIN = 0.5;
+export const AYAH_END_MIN = tuned("orange.AYAH_END_MIN"); // 0.5 (test bench: src/tune.ts)
 /** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
-export const ADDED_MIN = 0.5;
-export const ADDED_SHORT_MAX = 0.5;
+export const ADDED_MIN = tuned("orange.ADDED_MIN"); // 0.5 (test bench: src/tune.ts)
+export const ADDED_SHORT_MAX = tuned("orange.ADDED_SHORT_MAX"); // 0.5 (test bench: src/tune.ts)
 /** How long a pause on a word before it is judged (ms). */
-export const PAUSE_MS = 1200;
+export const PAUSE_MS = tuned("orange.PAUSE_MS"); // 1200 (test bench: src/tune.ts)
 /** And how long nothing has been said (40 ms frames). */
 const SILENT_FRAMES = 12;
 /** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
@@ -103,8 +104,8 @@ const AFTER_FRAMES = 10;
 /** A case ending is said at once after its consonant (40 ms frames): later, it is the next word starting. */
 const ENDING_FRAMES = 5;
 /** A short vowel inside a word said long: how sure of the long one, and how unsure of the short one. */
-export const INSIDE_MIN = 0.6;
-export const INSIDE_SHORT_MAX = 0.3;
+export const INSIDE_MIN = tuned("orange.INSIDE_MIN"); // 0.6 (test bench: src/tune.ts)
+export const INSIDE_SHORT_MAX = tuned("orange.INSIDE_SHORT_MAX"); // 0.3 (test bench: src/tune.ts)
 
 /** `last`: the word's last short vowel, its case ending (see judgeLast). */
 type Exp = { tok: string; word: number; judged: boolean; last: boolean };
@@ -271,7 +272,7 @@ export class HarakatWatch {
     this.waits = 0;
     const out: Warning[] = [];
     const flag = (word: number, kind: Warning["kind"], e: string, h: string) => {
-      if (word < first || word > until || this.flagged.has(word)) return;
+      if (word < first || word > until || this.flagged.has(word) || !tuned(`orange.${kind}`)) return;
       this.flagged.add(word);
       out.push({ word, kind, expected: e, heard: h });
     };

@@ -17,17 +17,18 @@
  *   reciter's next word a jump. Without a word to measure from (a resumed take before its first lock), a couple of
  *   ayahs ahead are still near: Tilawa needs a few words to find the place.
  */
+import { tuned } from "./tune";
 
 /** How many ayahs back (repeating) still count as near. */
-export const BACK = 3;
+export const BACK = tuned("guard.BACK"); // 3 (test bench: src/tune.ts)
 /** How many words a step forward may pass over (Tilawa can lock a word or two late, or skip a short one). */
-export const AHEAD_WORDS = 3;
+export const AHEAD_WORDS = tuned("guard.AHEAD_WORDS"); // 3 (test bench: src/tune.ts)
 /** For a checker's mistake: how many ayahs ahead it may be (it reports skipped words as it goes). */
 const AHEAD_AYAHS = 2;
-export const LEAVE_MS = 1500;
-export const ADOPT_AYAHS = 3;
+export const LEAVE_MS = tuned("guard.LEAVE_MS"); // 1500 (test bench: src/tune.ts)
+export const ADOPT_AYAHS = tuned("guard.ADOPT_AYAHS"); // 3 (test bench: src/tune.ts)
 /** Or this many words one after another over there (a wrong lock on a look-alike phrase, corrected further on). */
-export const ADOPT_WORDS = 3;
+export const ADOPT_WORDS = tuned("guard.ADOPT_WORDS"); // 3 (test bench: src/tune.ts)
 
 export type Verdict =
   /** On the place, or the first lock of the take: follow it. */

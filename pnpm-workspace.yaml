@@ -1,0 +1,2 @@
+patchedDependencies:
+  '@tilawa/core': patches/@tilawa__core.patch

@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@tilawa/core':
+    hash: 658fd5f130b711d3307d60d7b40b12d7eb0ddb983f19ba2cf2c08dba8fedcf3c
+    path: patches/@tilawa__core.patch
+
 importers:
 
   .:
@@ -16,7 +21,7 @@ importers:
         version: 9.0.0(@capacitor/core@9.0.0)
       '@tilawa/core':
         specifier: 2.0.1
-        version: 2.0.1(onnxruntime-web@1.30.0)
+        version: 2.0.1(patch_hash=658fd5f130b711d3307d60d7b40b12d7eb0ddb983f19ba2cf2c08dba8fedcf3c)(onnxruntime-web@1.30.0)
       onnxruntime-web:
         specifier: 1.30.0
         version: 1.30.0
@@ -2072,7 +2077,7 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@tilawa/core@2.0.1(onnxruntime-web@1.30.0)':
+  '@tilawa/core@2.0.1(patch_hash=658fd5f130b711d3307d60d7b40b12d7eb0ddb983f19ba2cf2c08dba8fedcf3c)(onnxruntime-web@1.30.0)':
     optionalDependencies:
       onnxruntime-web: 1.30.0
 

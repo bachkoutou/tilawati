@@ -614,3 +614,14 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome-actions { display: flex; gap: 12px; padding: 16px 20px 20px; }
 .welcome-actions button { flex: 1; height: 50px; font-size: 16px; }
 .about-page .disclaimer { color: var(--gold); font-weight: 600; }
+
+/* The test bench's sensitivity panel (src/tune-ui.ts). */
+.tune h4 { margin: 18px 0 6px; font-size: 15px; }
+.tune-row { padding: 8px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.18); }
+.tune-row label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tune-row label > span { flex: 1 1 auto; }
+.tune-row output { font-weight: 700; min-width: 3ch; }
+.tune-row input[type="range"], .tune-row select { flex: 1 1 100%; }
+.tune-row.tuned output { color: #c2410c; }
+.tune-help { margin: 4px 0 0; font-size: 13px; opacity: 0.75; }
+.tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

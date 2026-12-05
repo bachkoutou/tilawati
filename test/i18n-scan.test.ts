@@ -12,6 +12,8 @@ const WHOLE_FILES = new Set([
   "src/phonemes.ts", // Arabic marks, data
   "src/tilawa-demo/mushaf/page.ts", // the mushaf page itself
   "src/i18n-html.ts", // the name «تلاوتي» inside the English and French texts
+  "src/tune.ts", // the test bench's sensitivity panel: for the user, in Arabic, never in the public app
+  "src/tune-ui.ts",
 ]);
 const QURAN = /[ً-ْ]/; // harakat: a Quran text
 const ALLOWED: Record<string, string[]> = {

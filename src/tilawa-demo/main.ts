@@ -1,3 +1,5 @@
+// First: the test bench's sensitivity panel hands the engine its settings before @tilawa/core loads (src/tune.ts).
+import { readTune, saveTune, tuned, TUNABLE } from "../tune";
 import "@fontsource-variable/bricolage-grotesque/standard.css";
 import { NATIVE } from "../native";
 import { wireBetaNote } from "../beta";
@@ -31,6 +33,7 @@ import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
 import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
+import { renderTune } from "../tune-ui";
 import { canInstall, offerInstall, showInstallSheet } from "../install";
 import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
@@ -56,7 +59,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const ASSET_BASE = new URL(import.meta.env.VITE_TILAWA_ASSET_BASE ?? DEFAULT_ASSET_BASE, location.href).href;
 const params = new URLSearchParams(location.search);
 // Not in the UI: lets tests and developers pin a tier (?tier=lite).
-const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : "auto";
+const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : (["auto", "lite", "full"] as const)[tuned("app.tier")];
 
 void cleanupOldClient().then((r) => {
   if (r.databases.length || r.caches.length || r.serviceWorkers)
@@ -352,9 +355,10 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
     const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
     if (resumeAt !== null) void mushaf!.lock(resumeAt);
-    const session = passage
-      ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } })
-      : tilawa.startFreeRecitation({ confirm: { after: "next-word" } });
+    // When a word is judged: after the next word starts (tuned on the test bench, src/tune.ts).
+    const confirmMs = tuned("app.confirmMs");
+    const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
+    const session = passage ? tilawa.startMemorization(passage, policy) : tilawa.startFreeRecitation(policy);
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
       sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null }, seen: 0 } : null,
@@ -765,6 +769,8 @@ class RecitationView {
       // mistake back (resolved, uncertain) always goes through, wherever the reciter is by then.
       // Decided once per id: an id turned away stays turned away, whatever the checker says about it later.
       if (this.droppedIds.has(e.id)) return false;
+      // Test bench: red only once the engine is sure (src/tune.ts).
+      if (e.state === "suspected" && tuned("app.redOn") === 1) return true;
       const at = this.placeOf(e.location);
       if (e.state === "suspected" || e.state === "confirmed") {
         if (!this.keptIds.has(e.id)) {
@@ -988,13 +994,15 @@ class RecitationView {
       this.followedAt = here;
       this.followedWords = this.spans.length;
     }
+    // Test bench: the green may stay a word or two behind the engine's guess (src/tune.ts).
+    const green = Math.max(0, at - tuned("app.greenLag"));
     this.spans.forEach((s, i) => {
-      s.classList.toggle("said", i < at);
-      s.classList.toggle("current", i === at);
+      s.classList.toggle("said", i < green);
+      s.classList.toggle("current", i === green);
       s.classList.toggle("revealed", !!here && this.revealed.has(`${here.i}:${i}`));
     });
     this.ayah.dataset.word = String(w.word);
-    mushaf?.follow(w.surah, w.ayah, at);
+    mushaf?.follow(w.surah, w.ayah, green);
   }
 
   // Tilawati: live. A word turns red as soon as a mistake is *suspected* (omissions are only confirmed two ayahs
@@ -1511,6 +1519,12 @@ $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about")
 $("menu-install").hidden = !canInstall();
 $("menu-install").addEventListener("click", () => { closeMenu(); showInstallSheet(); });
 $("menu-riwayat").addEventListener("click", closeMenu); // the link opens Riwayat in a new tab
+
+// The test bench: the sensitivity panel at the bottom of Settings (src/tune.ts).
+if (TUNABLE) {
+  $("tune-card").hidden = false;
+  renderTune($("tune-card"), { values: readTune(), save: saveTune, reload: () => location.reload() });
+}
 
 // Feedback: GitHub's issue forms, the build and the system filled in (src/feedback.ts).
 {
