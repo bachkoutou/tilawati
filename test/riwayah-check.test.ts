@@ -108,6 +108,16 @@ describe("auto: the early layer for a hamza, the last one for the rest", () => {
     expect(hamzaOnly("مaلiكi", "مAلiكi")).toBe(false);
   });
 
+  it("asks less of a hamza: a small margin is enough", () => {
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa"] as [string, string, string, string] };
+    const watch = new RiwayahWatch(forms, 100, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 2:3"));
+    watch.addEarly(early("hafs 2:3"));
+    const ms = (fx["hafs 2:3"].inter1.length / 38) * 40;
+    const found = [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    expect(found.map((f) => f.location.word)).toEqual([2]); // the other words' margin (100) would never be reached
+  });
+
   it("catches يُؤْمِنُونَ (2:3) with both layers fed, and lets the Warsh reading by", () => {
     const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa"] as [string, string, string, string] };
     const run = (key: string) => {

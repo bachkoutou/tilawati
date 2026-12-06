@@ -37,6 +37,11 @@ export interface TopK {
 /** By how much the Hafs way must win (nats). */
 export const MARGIN = tuned("riwayah.MARGIN");
 /**
+ * A hamza difference is a short stretch of sound, so its margins are smaller: on unheard voices (early layer) 2.5 nats
+ * catches ~95% of Hafs hamzas with 1 false red in 227 correct Warsh words, as 4 does (86%).
+ */
+export const MARGIN_HAMZA = tuned("riwayah.MARGIN_HAMZA");
+/**
  * Which of the model's layers is listened to. The last one, fine-tuned on Warsh, has learnt the Warsh words so well
  * that it hears them where they weren't said (يُؤْمِنُونَ heard «يُومِنُونَ»); its early layer (inter1) hears what was
  * said: on unheard voices, a Hafs hamza caught 86% of the time against 63%, with fewer false reds.
@@ -111,7 +116,7 @@ export class RiwayahWatch {
   private lastMs = 0;
   private heardTo = 0;
 
-  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER) {}
+  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER, private readonly hamzaMargin = MARGIN_HAMZA) {}
 
   /** The early layer's rows (every sound's log-probability), when that is the layer listened to. */
   addEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }): void {
@@ -190,7 +195,8 @@ export class RiwayahWatch {
       this.pending.delete(k);
       this.judged.add(k);
       const [warsh, hafs, expected, heard] = this.forms[k];
-      const layer = this.layer !== "auto" ? this.layer : hamzaOnly(expected ?? warsh, heard ?? hafs) ? "early" : "final";
+      const hamza = hamzaOnly(expected ?? warsh, heard ?? hafs);
+      const layer = this.layer !== "auto" ? this.layer : hamza ? "early" : "final";
       const rows = this.rows[layer];
       const frames: Float64Array[] = [];
       for (let f = p.start; f < end; f++) {
@@ -199,7 +205,7 @@ export class RiwayahWatch {
       }
       if (!frames.length) continue;
       const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
-      if (margin >= this.margin) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}) });
+      if (margin >= (hamza ? this.hamzaMargin : this.margin)) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}) });
     }
     this.trim(end);
     return out;
