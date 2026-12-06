@@ -102,6 +102,11 @@ export type Form = [string, string, string?, string?, string?];
 
 /** The rules whose difference is a hamza (said, dropped, or moved): judged as a hamza (early layer, its margin). */
 export const HAMZA_RULES = new Set(["naql", "ibdal", "hamza"]);
+/**
+ * Rules left unjudged. The ya of possession (فَطَرَنِيَ أَفَلَا, عِندِيَ أَوَلَمْ, مَعِي): Al-Jazaery, a careful Warsh
+ * reciter, reads many of them otherwise than our draft rule; until the reciters confirm it, it would only make red.
+ */
+export const SKIP_RULES: Set<string> = new Set(tuned("riwayah.ya") ? [] : ["ya-idafa"]);
 export const isHamzaRule = (rule: string | undefined): boolean => !!rule && HAMZA_RULES.has(rule);
 
 type Pending = { at: WordAt; start: number };
@@ -122,7 +127,7 @@ export class RiwayahWatch {
   private lastMs = 0;
   private heardTo = 0;
 
-  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER, private readonly hamzaMargin = MARGIN_HAMZA) {}
+  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER, private readonly hamzaMargin = MARGIN_HAMZA, private readonly skip: Set<string> = SKIP_RULES) {}
 
   /** The early layer's rows (every sound's log-probability), when that is the layer listened to. */
   addEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }): void {
@@ -173,6 +178,8 @@ export class RiwayahWatch {
       const word = { surah: at.surah, ayah: at.ayah, word: w };
       const k = keyOf(word);
       if (w < 1 || !this.forms[k] || this.judged.has(k) || this.pending.has(k)) continue;
+      const rule = this.forms[k][4];
+      if (rule && this.skip.has(rule)) continue;
       const first = Math.min(this.locks.get(w - 1) ?? Infinity, this.locks.get(w) ?? Infinity, frame);
       this.pending.set(k, { at: word, start: Math.max(0, first - BEFORE) });
     }

@@ -113,6 +113,17 @@ describe("each word's rule (hafs-forms.json)", () => {
     expect(found.map((f) => [f.location.word, f.rule])).toEqual([[2, "ibdal"]]);
   });
 
+  it("leaves out the rules it is told to (the ya of possession, until the reciters confirm it)", () => {
+    const forms = { "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA", "ya-idafa"] as Form };
+    const take = (skip: Set<string>) => {
+      const watch = new RiwayahWatch(forms, 4, 40, "final", 2.5, skip);
+      watch.add(posteriors("hafs 91:15"));
+      return [1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500));
+    };
+    expect(take(new Set(["ya-idafa"]))).toEqual([]);
+    expect(take(new Set()).length).toBe(1);
+  });
+
   it("names the hamza rules", () => {
     expect(["naql", "ibdal", "hamza"].every(isHamzaRule)).toBe(true);
     expect(["farsh", "silat-mim", "ya-idafa", undefined].some(isHamzaRule)).toBe(false);
