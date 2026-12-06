@@ -26,6 +26,7 @@ import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
+import { useModelFor } from "../warsh-model";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { passed, type At } from "../hifz";
@@ -60,6 +61,8 @@ const ASSET_BASE = new URL(import.meta.env.VITE_TILAWA_ASSET_BASE ?? DEFAULT_ASS
 const params = new URLSearchParams(location.search);
 // Not in the UI: lets tests and developers pin a tier (?tier=lite).
 const TIER = params.get("tier") === "lite" || params.get("tier") === "full" ? (params.get("tier") as "lite" | "full") : (["auto", "lite", "full"] as const)[tuned("app.tier")];
+// Warsh listens with Riwayat's fine-tuned model (src/warsh-model.ts); ?model=tilawa keeps Tilawa's, to compare.
+console.info("tilawa: full model", useModelFor(RIWAYAH, params.get("model")));
 
 void cleanupOldClient().then((r) => {
   if (r.databases.length || r.caches.length || r.serviceWorkers)
