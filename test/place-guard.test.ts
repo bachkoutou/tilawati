@@ -41,9 +41,10 @@ describe("PlaceGuard", () => {
     const g = new PlaceGuard(page);
     g.check(18, 0, 4, 10);
     expect(g.check(18, 100, 5 + AHEAD_WORDS, 10)).toBe("follow"); // passed over AHEAD_WORDS words
-    expect(g.check(19, 200, 0, 8)).toBe("follow"); // the last word, then the next ayah
-    expect(g.check(19, 300, 4, 8)).toBe("follow");
-    expect(g.check(20, 400, 0, 8)).toBe("follow"); // three words left behind: across a page too
+    for (let w = 6 + AHEAD_WORDS; w < 10; w++) expect(g.check(18, 100 + w, w, 10)).toBe("follow"); // on to the last word
+    expect(g.check(19, 200, AHEAD_WORDS, 8)).toBe("follow"); // into the next ayah, AHEAD_WORDS passed over
+    for (let w = AHEAD_WORDS + 1; w < 8; w++) expect(g.check(19, 300 + w, w, 8)).toBe("follow");
+    expect(g.check(20, 400, AHEAD_WORDS, 8)).toBe("follow"); // across a page too
   });
 
   it("calls a lock further ahead a jump, even in the same ayah or the next one, or later on the page", () => {

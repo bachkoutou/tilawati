@@ -33,7 +33,7 @@ describe("the sensitivity panel (test bench)", () => {
     const v = { "checker.MIN_HARD": 9, "guard.LEAVE_MS": 2000, "orange.HEARD_MIN": "x", nope: 3 } as Record<string, unknown>;
     expect(tunedFrom(v, "checker.MIN_HARD")).toBe(param("checker.MIN_HARD").max);
     expect(tunedFrom(v, "guard.LEAVE_MS")).toBe(2000);
-    expect(tunedFrom(v, "orange.HEARD_MIN")).toBe(0.5);
+    expect(tunedFrom(v, "orange.HEARD_MIN")).toBe(param("orange.HEARD_MIN").def);
   });
 
   it("reads nothing off the test bench: the public app keeps its values", () => {

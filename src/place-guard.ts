@@ -22,7 +22,7 @@ import { tuned } from "./tune";
 /** How many ayahs back (repeating) still count as near. */
 export const BACK = tuned("guard.BACK"); // 3 (test bench: src/tune.ts)
 /** How many words a step forward may pass over (Tilawa can lock a word or two late, or skip a short one). */
-export const AHEAD_WORDS = tuned("guard.AHEAD_WORDS"); // 3 (test bench: src/tune.ts)
+export const AHEAD_WORDS = tuned("guard.AHEAD_WORDS"); // 0 (the user's choice, 2026-12-05; was 3) (test bench: src/tune.ts)
 /** For a checker's mistake: how many ayahs ahead it may be (it reports skipped words as it goes). */
 const AHEAD_AYAHS = 2;
 export const LEAVE_MS = tuned("guard.LEAVE_MS"); // 1500 (test bench: src/tune.ts)

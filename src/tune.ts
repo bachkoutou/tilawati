@@ -58,7 +58,7 @@ export const PARAMS: Param[] = [
     help: "كم يجب أن تبقى في موضع بعيد (بالأجزاء من الألف من الثانية) قبل أن يُعدّ خروجًا عن الموضع." },
   { key: "guard.ADOPT_AYAHS", group: "jump", name: "آيات قبل اتباع القفزة", def: 3, min: 1, max: 8, step: 1,
     help: "أو كم آية مختلفة تقرأ هناك قبل أن يتبعك." },
-  { key: "guard.AHEAD_WORDS", group: "jump", name: "كلمات يمكن تخطّيها إلى الأمام", def: 3, min: 0, max: 8, step: 1,
+  { key: "guard.AHEAD_WORDS", group: "jump", name: "كلمات يمكن تخطّيها إلى الأمام", def: 0, min: 0, max: 8, step: 1,
     help: "كم كلمة يمكن أن يتخطّاها الموضع إلى الأمام دون أن يُعدّ قفزة. أقل = لا يسبقك الأخضر بعيدًا." },
   { key: "guard.BACK", group: "jump", name: "آيات إلى الوراء للتكرار", def: 3, min: 1, max: 10, step: 1,
     help: "كم آية يمكن أن ترجع لتعيد دون أن يُعدّ قفزة." },
@@ -112,7 +112,7 @@ export const PARAMS: Param[] = [
   { key: "orange.PAUSE_MS", group: "orange", name: "الوقفة قبل الحكم على الكلمة", def: 1200, min: 300, max: 4000, step: 100,
     help: "إذا وقفت على كلمة، بعد كم يُحكم على حركاتها." },
   // The model.
-  { key: "app.tier", group: "model", name: "حجم النموذج", def: 0, min: 0, max: 2, step: 1, choices: [[0, "تلقائي"], [1, "خفيف"], [2, "كامل (أدق، أثقل)"]],
+  { key: "app.tier", group: "model", name: "حجم النموذج", def: 2, min: 0, max: 2, step: 1, choices: [[0, "تلقائي"], [1, "خفيف"], [2, "كامل (أدق، أثقل)"]],
     help: "الكامل أدق في السماع لكنه أثقل على الهاتف وأبطأ تحميلًا." },
 ];
 
