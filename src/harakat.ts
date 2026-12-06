@@ -34,6 +34,9 @@ export interface Warning {
   kind: "haraka" | "madd" | "added";
   expected: string;
   heard: string;
+  /** The word's sounds as expected, and as heard (the one vowel changed, or added): for the reciter's list. */
+  expectedWord: string;
+  heardWord: string;
 }
 
 /** The reference's words, in mushaf order: the sounds expected for each (no "|"). */
@@ -108,7 +111,7 @@ export const INSIDE_MIN = tuned("orange.INSIDE_MIN"); // 0.6 (test bench: src/tu
 export const INSIDE_SHORT_MAX = tuned("orange.INSIDE_SHORT_MAX"); // 0.3 (test bench: src/tune.ts)
 
 /** `last`: the word's last short vowel, its case ending (see judgeLast). */
-type Exp = { tok: string; word: number; judged: boolean; last: boolean };
+type Exp = { tok: string; word: number; judged: boolean; last: boolean; at: number };
 
 /** Local alignment (Smith-Waterman): the best-matching stretch of the two, as pairs of indexes. */
 function align(exp: Exp[], heard: EarlyToken[]): [number, number][] {
@@ -150,7 +153,7 @@ function expected(words: Words, from: number, to: number): Exp[] {
     for (let k = 0; k < s.length; k++) {
       // The case ending: a short vowel that ends the word (in عليهمْ the last vowel is inside the word).
       const finalShort = k === last && k === s.length - 1 && SHORT.includes(s[k]);
-      out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort });
+      out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort, at: k });
     }
   }
   return out;
@@ -271,19 +274,21 @@ export class HarakatWatch {
     }
     this.waits = 0;
     const out: Warning[] = [];
-    const flag = (word: number, kind: Warning["kind"], e: string, h: string) => {
+    // `at`: where in the word's sounds the heard vowel goes; `replace`: instead of the sound there (else added there).
+    const flag = (word: number, kind: Warning["kind"], e: string, h: string, at: number, replace: boolean) => {
       if (word < first || word > until || this.flagged.has(word) || !tuned(`orange.${kind}`)) return;
       this.flagged.add(word);
-      out.push({ word, kind, expected: e, heard: h });
+      const s = this.words.sounds(word) ?? "";
+      out.push({ word, kind, expected: e, heard: h, expectedWord: s, heardWord: s.slice(0, at) + h + s.slice(replace ? at + 1 : at) });
     };
     for (let k = 0; k < pairs.length; k++) {
       const [i, j] = pairs[k];
       const e = exp[i];
       if (e.judged) {
         const kind = judge(e.tok, stretch[j]);
-        if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
+        if (kind) flag(e.word, kind, e.tok, stretch[j].tok, e.at, true);
         // A short vowel inside the word said long (هودى for هُدى).
-        else if (SHORT.includes(e.tok) && addedInside(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+        else if (SHORT.includes(e.tok) && addedInside(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok, e.at, true);
       }
       if (e.last || VOWELS.includes(e.tok)) continue;
       // A consonant: is the case ending (or the end of the word) next? What was heard right after it, at once, says
@@ -298,7 +303,7 @@ export class HarakatWatch {
       if (!ending) {
         // Ending on a consonant: a madd said after it isn't there (عليهمو), even after a doubled sound.
         for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
-          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok, e.at + 1, false); break; }
         continue;
       }
       // At once after the consonant, whatever the alignment did with it (it can take an ending for the next word's
@@ -307,8 +312,8 @@ export class HarakatWatch {
       if (!h || h.frame - stretch[j].frame > ENDING_FRAMES) continue;
       if (added(h, ending)) {
         // صراطا; at an ayah's end, going on with يوقنونا. Not a word said long at a stop (إلا، ما).
-        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok);
-      } else if ((inWord ? judgeLast(ending, h) : judgeLast(ending, h, AYAH_END_MIN, EXPECTED_MAX))) flag(e.word, "haraka", ending, h.tok);
+        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok, e.at + 1, inWord);
+      } else if ((inWord ? judgeLast(ending, h) : judgeLast(ending, h, AYAH_END_MIN, EXPECTED_MAX))) flag(e.word, "haraka", ending, h.tok, e.at + 1, inWord);
     }
     this.advance(until);
     return out;

@@ -155,6 +155,10 @@ body:not([data-view="listening"], [data-view="stopped"]) .notes-wrap { display: 
 .note-head { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .note-word { font: 400 20px/1.5 var(--quran); }
 .note-text { font-size: 14px; line-height: 1.4; }
+.note-said { font-size: 14px; line-height: 1.6; }
+.note-said b { font: 400 19px/1.5 var(--quran); }
+.note-warn { background: #fff1e2; }
+.note-warn .note-word { color: #c76a1c; }
 
 /* The dock: one block per state, thumb-height controls. */
 .dock { padding-top: 16px; }
@@ -632,3 +636,4 @@ details.settings-card:not([open]) { gap: 0; }
 .tune-state { font-size: 13px; }
 .tune-row.draft { background: rgba(234, 179, 8, 0.12); }
 .tune-row.draft .tune-state { color: #b45309; font-weight: 700; }
+.session-heard b { font: 400 18px/1.4 var(--quran); }

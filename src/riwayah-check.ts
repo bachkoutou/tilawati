@@ -21,6 +21,9 @@ export interface Found {
   location: WordAt;
   /** Nats by which the Hafs way won. */
   margin: number;
+  /** The word's own sounds, the Warsh way and the Hafs way (when the list has them). */
+  expected?: string;
+  heard?: string;
 }
 /** The evidence's top-k posteriors (see @tilawa/core's TopKPosteriors). */
 export interface TopK {
@@ -73,6 +76,9 @@ export function windowScore(frames: ArrayLike<number>[], labels: number[]): numb
   return best;
 }
 
+/** A listed word: the stretch the Warsh way, the Hafs way, then the word itself both ways (hafs-forms.json). */
+export type Form = [string, string, string?, string?];
+
 type Pending = { at: WordAt; start: number };
 const keyOf = (w: WordAt) => `${w.surah}:${w.ayah}:${w.word}`;
 
@@ -91,7 +97,7 @@ export class RiwayahWatch {
   private lastMs = 0;
   private heardTo = 0;
 
-  constructor(private readonly forms: Record<string, [string, string]>, private readonly margin = MARGIN, private readonly frameMs = 40) {}
+  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40) {}
 
   add(p: TopK): void {
     for (let f = 0; f < p.nFrames; f++) {
@@ -158,9 +164,9 @@ export class RiwayahWatch {
         if (r) frames.push(r);
       }
       if (!frames.length) continue;
-      const [warsh, hafs] = this.forms[k];
+      const [warsh, hafs, expected, heard] = this.forms[k];
       const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
-      if (margin >= this.margin) out.push({ location: p.at, margin });
+      if (margin >= this.margin) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}) });
     }
     this.trim(end);
     return out;

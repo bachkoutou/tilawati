@@ -32,6 +32,13 @@ describe("the Hafs reading of a Warsh word", () => {
     expect(take("hafs 1:4", 1, 4, 3).map((f) => f.location)).toEqual([{ surah: 1, ayah: 4, word: 1 }]);
   });
 
+  it("says the word as heard and as written, when the list has them", () => {
+    const watch = new RiwayahWatch({ "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA"] });
+    watch.add(posteriors("hafs 91:15"));
+    const found = [1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500));
+    expect(found.map((f) => [f.expected, f.heard])).toEqual([["فaلA", "وaلA"]]);
+  });
+
   it("is not found when it was read the Warsh way", () => {
     expect(take("warsh 91:15", 91, 15, 3)).toEqual([]);
     expect(take("warsh 1:4", 1, 4, 3)).toEqual([]);
@@ -77,6 +84,6 @@ describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, fr
   const shipped = JSON.parse(readFileSync("warsh/data/hafs-forms.json", "utf8")) as { version: string; words: Record<string, [string, string]> };
   it("has the words tried here, the same both ways", () => {
     expect(shipped.version).toBe("hafs-forms-v1");
-    for (const [k, v] of Object.entries(FORMS)) expect(shipped.words[k]).toEqual(v);
+    for (const [k, v] of Object.entries(FORMS)) expect(shipped.words[k].slice(0, 2)).toEqual(v);
   });
 });

@@ -29,7 +29,8 @@ import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
-import { RiwayahWatch } from "../riwayah-check";
+import { RiwayahWatch, type Form } from "../riwayah-check";
+import { said } from "../readable";
 import { passed, type At } from "../hifz";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
@@ -187,9 +188,9 @@ const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayah
 const riwayahWanted = () => WARSH && tuned("riwayah.on") === 1;
 
 /** Tilawati: Riwayat's list of the words Hafs reads differently (hafs-forms.json), for the Warsh mushaf. */
-let hafsFormsPromise: Promise<Record<string, [string, string]>> | null = null;
-function loadHafsForms(): Promise<Record<string, [string, string]>> {
-  hafsFormsPromise ??= fetch(dataUrl("/hafs-forms.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { words: Record<string, [string, string]> }) => j.words);
+let hafsFormsPromise: Promise<Record<string, Form>> | null = null;
+function loadHafsForms(): Promise<Record<string, Form>> {
+  hafsFormsPromise ??= fetch(dataUrl("/hafs-forms.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { words: Record<string, Form> }) => j.words);
   hafsFormsPromise.catch(() => (hafsFormsPromise = null));
   return hafsFormsPromise;
 }
@@ -595,7 +596,7 @@ function followRiwayah(t: Take, e: EngineEvent, kept: boolean) {
 function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
   for (const f of found) {
     const { surah, ayah, word } = f.location;
-    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1 } as unknown as CheckerEvent;
+    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard } as unknown as CheckerEvent;
     debugLog(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     t.diag?.checker.push(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     if (t.view.handle(e)) t.events.push(e);
@@ -606,7 +607,7 @@ function showWarnings(t: Take, warnings: ReturnType<HarakatWatch["lock"]>) {
   for (const w of warnings) {
     const at = t.harakat!.reference.place(w.word);
     if (!at) continue;
-    t.view.warn(at, w.kind);
+    t.view.warn(at, w.kind, { expected: w.expectedWord, heard: w.heardWord });
     debugLog(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
     t.diag?.checker.push(`warn ${w.kind} ${at.surah}:${at.ayah}:${at.word} ${w.expected}>${w.heard}`);
   }
@@ -1067,7 +1068,7 @@ class RecitationView {
         mistakeBeep();
       }
       if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)) this.addNote(e);
-      this.log.note(e.id, e.errorClass, e.location);
+      this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
       this.log.unsure(e.id);
@@ -1101,12 +1102,14 @@ class RecitationView {
   /** Tilawati: harakat and madd warnings (orange), by "surah:ayah:word". A word in red stays red. */
   private readonly warns = new Set<string>();
   /** Tilawati: the take's warnings, for the session: once per word, with when they came. */
-  readonly warnings: { errorClass: string; location: WordRef; at: number }[] = [];
-  warn(w: WordRef, kind: string) {
+  readonly warnings: { errorClass: string; location: WordRef; expected?: string; heard?: string; at: number }[] = [];
+  warn(w: WordRef, kind: string, heard: { expected?: string; heard?: string } = {}) {
     const k = `${w.surah}:${w.ayah}:${w.word}`;
-    // Saved once per word and kind; drawn once per word.
-    if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k))
-      this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, at: Date.now() });
+    // Saved once per word and kind; drawn once per word; listed under the mushaf like a mistake.
+    if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k)) {
+      this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, ...heard, at: Date.now() });
+      this.listNote(`warn-${k}-${kind}`, "warn", WARNING_LABELS[kind] ?? kind, w, "", heard);
+    }
     if (this.warns.has(k)) return;
     this.warns.add(k);
     mushaf?.warn(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
@@ -1145,30 +1148,63 @@ class RecitationView {
   }
 
   private addNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }) {
-    const { surah, ayah, word } = e.location;
+    const x = EXPLAIN[e.errorClass];
+    this.listNote(e.id, e.errorClass, x.label, e.location, x.text, { expected: sounds(e.expected), heard: sounds(e.observed) });
+  }
+
+  /**
+   * Tilawati: a line in the list under the mushaf: what it is, where, the word, and what the model heard there in
+   * place of what is written (its sounds, as vowelled letters), so a reciter can tell their slip from the model's.
+   */
+  private listNote(id: string, kind: string, label: string, w: WordRef, text: string, heard: { expected?: string; heard?: string }) {
+    const { surah, ayah, word } = w;
     const li = document.createElement("li");
-    li.className = "note";
-    li.dataset.note = e.id;
-    li.dataset.class = e.errorClass;
+    li.className = kind === "warn" ? "note note-warn" : "note";
+    li.dataset.note = id;
+    li.dataset.class = kind;
     const head = document.createElement("span");
     head.className = "note-head";
-    head.textContent = `${EXPLAIN[e.errorClass].label} · ${surah}:${ayah}`;
-    const text = this.quran.get(ayahKey(surah, ayah))?.words[displayIndex(surah, ayah, word)];
-    if (text) {
+    head.textContent = `${label} · ${surah}:${ayah}`;
+    const written = this.quran.get(ayahKey(surah, ayah))?.words[displayIndex(surah, ayah, word)];
+    if (written) {
       const ar = document.createElement("span");
       ar.className = "note-word";
       ar.lang = "ar";
       ar.dir = "rtl";
-      ar.textContent = text;
+      ar.textContent = written;
       head.append(" ", ar);
     }
-    const body = document.createElement("span");
-    body.className = "note-text";
-    body.textContent = EXPLAIN[e.errorClass].text;
-    li.append(head, body);
+    li.append(head);
+    if (text) {
+      const body = document.createElement("span");
+      body.className = "note-text";
+      body.textContent = text;
+      li.append(body);
+    }
+    const line = heardLine(heard);
+    if (line) li.append(line);
     $("notes").append(li);
     $("notes-wrap").hidden = false;
   }
+}
+
+/** Tilawati: the engine's sounds for a word (a string, or a list of tokens), or nothing. */
+function sounds(v: unknown): string | undefined {
+  if (Array.isArray(v)) return v.join("") || undefined;
+  return typeof v === "string" && v ? v : undefined;
+}
+
+/** Tilawati: «heard X for Y»: what the model heard, as vowelled letters, beside what is written; null if not heard. */
+function heardLine(h: { expected?: string; heard?: string }): HTMLElement | null {
+  const r = said(h.expected, h.heard);
+  if (!r.heard) return null;
+  const el = document.createElement("span");
+  el.className = "note-said";
+  const word = (text: string) => { const b = document.createElement("b"); b.lang = "ar"; b.dir = "rtl"; b.textContent = text; return b; };
+  if (r.expected && r.expected !== r.heard)
+    el.append(t("Heard ", "سُمِع ", "Entendu "), word(r.heard), t(" for ", " بدل ", " au lieu de "), word(r.expected));
+  else el.append(t("Heard ", "سُمِع ", "Entendu "), word(r.heard));
+  return el;
 }
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);

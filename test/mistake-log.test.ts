@@ -11,6 +11,12 @@ describe("MistakeLog", () => {
     expect(log.list()).toEqual([{ id: "a", errorClass: "substituted_word", location: at(2, 5, 4) }]);
   });
 
+  it("keeps what was expected and what was heard, when the engine says", () => {
+    const log = new MistakeLog();
+    log.note("a", "wrong_word", at(91, 15, 1), { expected: "فaلA", heard: "وaلA" });
+    expect(log.list()).toEqual([{ id: "a", errorClass: "wrong_word", location: at(91, 15, 1), expected: "فaلA", heard: "وaلA" }]);
+  });
+
   it("drops a call the engine takes back as unsure", () => {
     const log = new MistakeLog();
     log.note("a", "omitted_word", at(2, 5, 3));

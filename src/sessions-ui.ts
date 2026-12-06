@@ -1,3 +1,4 @@
+import { said } from "./readable";
 import { AR, LANG, t } from "./tilawa-demo/i18n";
 import { ayahNumber } from "./riwayah";
 import { ayahRuns, deleteSession, loadSessions, renameSession, type SavedMistake, type SessionRecord } from "./sessions";
@@ -98,9 +99,14 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       const d = el("details", { className: `session-mistakes${warn ? " session-warnings" : ""}`, data: { [data]: "" } },
         el("summary", {}, summary),
         el("ol", {}, ...ordered.map((m) => {
+          // What the model heard there, beside what is written: the reciter's slip, or the model's.
+          const h = said(m.expected, m.heard);
+          const heard = h.heard && h.heard !== h.expected
+            ? [el("span", { className: "session-heard" }, ` · ${t("heard", "سُمِع", "entendu")} `, el("b", { lang: "ar" }, h.heard))]
+            : [];
           const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
             el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
-            ` ${digits(m.surah)}:${digits(ayahNumber(m.surah, m.ayah))} · ${deps.mistakeLabel(m.errorClass)}`);
+            ` ${digits(m.surah)}:${digits(ayahNumber(m.surah, m.ayah))} · ${deps.mistakeLabel(m.errorClass)}`, ...heard);
           b.addEventListener("click", () => deps.onReview(s.id, m));
           return el("li", {}, b);
         })));
