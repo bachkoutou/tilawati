@@ -29,6 +29,7 @@ import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
+import { RiwayahWatch } from "../riwayah-check";
 import { passed, type At } from "../hifz";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
@@ -39,7 +40,7 @@ import { canInstall, offerInstall, showInstallSheet } from "../install";
 import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
-import { ayahNumber, chooseRiwayah, dataUrl, isRiwayah, KFGQPC, keepForOffline, markPage, RIWAYAH, shownAyah } from "../riwayah";
+import { ayahNumber, chooseRiwayah, dataUrl, isRiwayah, KFGQPC, keepForOffline, markPage, RIWAYAH, shownAyah, WARSH } from "../riwayah";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -181,7 +182,17 @@ let ortVersion = "";
 
 /** Tilawati: whether the loaded engine keeps what the model heard (diagnostics, harakat warnings). */
 let evidenceOn = false;
-const evidenceWanted = () => settings.diagnostics || settings.harakat;
+const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted();
+/** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting). */
+const riwayahWanted = () => WARSH && tuned("riwayah.on") === 1;
+
+/** Tilawati: Riwayat's list of the words Hafs reads differently (hafs-forms.json), for the Warsh mushaf. */
+let hafsFormsPromise: Promise<Record<string, [string, string]>> | null = null;
+function loadHafsForms(): Promise<Record<string, [string, string]>> {
+  hafsFormsPromise ??= fetch(dataUrl("/hafs-forms.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { words: Record<string, [string, string]> }) => j.words);
+  hafsFormsPromise.catch(() => (hafsFormsPromise = null));
+  return hafsFormsPromise;
+}
 
 /** Tilawati: the sounds Tilawa expects for each word (phonemes.txt, built from its reference), for the harakat warnings. */
 let referencePromise: Promise<Reference> | null = null;
@@ -296,7 +307,11 @@ interface Take {
   /** Tilawati: when each shown mistake was first seen, by its place and kind. */
   seen: Map<string, number>;
   /** Tilawati: harakat warnings on: what follows the early layer through the take (see harakat.ts). */
-  harakat: { watch: HarakatWatch; reference: Reference; carry: Parameters<typeof decodeEarly>[1]; seen: number } | null;
+  harakat: { watch: HarakatWatch; reference: Reference; carry: Parameters<typeof decodeEarly>[1] } | null;
+  /** Tilawati: how much of the engine's evidence has been read (with diagnostics on, it is kept until the end). */
+  evidenceSeen: number;
+  /** Tilawati: the Warsh words read the Hafs way (see riwayah-check.ts). */
+  riwayah: RiwayahWatch | null;
   /** Tilawati: how the microphone's sound came through (diagnostics' «mic:» line): to tell a deaf take from a lost one. */
   sound: Sound;
   /** Tilawati: diagnostics on: what the engine said during the take, for the report. */
@@ -342,10 +357,11 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   let owned = false; // the take owns `audio` (stop() closes it)
   try {
     show("loading");
-    const [tilawa, quran, reference] = await Promise.all([
+    const [tilawa, quran, reference, hafsForms] = await Promise.all([
       loadTilawa(),
       loadQuran(),
       settings.harakat ? loadReference().catch((e) => (console.error(e), null)) : null,
+      riwayahWanted() ? loadHafsForms().catch((e) => (console.error(e), null)) : null,
     ]);
     mushaf?.setText(quran);
     // Tilawati: a new session, or the one being resumed: its earlier mistakes in a softer red, and the page where
@@ -364,16 +380,20 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const session = passage ? tilawa.startMemorization(passage, policy) : tilawa.startFreeRecitation(policy);
     const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
       sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
-      harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null }, seen: 0 } : null,
+      harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null } } : null,
+      evidenceSeen: 0,
+      riwayah: evidenceOn && hafsForms ? new RiwayahWatch(hafsForms) : null,
       diag: evidenceOn && settings.diagnostics ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       const kept = current.view.handle(e);
       if (kept) current.events.push(e);
+      if (current.harakat || current.riwayah) readEvidence(current);
       if (current.harakat) followHarakat(current, e, kept);
+      if (current.riwayah) followRiwayah(current, e, kept);
       if (current.diag) noteForReport(current.diag, e, kept);
       // Recording with nothing to read it (reference unavailable, setting changed between takes): let it go.
-      else if (!current.harakat) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
+      else if (!current.harakat && !current.riwayah) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
     });
     try {
       const sound = current.sound;
@@ -535,7 +555,6 @@ function saveTake(t: Take): boolean {
  */
 function followHarakat(t: Take, e: EngineEvent, kept: boolean) {
   const h = t.harakat!;
-  readEarly(t);
   if (e.type !== "position") return;
   if (e.state !== "locked" || !e.expected || !kept) {
     // No new word: a pause on the last one judges it (the next lock can be a while, at the end of an ayah).
@@ -547,16 +566,40 @@ function followHarakat(t: Take, e: EngineEvent, kept: boolean) {
   showWarnings(t, h.watch.settle(e.timeMs));
 }
 
-/** The early layer's new rows, since the last read. */
-function readEarly(t: Take) {
-  const h = t.harakat!;
+/**
+ * The model's new rows since the last read, for the harakat warnings (its early layer) and the Hafs readings (its
+ * top-k). Without diagnostics, what was read is let go at once, so a long take stays light.
+ */
+function readEvidence(t: Take) {
   const ev = t.session.evidence();
-  for (let i = h.seen; i < ev.length; i++) {
-    const heads = ev[i].heads;
-    if (heads) h.watch.add(decodeEarly(heads, h.carry));
+  for (let i = t.evidenceSeen; i < ev.length; i++) {
+    const heads = ev[i].heads, top = ev[i].posteriors;
+    if (heads && t.harakat) t.harakat.watch.add(decodeEarly(heads, t.harakat.carry));
+    if (top && t.riwayah) t.riwayah.add(top);
   }
-  if (t.diag) h.seen = ev.length;
-  else { ev.splice(0, ev.length); h.seen = 0; }
+  if (t.diag) t.evidenceSeen = ev.length;
+  else { ev.splice(0, ev.length); t.evidenceSeen = 0; }
+}
+
+/**
+ * Tilawati: the Warsh words read the Hafs way: each lock at the reciter's place judges the listed words behind it, and
+ * so does a pause. Each is a mistake like the engine's (red, a beep, a note, kept in the session).
+ */
+function followRiwayah(t: Take, e: EngineEvent, kept: boolean) {
+  if (e.type !== "position") return;
+  const w = t.riwayah!;
+  if (e.state === "locked" && e.expected && kept) hafsReadings(t, w.lock(e.expected, e.timeMs), e.timeMs);
+  hafsReadings(t, w.settle(e.timeMs), e.timeMs);
+}
+
+function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
+  for (const f of found) {
+    const { surah, ayah, word } = f.location;
+    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1 } as unknown as CheckerEvent;
+    debugLog(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
+    t.diag?.checker.push(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
+    if (t.view.handle(e)) t.events.push(e);
+  }
 }
 
 function showWarnings(t: Take, warnings: ReturnType<HarakatWatch["lock"]>) {
@@ -627,12 +670,11 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   take = null;
   disarmErase();
   clearInterval(t.saveTimer);
+  // The last words, once the take is over (the Hafs readings before saving: they are mistakes).
+  if (t.harakat || t.riwayah) readEvidence(t);
+  if (t.riwayah) hafsReadings(t, t.riwayah.finish(), performance.now() - t.startedAt);
   const saved = save && saveTake(t);
-  if (t.harakat) {
-    // The last words, once the take is over.
-    readEarly(t);
-    showWarnings(t, t.harakat.watch.finish());
-  }
+  if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
   t.pocket?.exit();
   t.awake?.release();

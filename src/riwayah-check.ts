@@ -1,0 +1,175 @@
+/**
+ * The Hafs reading of a Warsh word (the test bench, Warsh). Tilawa's checker forgives a word with one letter or one
+ * madd changed (it was made for slips of memory), and those are just the words where Warsh and Hafs differ: فَلَا يَخَافُ
+ * read وَلَا, مَلِكِ read مَالِكِ, يُومِنُونَ read يُؤْمِنُونَ. Riwayat's hafs-forms.json lists each such word with the
+ * stretch around it (the word before, the word, the word after) read both ways. Once the reciter is past the word, the
+ * model's reading of that stretch of audio is scored both ways; when the Hafs way wins by MARGIN nats, the word is
+ * a mistake.
+ *
+ * The score: the best path of the sounds through the stretch (CTC, `|` heard as a pause), with a filler that takes any
+ * frame before and after them at that frame's own best (so the stretch can be a little wider than the words).
+ */
+import { tuned } from "./tune";
+import { TOKENS } from "./harakat";
+
+export interface WordAt {
+  surah: number;
+  ayah: number;
+  word: number;
+}
+export interface Found {
+  location: WordAt;
+  /** Nats by which the Hafs way won. */
+  margin: number;
+}
+/** The evidence's top-k posteriors (see @tilawa/core's TopKPosteriors). */
+export interface TopK {
+  k: number;
+  startFrame: number;
+  nFrames: number;
+  ids: ArrayLike<number>;
+  probs: ArrayLike<number>;
+}
+
+/** By how much the Hafs way must win (nats). */
+export const MARGIN = tuned("riwayah.MARGIN");
+/** A sound outside the model's top k for the frame: this likely. */
+const FLOOR = Math.log(1e-4);
+/** The stretch starts this long before the first lock on its words (40 ms frames, 2 s): a lock comes well into a word, and the word before may not have been locked at all. */
+const BEFORE = 50;
+/** How long a pause on a word before it is judged (ms). */
+const PAUSE_MS = 1200;
+const VOCAB = TOKENS.length + 1;
+const BOUNDARY = 1;
+
+/** The ids of a stretch's sounds (no `|`). */
+export function ids(sounds: string): number[] {
+  return [...sounds].map((c) => TOKENS.indexOf(c) + 1).filter((i) => i > 0);
+}
+
+/** The best path of `labels` through the frames (rows of log-probabilities by id), with a filler around it. */
+export function windowScore(frames: ArrayLike<number>[], labels: number[]): number {
+  const ext = [0];
+  for (const l of labels) ext.push(l, 0);
+  const n = ext.length;
+  const NEG = -1e9;
+  let a = new Float64Array(n).fill(NEG);
+  let pre = 0, best = NEG;
+  for (const row of frames) {
+    let filler = -Infinity;
+    for (let c = 0; c < VOCAB; c++) if (row[c] > filler) filler = row[c];
+    const next = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = a[i];
+      if (i >= 1 && a[i - 1] > s) s = a[i - 1];
+      if (i >= 2 && ext[i] !== 0 && ext[i] !== ext[i - 2] && a[i - 2] > s) s = a[i - 2];
+      if (i <= 1 && pre > s) s = pre;
+      next[i] = s + row[ext[i]];
+    }
+    a = next;
+    pre += filler;
+    best = Math.max(best + filler, a[n - 1], a[n - 2]);
+  }
+  return best;
+}
+
+type Pending = { at: WordAt; start: number };
+const keyOf = (w: WordAt) => `${w.surah}:${w.ayah}:${w.word}`;
+
+/**
+ * Follows a take: the model's top-k rows as they come and each word Tilawa locks on. A listed word is judged once the
+ * reciter is two words on, on another ayah, after a pause, or at the end of the take; once per take.
+ */
+export class RiwayahWatch {
+  /** Log-probability rows by absolute frame (`|` merged into the blank, as the engine reads it). */
+  private readonly rows = new Map<number, Float64Array>();
+  private readonly pending = new Map<string, Pending>();
+  private readonly judged = new Set<string>();
+  /** The first lock on each word of the current ayah (frame). */
+  private readonly locks = new Map<number, number>();
+  private ayah = "";
+  private lastMs = 0;
+  private heardTo = 0;
+
+  constructor(private readonly forms: Record<string, [string, string]>, private readonly margin = MARGIN, private readonly frameMs = 40) {}
+
+  add(p: TopK): void {
+    for (let f = 0; f < p.nFrames; f++) {
+      const row = new Float64Array(VOCAB).fill(FLOOR);
+      let blank = 0;
+      for (let j = 0; j < p.k; j++) {
+        const id = p.ids[f * p.k + j], q = p.probs[f * p.k + j];
+        if (id === 0 || id === BOUNDARY) blank += q;
+        else if (id < VOCAB) row[id] = Math.log(Math.max(q, 1e-4));
+      }
+      if (blank > 0) row[0] = Math.log(Math.max(blank, 1e-4));
+      this.rows.set(p.startFrame + f, row);
+    }
+    this.heardTo = Math.max(this.heardTo, p.startFrame + p.nFrames);
+  }
+
+  /** A lock on a word at this time. Returns the listed words now behind the reciter that were read the Hafs way. */
+  lock(at: WordAt, timeMs: number): Found[] {
+    const frame = Math.floor(timeMs / this.frameMs);
+    this.lastMs = timeMs;
+    const ayah = `${at.surah}:${at.ayah}`;
+    const out: Found[] = [];
+    if (ayah !== this.ayah) {
+      // Another ayah: what is left of the last one is behind the reciter.
+      out.push(...this.judge(() => true, frame));
+      this.ayah = ayah;
+      this.locks.clear();
+    }
+    if (!this.locks.has(at.word)) this.locks.set(at.word, frame);
+    for (const w of [at.word - 1, at.word, at.word + 1]) {
+      const word = { surah: at.surah, ayah: at.ayah, word: w };
+      const k = keyOf(word);
+      if (w < 1 || !this.forms[k] || this.judged.has(k) || this.pending.has(k)) continue;
+      const first = Math.min(this.locks.get(w - 1) ?? Infinity, this.locks.get(w) ?? Infinity, frame);
+      this.pending.set(k, { at: word, start: Math.max(0, first - BEFORE) });
+    }
+    out.push(...this.judge((p) => p.at.word <= at.word - 2, frame));
+    return out;
+  }
+
+  /** Time going by with no new word: after a pause, the words in play are judged. */
+  settle(timeMs: number): Found[] {
+    if (!this.pending.size || timeMs - this.lastMs < PAUSE_MS) return [];
+    return this.judge(() => true, Math.floor(timeMs / this.frameMs));
+  }
+
+  /** The take is over. */
+  finish(timeMs = Infinity): Found[] {
+    const out = this.judge(() => true, Math.min(this.heardTo, Math.floor(timeMs / this.frameMs)));
+    this.ayah = "";
+    this.locks.clear();
+    return out;
+  }
+
+  private judge(due: (p: Pending) => boolean, end: number): Found[] {
+    const out: Found[] = [];
+    for (const [k, p] of this.pending) {
+      if (!due(p)) continue;
+      this.pending.delete(k);
+      this.judged.add(k);
+      const frames: Float64Array[] = [];
+      for (let f = p.start; f < end; f++) {
+        const r = this.rows.get(f);
+        if (r) frames.push(r);
+      }
+      if (!frames.length) continue;
+      const [warsh, hafs] = this.forms[k];
+      const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
+      if (margin >= this.margin) out.push({ location: p.at, margin });
+    }
+    this.trim(end);
+    return out;
+  }
+
+  /** Forgets the frames no word in play needs. */
+  private trim(now: number) {
+    let keep = now - 100;
+    for (const p of this.pending.values()) keep = Math.min(keep, p.start);
+    for (const f of this.rows.keys()) if (f < keep) this.rows.delete(f);
+  }
+}

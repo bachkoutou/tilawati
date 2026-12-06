@@ -8,7 +8,7 @@
  * its modules load. So this module is imported first in main.ts, and a change applies after a reload.
  */
 
-export type Group = "red" | "green" | "jump" | "strict" | "orange" | "model";
+export type Group = "red" | "green" | "jump" | "strict" | "riwayah" | "orange" | "model";
 export interface Param {
   key: string;
   group: Group;
@@ -28,6 +28,7 @@ export const GROUPS: [Group, string][] = [
   ["green", "الأخضر: متابعة القراءة"],
   ["jump", "الانتقال إلى موضع آخر"],
   ["strict", "الصرامة: متى تُعدّ الكلمة خطأ (من محرّك تلاوة)"],
+  ["riwayah", "قراءة حفص في ورش (فَلَا ووَلَا، مَلِكِ ومَالِكِ)"],
   ["orange", "البرتقالي: تنبيهات التشكيل والمد (حفص فقط)"],
   ["model", "النموذج"],
 ];
@@ -87,6 +88,11 @@ export const PARAMS: Param[] = [
     help: "كم صوتًا زائدًا بين كلمتين ليُعدّ كلمة زائدة. أقل = أشد." },
   { key: "checker.JUMP_WORDS", group: "strict", name: "كلمات قبل عدّ القفزة مقصودة (الحفظ)", def: 4, min: 1, max: 10, step: 1,
     help: "في مقطع محدّد: كم كلمة خارجه قبل أن تُعدّ قفزة مقصودة لا خطأ." },
+  // A Warsh word read the Hafs way (ours, riwayah-check.ts).
+  { key: "riwayah.on", group: "riwayah", name: "كشف قراءة حفص", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF,
+    help: "الكلمات التي يقرؤها حفص بغير قراءة ورش: إن سُمعت بقراءة حفص تُعدّ خطأ." },
+  { key: "riwayah.MARGIN", group: "riwayah", name: "وضوح قراءة حفص", def: 4, min: 0, max: 15, step: 0.5,
+    help: "بكم يجب أن تغلب قراءة حفص قراءة ورش في السماع لتُعدّ خطأ. أقل = أشد (وأحمر كاذب أكثر)." },
   // Orange (ours, harakat.ts).
   { key: "orange.haraka", group: "orange", name: "تنبيه الحركة", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF, help: "حركة سُمعت حركةً أخرى." },
   { key: "orange.madd", group: "orange", name: "تنبيه المد القصير", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF, help: "مد سُمع حركة قصيرة." },
