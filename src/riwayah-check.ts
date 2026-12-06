@@ -41,8 +41,15 @@ export const MARGIN = tuned("riwayah.MARGIN");
  * that it hears them where they weren't said (يُؤْمِنُونَ heard «يُومِنُونَ»); its early layer (inter1) hears what was
  * said: on unheard voices, a Hafs hamza caught 86% of the time against 63%, with fewer false reds.
  */
-export type Layer = "early" | "final";
-export const LAYER: Layer = tuned("riwayah.layer") === 1 ? "final" : "early";
+export type Layer = "early" | "final" | "auto";
+/** "auto": the early layer for a hamza difference (measured), the last one for the others (until they are measured). */
+export const LAYER: Layer = (["auto", "early", "final"] as const)[tuned("riwayah.layer")] ?? "auto";
+
+/** Whether a word's two readings differ only by a hamza (يُومِنُونَ / يُؤْمِنُونَ): letters alike but for ء. */
+export function hamzaOnly(warsh: string, hafs: string): boolean {
+  const skeleton = (x: string) => x.replace(/[aiuAIUء]/g, "");
+  return warsh !== hafs && skeleton(warsh) === skeleton(hafs) && /ء/.test(warsh + hafs);
+}
 /** A sound outside the model's top k for the frame: this likely. */
 const FLOOR = Math.log(1e-4);
 /** The stretch starts this long before the first lock on its words (40 ms frames, 2 s): a lock comes well into a word, and the word before may not have been locked at all. */
@@ -94,8 +101,8 @@ const keyOf = (w: WordAt) => `${w.surah}:${w.ayah}:${w.word}`;
  * reciter is two words on, on another ayah, after a pause, or at the end of the take; once per take.
  */
 export class RiwayahWatch {
-  /** Log-probability rows by absolute frame (`|` merged into the blank, as the engine reads it). */
-  private readonly rows = new Map<number, Float64Array>();
+  /** Log-probability rows by absolute frame (`|` merged into the blank, as the engine reads it), of each layer. */
+  private readonly rows = { early: new Map<number, Float64Array>(), final: new Map<number, Float64Array>() };
   private readonly pending = new Map<string, Pending>();
   private readonly judged = new Set<string>();
   /** The first lock on each word of the current ayah (frame). */
@@ -108,7 +115,7 @@ export class RiwayahWatch {
 
   /** The early layer's rows (every sound's log-probability), when that is the layer listened to. */
   addEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }): void {
-    if (this.layer !== "early" || !h.inter1) return;
+    if (this.layer === "final" || !h.inter1) return;
     for (let f = 0; f < h.nFrames; f++) {
       const row = new Float64Array(VOCAB).fill(FLOOR);
       for (let c = 0; c < Math.min(VOCAB, h.vocab); c++) row[c] = h.inter1[f * h.vocab + c];
@@ -116,14 +123,14 @@ export class RiwayahWatch {
       const a = row[0], b = row[BOUNDARY], m = Math.max(a, b);
       row[0] = m + Math.log(Math.exp(a - m) + Math.exp(b - m));
       row[BOUNDARY] = FLOOR;
-      this.rows.set(h.startFrame + f, row);
+      this.rows.early.set(h.startFrame + f, row);
     }
     this.heardTo = Math.max(this.heardTo, h.startFrame + h.nFrames);
   }
 
   /** The last layer's top-k rows, when that is the layer listened to. */
   add(p: TopK): void {
-    if (this.layer !== "final") return;
+    if (this.layer === "early") return;
     for (let f = 0; f < p.nFrames; f++) {
       const row = new Float64Array(VOCAB).fill(FLOOR);
       let blank = 0;
@@ -133,7 +140,7 @@ export class RiwayahWatch {
         else if (id < VOCAB) row[id] = Math.log(Math.max(q, 1e-4));
       }
       if (blank > 0) row[0] = Math.log(Math.max(blank, 1e-4));
-      this.rows.set(p.startFrame + f, row);
+      this.rows.final.set(p.startFrame + f, row);
     }
     this.heardTo = Math.max(this.heardTo, p.startFrame + p.nFrames);
   }
@@ -182,13 +189,15 @@ export class RiwayahWatch {
       if (!due(p)) continue;
       this.pending.delete(k);
       this.judged.add(k);
+      const [warsh, hafs, expected, heard] = this.forms[k];
+      const layer = this.layer !== "auto" ? this.layer : hamzaOnly(expected ?? warsh, heard ?? hafs) ? "early" : "final";
+      const rows = this.rows[layer];
       const frames: Float64Array[] = [];
       for (let f = p.start; f < end; f++) {
-        const r = this.rows.get(f);
+        const r = rows.get(f);
         if (r) frames.push(r);
       }
       if (!frames.length) continue;
-      const [warsh, hafs, expected, heard] = this.forms[k];
       const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
       if (margin >= this.margin) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}) });
     }
@@ -200,6 +209,6 @@ export class RiwayahWatch {
   private trim(now: number) {
     let keep = now - 100;
     for (const p of this.pending.values()) keep = Math.min(keep, p.start);
-    for (const f of this.rows.keys()) if (f < keep) this.rows.delete(f);
+    for (const rows of [this.rows.early, this.rows.final]) for (const f of rows.keys()) if (f < keep) rows.delete(f);
   }
 }

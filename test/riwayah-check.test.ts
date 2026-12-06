@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../src/harakat";
-import { RiwayahWatch, windowScore, type Found } from "../src/riwayah-check";
+import { hamzaOnly, RiwayahWatch, windowScore, type Found } from "../src/riwayah-check";
 
 // What the fine-tuned Warsh model heard (its top 5 per 40 ms frame, as the engine's evidence carries them): Husary
 // reading Hafs (مَالِكِ, وَلَا) and two Warsh reciters reading the same ayahs (مَلِكِ, فَلَا).
@@ -98,6 +98,27 @@ describe("the early layer (the last one has learnt Warsh's «يُومِنُون�
     expect(heard("hafs 1:4", 1, 4, 3, "early").map((f) => f.location.word)).toEqual([1]);
     expect(heard("warsh 91:15", 91, 15, 3, "early")).toEqual([]);
     expect(heard("warsh 1:4", 1, 4, 3, "early")).toEqual([]);
+  });
+});
+
+describe("auto: the early layer for a hamza, the last one for the rest", () => {
+  it("tells a hamza difference from the others", () => {
+    expect(hamzaOnly("يUمiنUنa", "يuءمiنUنa")).toBe(true);
+    expect(hamzaOnly("فaلA", "وaلA")).toBe(false);
+    expect(hamzaOnly("مaلiكi", "مAلiكi")).toBe(false);
+  });
+
+  it("catches يُؤْمِنُونَ (2:3) with both layers fed, and lets the Warsh reading by", () => {
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa"] as [string, string, string, string] };
+    const run = (key: string) => {
+      const watch = new RiwayahWatch(forms, 4, 40, "auto");
+      watch.add(posteriors(key));
+      watch.addEarly(early(key));
+      const ms = (fx[key].inter1.length / 38) * 40;
+      return [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    };
+    expect(run("hafs 2:3").map((f) => f.location.word)).toEqual([2]);
+    expect(run("warsh 2:3")).toEqual([]);
   });
 });
 
