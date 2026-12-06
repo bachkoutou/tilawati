@@ -36,6 +36,13 @@ export interface TopK {
 
 /** By how much the Hafs way must win (nats). */
 export const MARGIN = tuned("riwayah.MARGIN");
+/**
+ * Which of the model's layers is listened to. The last one, fine-tuned on Warsh, has learnt the Warsh words so well
+ * that it hears them where they weren't said (يُؤْمِنُونَ heard «يُومِنُونَ»); its early layer (inter1) hears what was
+ * said: on unheard voices, a Hafs hamza caught 86% of the time against 63%, with fewer false reds.
+ */
+export type Layer = "early" | "final";
+export const LAYER: Layer = tuned("riwayah.layer") === 1 ? "final" : "early";
 /** A sound outside the model's top k for the frame: this likely. */
 const FLOOR = Math.log(1e-4);
 /** The stretch starts this long before the first lock on its words (40 ms frames, 2 s): a lock comes well into a word, and the word before may not have been locked at all. */
@@ -97,9 +104,26 @@ export class RiwayahWatch {
   private lastMs = 0;
   private heardTo = 0;
 
-  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40) {}
+  constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER) {}
 
+  /** The early layer's rows (every sound's log-probability), when that is the layer listened to. */
+  addEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }): void {
+    if (this.layer !== "early" || !h.inter1) return;
+    for (let f = 0; f < h.nFrames; f++) {
+      const row = new Float64Array(VOCAB).fill(FLOOR);
+      for (let c = 0; c < Math.min(VOCAB, h.vocab); c++) row[c] = h.inter1[f * h.vocab + c];
+      // The word boundary is heard as a pause, as the blank (log of the sum of both).
+      const a = row[0], b = row[BOUNDARY], m = Math.max(a, b);
+      row[0] = m + Math.log(Math.exp(a - m) + Math.exp(b - m));
+      row[BOUNDARY] = FLOOR;
+      this.rows.set(h.startFrame + f, row);
+    }
+    this.heardTo = Math.max(this.heardTo, h.startFrame + h.nFrames);
+  }
+
+  /** The last layer's top-k rows, when that is the layer listened to. */
   add(p: TopK): void {
+    if (this.layer !== "final") return;
     for (let f = 0; f < p.nFrames; f++) {
       const row = new Float64Array(VOCAB).fill(FLOOR);
       let blank = 0;

@@ -576,7 +576,10 @@ function readEvidence(t: Take) {
   for (let i = t.evidenceSeen; i < ev.length; i++) {
     const heads = ev[i].heads, top = ev[i].posteriors;
     if (heads && t.harakat) t.harakat.watch.add(decodeEarly(heads, t.harakat.carry));
-    if (top && t.riwayah) t.riwayah.add(top);
+    if (t.riwayah) {
+      if (heads) t.riwayah.addEarly(heads);
+      if (top) t.riwayah.add(top);
+    }
   }
   if (t.diag) t.evidenceSeen = ev.length;
   else { ev.splice(0, ev.length); t.evidenceSeen = 0; }

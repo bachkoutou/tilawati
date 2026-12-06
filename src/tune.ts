@@ -93,6 +93,8 @@ export const PARAMS: Param[] = [
     help: "الكلمات التي يقرؤها حفص بغير قراءة ورش: إن سُمعت بقراءة حفص تُعدّ خطأ." },
   { key: "riwayah.MARGIN", group: "riwayah", name: "وضوح قراءة حفص", def: 4, min: 0, max: 15, step: 0.5,
     help: "بكم يجب أن تغلب قراءة حفص قراءة ورش في السماع لتُعدّ خطأ. أقل = أشد (وأحمر كاذب أكثر)." },
+  { key: "riwayah.layer", group: "riwayah", name: "طبقة النموذج", def: 0, min: 0, max: 1, step: 1, choices: [[0, "المبكرة (تسمع الهمزة)"], [1, "الأخيرة"]],
+    help: "الطبقة الأخيرة تعلّمت ورشًا حتى صارت تسمع «يُومِنُونَ» ولو قيل «يُؤْمِنُونَ». المبكرة تسمع ما قيل." },
   // Orange (ours, harakat.ts).
   { key: "orange.haraka", group: "orange", name: "تنبيه الحركة", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF, help: "حركة سُمعت حركةً أخرى." },
   { key: "orange.madd", group: "orange", name: "تنبيه المد القصير", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF, help: "مد سُمع حركة قصيرة." },
