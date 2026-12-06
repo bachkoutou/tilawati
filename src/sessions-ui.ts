@@ -11,6 +11,8 @@ export interface SessionsDeps {
   wordText(m: SavedMistake): string;
   /** "كلمة ناقصة" for an error class. */
   mistakeLabel(errorClass: string): string;
+  /** A Hafs reading's rule, named (النقل, فرش الحروف…). */
+  ruleLabel?(rule: string): string;
   /** Called inside the tap: iOS needs it to open the microphone. */
   onResume(id: string): void;
   /** Opens the session in the mushaf, on the page of this mistake, every mistake in red. */
@@ -106,7 +108,7 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
             : [];
           const b = el("button", { type: "button", className: "session-mistake", data: { action: "review" } },
             el("span", { className: "session-word", lang: "ar" }, deps.wordText(m)),
-            ` ${digits(m.surah)}:${digits(ayahNumber(m.surah, m.ayah))} · ${deps.mistakeLabel(m.errorClass)}`, ...heard);
+            ` ${digits(m.surah)}:${digits(ayahNumber(m.surah, m.ayah))} · ${deps.mistakeLabel(m.errorClass)}${m.rule && deps.ruleLabel ? ` · ${deps.ruleLabel(m.rule)}` : ""}`, ...heard);
           b.addEventListener("click", () => deps.onReview(s.id, m));
           return el("li", {}, b);
         })));

@@ -13,8 +13,8 @@ describe("MistakeLog", () => {
 
   it("keeps what was expected and what was heard, when the engine says", () => {
     const log = new MistakeLog();
-    log.note("a", "wrong_word", at(91, 15, 1), { expected: "فaلA", heard: "وaلA" });
-    expect(log.list()).toEqual([{ id: "a", errorClass: "wrong_word", location: at(91, 15, 1), expected: "فaلA", heard: "وaلA" }]);
+    log.note("a", "hafs_reading", at(91, 15, 1), { expected: "فaلA", heard: "وaلA", rule: "farsh" });
+    expect(log.list()).toEqual([{ id: "a", errorClass: "hafs_reading", location: at(91, 15, 1), expected: "فaلA", heard: "وaلA", rule: "farsh" }]);
   });
 
   it("drops a call the engine takes back as unsure", () => {

@@ -17,6 +17,8 @@ export interface SavedMistake extends Place {
   /** What the word should have been, and what was heard instead: the model's sounds (src/readable.ts shows them). */
   expected?: string;
   heard?: string;
+  /** For a Hafs reading: the rule that makes the difference (naql, ibdal, farsh…). */
+  rule?: string;
   /** When it was saved (ms since epoch). */
   at: number;
 }
@@ -43,7 +45,7 @@ export interface SessionRecord {
 /** One sitting so far: what a take has gathered. */
 export interface Sitting {
   ayahs: { surah: number; ayah: number }[];
-  mistakes: { errorClass: string; location: Place; expected?: string; heard?: string; at?: number }[];
+  mistakes: { errorClass: string; location: Place; expected?: string; heard?: string; rule?: string; at?: number }[];
   warnings?: { errorClass: string; location: Place; expected?: string; heard?: string; at?: number }[];
   last: Place | null;
   seconds: number;
@@ -77,6 +79,7 @@ export function applySitting(base: SessionRecord, s: Sitting, now: number): Sess
       errorClass: m.errorClass,
       ...(m.expected !== undefined ? { expected: m.expected } : {}),
       ...(m.heard !== undefined ? { heard: m.heard } : {}),
+      ...(m.rule !== undefined ? { rule: m.rule } : {}),
       at: m.at ?? now,
     })),
   ];

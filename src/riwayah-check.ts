@@ -24,6 +24,8 @@ export interface Found {
   /** The word's own sounds, the Warsh way and the Hafs way (when the list has them). */
   expected?: string;
   heard?: string;
+  /** The rule that makes the difference (hafs-forms.json's RULES: naql, ibdal, farsh…). */
+  rule?: string;
 }
 /** The evidence's top-k posteriors (see @tilawa/core's TopKPosteriors). */
 export interface TopK {
@@ -96,7 +98,11 @@ export function windowScore(frames: ArrayLike<number>[], labels: number[]): numb
 }
 
 /** A listed word: the stretch the Warsh way, the Hafs way, then the word itself both ways (hafs-forms.json). */
-export type Form = [string, string, string?, string?];
+export type Form = [string, string, string?, string?, string?];
+
+/** The rules whose difference is a hamza (said, dropped, or moved): judged as a hamza (early layer, its margin). */
+export const HAMZA_RULES = new Set(["naql", "ibdal", "hamza"]);
+export const isHamzaRule = (rule: string | undefined): boolean => !!rule && HAMZA_RULES.has(rule);
 
 type Pending = { at: WordAt; start: number };
 const keyOf = (w: WordAt) => `${w.surah}:${w.ayah}:${w.word}`;
@@ -194,8 +200,8 @@ export class RiwayahWatch {
       if (!due(p)) continue;
       this.pending.delete(k);
       this.judged.add(k);
-      const [warsh, hafs, expected, heard] = this.forms[k];
-      const hamza = hamzaOnly(expected ?? warsh, heard ?? hafs);
+      const [warsh, hafs, expected, heard, rule] = this.forms[k];
+      const hamza = rule ? isHamzaRule(rule) : hamzaOnly(expected ?? warsh, heard ?? hafs);
       const layer = this.layer !== "auto" ? this.layer : hamza ? "early" : "final";
       const rows = this.rows[layer];
       const frames: Float64Array[] = [];
@@ -205,7 +211,7 @@ export class RiwayahWatch {
       }
       if (!frames.length) continue;
       const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
-      if (margin >= (hamza ? this.hamzaMargin : this.margin)) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}) });
+      if (margin >= (hamza ? this.hamzaMargin : this.margin)) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}), ...(rule ? { rule } : {}) });
     }
     this.trim(end);
     return out;

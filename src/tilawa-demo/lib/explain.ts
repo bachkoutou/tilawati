@@ -13,5 +13,17 @@ export const EXPLAIN: Record<MemorizationErrorClass | "hafs_reading", { label: s
   skipped_passage: { label: t("Skipped part", "مقطع متخطّى", "Passage sauté"), text: t("Part of the passage seems to have been skipped from here.", "يبدو أن جزءًا من المقطع تُخطّي من هنا.", "Une partie du passage semble avoir été sautée à partir d'ici.") },
 };
 
+/** What makes a Warsh word differ from Hafs (Riwayat's hafs-forms.json RULES), for a Hafs reading's note. */
+export const RULE_LABELS: Record<string, string> = {
+  naql: t("Moving the hamza's vowel (naql)", "النقل", "Transfert de la hamza (naql)"),
+  ibdal: t("Hamza said as a long vowel (ibdal)", "إبدال الهمزة", "Hamza changée en voyelle longue (ibdal)"),
+  hamza: t("The hamza", "الهمز", "La hamza"),
+  "silat-mim": t("The mim of the plural joined (sila)", "صلة ميم الجمع", "Mim du pluriel prolongé (sila)"),
+  "ya-idafa": t("The ya of possession", "ياء الإضافة", "Le ya de possession"),
+  farsh: t("A word read its own way (farsh)", "فرش الحروف", "Lecture propre au mot (farsh)"),
+  other: t("Other", "غير ذلك", "Autre"),
+};
+export const ruleLabel = (rule: string): string => RULE_LABELS[rule] ?? rule;
+
 export const isShown = (e: CheckerEvent): e is CheckerEvent & { errorClass: keyof typeof EXPLAIN } =>
   e.errorClass in EXPLAIN;

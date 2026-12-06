@@ -25,10 +25,10 @@ const sitting = (over: Partial<Sitting> = {}): Sitting => ({
 describe("applySitting", () => {
   it("keeps what was expected and what was heard, for mistakes and warnings (the model's sounds)", () => {
     const s = applySitting(newSession(1000), sitting({
-      mistakes: [{ errorClass: "hafs_reading", location: { surah: 1, ayah: 4, word: 1 }, expected: "مaلiكi", heard: "مAلiكi" }],
+      mistakes: [{ errorClass: "hafs_reading", location: { surah: 1, ayah: 4, word: 1 }, expected: "مaلiكi", heard: "مAلiكi", rule: "farsh" }],
       warnings: [{ errorClass: "haraka", location: { surah: 1, ayah: 5, word: 2 }, expected: "نaعبuدu", heard: "نaعبaدu" }],
     }), 5000);
-    expect(s.mistakes[0]).toMatchObject({ expected: "مaلiكi", heard: "مAلiكi" });
+    expect(s.mistakes[0]).toMatchObject({ expected: "مaلiكi", heard: "مAلiكi", rule: "farsh" });
     expect(s.warnings[0]).toMatchObject({ expected: "نaعبuدu", heard: "نaعبaدu" });
   });
 

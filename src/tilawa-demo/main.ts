@@ -14,7 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { AR, LANG, t } from "./i18n";
-import { EXPLAIN, isShown } from "./lib/explain";
+import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { feedbackUrl, systemName } from "../feedback";
 import { prepareMic } from "./lib/mic";
@@ -599,7 +599,7 @@ function followRiwayah(t: Take, e: EngineEvent, kept: boolean) {
 function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
   for (const f of found) {
     const { surah, ayah, word } = f.location;
-    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard } as unknown as CheckerEvent;
+    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard, ...(f.rule ? { rule: f.rule } : {}) } as unknown as CheckerEvent;
     debugLog(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     t.diag?.checker.push(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     if (t.view.handle(e)) t.events.push(e);
@@ -1071,7 +1071,7 @@ class RecitationView {
         mistakeBeep();
       }
       if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)) this.addNote(e);
-      this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed) });
+      this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
       this.log.unsure(e.id);
@@ -1152,7 +1152,8 @@ class RecitationView {
 
   private addNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }) {
     const x = EXPLAIN[e.errorClass];
-    this.listNote(e.id, e.errorClass, x.label, e.location, x.text, { expected: sounds(e.expected), heard: sounds(e.observed) });
+    const rule = ruleOf(e);
+    this.listNote(e.id, e.errorClass, rule ? `${x.label} · ${ruleLabel(rule)}` : x.label, e.location, x.text, { expected: sounds(e.expected), heard: sounds(e.observed) });
   }
 
   /**
@@ -1189,6 +1190,12 @@ class RecitationView {
     $("notes").append(li);
     $("notes-wrap").hidden = false;
   }
+}
+
+/** Tilawati: a Hafs reading's rule (riwayah-check.ts puts it on the event it makes). */
+function ruleOf(e: CheckerEvent): string | undefined {
+  const r = (e as { rule?: unknown }).rule;
+  return typeof r === "string" ? r : undefined;
 }
 
 /** Tilawati: the engine's sounds for a word (a string, or a list of tokens), or nothing. */
@@ -1468,6 +1475,7 @@ function sessionsDeps(quran: QuranText): SessionsDeps {
   return {
     runLabel: (r) => { const [from, to] = [ayahNumber(r.surah, r.from), ayahNumber(r.surah, r.to)]; return `${surahLabel(quran.get(ayahKey(r.surah, r.from)), r.surah)} ${num(from)}${to !== from ? `–${num(to)}` : ""}`; },
     wordText: (m) => quran.get(ayahKey(m.surah, m.ayah))?.words[displayIndex(m.surah, m.ayah, m.word)] ?? "",
+    ruleLabel,
     mistakeLabel: (c) => (Object.hasOwn(WARNING_LABELS, c) ? WARNING_LABELS[c] : null) ?? (c === "left_place" ? t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit") : (EXPLAIN as Record<string, { label: string } | undefined>)[c]?.label ?? c),
     onResume: (id) => startFresh(id),
     onReview: (id, m) => void review(id, m),

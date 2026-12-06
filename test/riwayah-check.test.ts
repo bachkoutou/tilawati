@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../src/harakat";
-import { hamzaOnly, RiwayahWatch, windowScore, type Found } from "../src/riwayah-check";
+import { hamzaOnly, isHamzaRule, RiwayahWatch, windowScore, type Form, type Found } from "../src/riwayah-check";
 
 // What the fine-tuned Warsh model heard (its top 5 per 40 ms frame, as the engine's evidence carries them): Husary
 // reading Hafs (مَالِكِ, وَلَا) and two Warsh reciters reading the same ayahs (مَلِكِ, فَلَا).
@@ -98,6 +98,24 @@ describe("the early layer (the last one has learnt Warsh's «يُومِنُون�
     expect(heard("hafs 1:4", 1, 4, 3, "early").map((f) => f.location.word)).toEqual([1]);
     expect(heard("warsh 91:15", 91, 15, 3, "early")).toEqual([]);
     expect(heard("warsh 1:4", 1, 4, 3, "early")).toEqual([]);
+  });
+});
+
+describe("each word's rule (hafs-forms.json)", () => {
+  it("comes with what was found, and a hamza rule is judged as a hamza (early layer, its margin)", () => {
+    // Tagged النقل though its sounds alone wouldn't say hamza: the rule decides.
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa", "ibdal"] as Form };
+    const watch = new RiwayahWatch(forms, 100, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 2:3"));
+    watch.addEarly(early("hafs 2:3"));
+    const ms = (fx["hafs 2:3"].inter1.length / 38) * 40;
+    const found = [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    expect(found.map((f) => [f.location.word, f.rule])).toEqual([[2, "ibdal"]]);
+  });
+
+  it("names the hamza rules", () => {
+    expect(["naql", "ibdal", "hamza"].every(isHamzaRule)).toBe(true);
+    expect(["farsh", "silat-mim", "ya-idafa", undefined].some(isHamzaRule)).toBe(false);
   });
 });
 
