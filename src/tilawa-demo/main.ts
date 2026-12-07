@@ -404,11 +404,13 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // word never judged.
     if (current.diag && current.riwayah) {
       const diag = current.diag;
-      current.riwayah.onJudge = (k, m, layer) => diag.checker.push(`judged ${k} ${m === null ? "no-audio" : m.toFixed(1)} ${layer}`);
+      let n = 0; // at most 300 lines: a long take keeps the rest of its report
+      current.riwayah.onJudge = (k, m, layer) => void (n++ < 300 && diag.checker.push(`judged ${k} ${m === null ? "no-audio" : m.toFixed(1)} ${layer}`));
     }
     if (current.diag && current.madd) {
       const diag = current.diag;
-      current.madd.onSite = (k, kind, r) => diag.checker.push(`timed ${k} ${kind === "l" ? "leen" : "munfasil"} ${r.toFixed(1)}`);
+      let n = 0;
+      current.madd.onSite = (k, kind, r) => void (n++ < 300 && diag.checker.push(`timed ${k} ${kind === "l" ? "leen" : "munfasil"} ${r.toFixed(1)}`));
     }
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).

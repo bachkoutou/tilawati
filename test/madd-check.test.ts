@@ -74,6 +74,35 @@ describe("the madd check", () => {
     expect(seen).toEqual(["2:4:1 m 15.4", "2:4:3 l 4.0"]);
   });
 
+  it("times only words the reciter was followed through: none before the first lock, not the last word reached, none twice", () => {
+    const watch = new MaddWatch(AYAHS, { leenMin: 2, minShorts: 1 });
+    const seen: string[] = [];
+    watch.onSite = (k, kind) => seen.push(`${k} ${kind}`);
+    const r = rows(recite(75, 5));
+    const timing = new Float64Array(r.length * 38);
+    r.forEach((row, f) => timing.set(row, f * 38));
+    watch.addTiming({ vocab: 38, aux: { startFrame: 0, nFrames: r.length, timing } });
+    const ms = r.length * 20;
+    // Resumed at word 2: word 1 was not followed here, and word 2 is the last reached (word 3 never said).
+    expect(watch.lock({ surah: 2, ayah: 4, word: 2 }, ms)).toEqual([]);
+    expect(watch.finish(ms)).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+
+  it("a passage recited again is not timed again", () => {
+    const watch = new MaddWatch(AYAHS, { leenMin: 2, minShorts: 1 });
+    const r = rows(recite(75, 20));
+    const timing = new Float64Array(r.length * 38);
+    r.forEach((row, f) => timing.set(row, f * 38));
+    watch.addTiming({ vocab: 38, aux: { startFrame: 0, nFrames: r.length, timing } });
+    const ms = r.length * 20;
+    for (let pass = 0; pass < 2; pass++) {
+      [1, 2, 3].forEach((w) => watch.lock({ surah: 2, ayah: 4, word: w }, (ms * w) / 3));
+      watch.lock({ surah: 2, ayah: 5, word: 1 }, ms);
+    }
+    expect(watch.munfasil.length).toBe(1);
+  });
+
   it("judges nothing until it has heard enough short vowels to know the reciter's pace", () => {
     const watch = new MaddWatch(AYAHS, { leenMin: 2, minShorts: 50 });
     const r = rows(recite(75, 5));

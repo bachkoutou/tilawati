@@ -22,8 +22,10 @@ const BOUNDARY = 1;
 const NEG = -1e18;
 /** Aux frames of 20 ms. */
 const FRAME_MS = 20;
-/** Time before the window's first lock that the window starts (the word was said before the engine locked on it). */
-const BEFORE = 100;
+/** Frames (of 20 ms: 100 = 2 s) the window starts before its first lock (the word was said before the lock). */
+const BEFORE_FRAMES = 100;
+/** What the filler (the audio around the words) pays per frame below that frame's best: labels claim what they match. */
+const FILLER_COST = 0.1;
 const PAUSE_MS = 1200;
 
 export const LEEN_MIN = tuned("madd.LEEN_MIN");
@@ -48,9 +50,10 @@ export function spans(frames: Float64Array[], labels: number[]): number[] {
   for (let i = 0; i < L; i++) ext[2 * i + 1] = labels[i];
   const from = new Int16Array(T * S);
   let prev = new Float64Array(S).fill(NEG), cur = new Float64Array(S);
-  const best = (r: Float64Array) => { let m = NEG; for (const v of r) if (v > m) m = v; return m; };
   for (let t = 0; t < T; t++) {
-    const r = frames[t], top = best(r);
+    const r = frames[t];
+    let top = NEG;
+    for (let c = 0; c < r.length; c++) if (r[c] > top) top = r[c];
     for (let s = 0; s < S; s++) {
       let b = NEG, at = s;
       if (t === 0) {
@@ -58,14 +61,17 @@ export function spans(frames: Float64Array[], labels: number[]): number[] {
       } else if (s === 0) {
         b = prev[0];
       } else if (s === S - 1) {
-        for (const p of [s, n, n - 1]) if (p >= 1 && prev[p] > b) { b = prev[p]; at = p; }
+        b = prev[s];
+        if (prev[n] > b) { b = prev[n]; at = n; }
+        if (n - 1 >= 1 && prev[n - 1] > b) { b = prev[n - 1]; at = n - 1; }
       } else {
         const j = s - 1;
-        const cands = [s, s - 1];
-        if (j >= 2 ? ext[j] !== 0 && ext[j] !== ext[j - 2] : j === 1) cands.push(s - 2);
-        for (const p of cands) if (p >= 0 && prev[p] > b) { b = prev[p]; at = p; }
+        b = prev[s];
+        if (prev[s - 1] > b) { b = prev[s - 1]; at = s - 1; }
+        const skip = j >= 2 ? ext[j] !== 0 && ext[j] !== ext[j - 2] : j === 1;
+        if (skip && s - 2 >= 0 && prev[s - 2] > b) { b = prev[s - 2]; at = s - 2; }
       }
-      const emit = s === 0 || s === S - 1 ? top : r[ext[s - 1]];
+      const emit = s === 0 || s === S - 1 ? top - FILLER_COST : r[ext[s - 1]];
       cur[s] = b <= NEG / 2 ? NEG : b + emit;
       from[t * S + s] = at;
     }
@@ -105,6 +111,8 @@ export class MaddWatch {
   private surah = 0;
   private ayahNo = 0;
   private readonly locks = new Map<number, number>();
+  /** Words timed in this take ("surah:ayah:word"): a passage recited again is not counted again. */
+  private readonly judged = new Set<string>();
   private judgedTo = 0;
   private lastWord = 0;
   private lastMs = 0;
@@ -137,7 +145,7 @@ export class MaddWatch {
     const out: MaddFound[] = [];
     const key = `${at.surah}:${at.ayah}`;
     if (key !== this.ayah) {
-      out.push(...this.judgeTo(this.lastWord, frame));
+      out.push(...this.judgeTo(this.reached(), frame));
       this.ayah = key;
       this.surah = at.surah;
       this.ayahNo = at.ayah;
@@ -159,7 +167,7 @@ export class MaddWatch {
 
   /** The take is over. */
   finish(timeMs = Infinity): MaddFound[] {
-    const out = this.judgeTo(this.lastWord, Math.min(this.heardTo, Math.floor(timeMs / FRAME_MS)));
+    const out = this.judgeTo(this.reached(), Math.min(this.heardTo, Math.floor(timeMs / FRAME_MS)));
     this.ayah = "";
     this.lastWord = this.judgedTo = 0;
     return out;
@@ -173,9 +181,23 @@ export class MaddWatch {
     return { count: n, median: m, short: m < (o.min ?? MUNFASIL_MIN) };
   }
 
+  /** Leaving the ayah or stopping: the words passed; the last one reached too only if it ends the ayah (else its
+   * window would hold the next word, never said). */
+  private reached(): number {
+    const entry = this.ayahs[this.ayah];
+    const words = entry ? entry[0].split("|").length : 0;
+    return this.lastWord === words ? this.lastWord : this.lastWord - 1;
+  }
+
   private judgeTo(last: number, end: number): MaddFound[] {
     const out: MaddFound[] = [];
-    for (let w = this.judgedTo + 1; w <= last; w++) out.push(...this.judge(w, end));
+    for (let w = this.judgedTo + 1; w <= last; w++) {
+      const k = `${this.ayah}:${w}`;
+      // Only a word the reciter was followed through (a lock on it or just before), once per take.
+      if (this.judged.has(k) || ![w - 2, w - 1, w].some((x) => this.locks.has(x))) continue;
+      this.judged.add(k);
+      out.push(...this.judge(w, end));
+    }
     this.judgedTo = Math.max(this.judgedTo, last);
     for (const f of this.rows.keys()) if (f < end - 3000) this.rows.delete(f);
     return out;
@@ -191,9 +213,10 @@ export class MaddWatch {
     if (w > words) return [];
     const first = Math.max(1, w - 1), last = Math.min(words, w + 1);
     const from = starts[first - 1], to = last < words ? starts[last] - 1 : p.length;
-    const lockAt = this.locks.get(w - 2) ?? this.locks.get(w - 1) ?? this.locks.get(w) ?? end;
+    const lockAt = this.locks.get(w - 2) ?? this.locks.get(w - 1) ?? this.locks.get(w);
+    if (lockAt === undefined) return [];
     const frames: Float64Array[] = [];
-    for (let f = Math.max(0, lockAt - BEFORE); f < end; f++) {
+    for (let f = Math.max(0, lockAt - BEFORE_FRAMES); f < end; f++) {
       const r = this.rows.get(f);
       if (r) frames.push(r);
     }
