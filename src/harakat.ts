@@ -13,6 +13,7 @@
  * madd). A madd there is judged (الرَّحِيم). The early layer must be clearly sure of what it heard, and clearly unsure
  * of the expected vowel.
  */
+import { tuned } from "./tune";
 
 export const TOKENS = "|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~";
 const SHORT = "aiu";
@@ -33,6 +34,9 @@ export interface Warning {
   kind: "haraka" | "madd" | "added";
   expected: string;
   heard: string;
+  /** The word's sounds as expected, and as heard (the one vowel changed, or added): for the reciter's list. */
+  expectedWord: string;
+  heardWord: string;
 }
 
 /** The reference's words, in mushaf order: the sounds expected for each (no "|"). */
@@ -75,27 +79,27 @@ export function decodeEarly(h: { startFrame: number; nFrames: number; vocab: num
 }
 
 /** How sure the early layer must be of the vowel it heard, and how unsure of the expected one. */
-export const HEARD_MIN = 0.5;
+export const HEARD_MIN = tuned("orange.HEARD_MIN"); // 0.5 (test bench: src/tune.ts)
 /** At the first lock of a take, how many words before it may be judged. */
 const FIRST_BACK = 6;
-export const EXPECTED_MAX = 0.25;
+export const EXPECTED_MAX = tuned("orange.EXPECTED_MAX"); // 0.25 (test bench: src/tune.ts)
 /** A case ending said as another vowel: how sure (the end of a word is heard less clearly). */
-export const LAST_MIN = 0.6;
+export const LAST_MIN = tuned("orange.LAST_MIN"); // 0.6 (test bench: src/tune.ts)
 /**
  * And how unsure of the right ending, inside an ayah: the model leans toward it, so a little more of it is let through
  * (يؤمنونُ heard with the right one at .27). At an ayah's end, heard less surely, the bar stays EXPECTED_MAX.
  */
-export const LAST_EXPECTED_MAX = 0.3;
+export const LAST_EXPECTED_MAX = tuned("orange.LAST_EXPECTED_MAX"); // 0.3 (test bench: src/tune.ts)
 /**
  * The same at the end of an ayah, going on into the next: the model hears an ending there less surely (it is tuned on
  * the stop), and only a vowel said at once after the consonant is taken (see ENDING_FRAMES).
  */
-export const AYAH_END_MIN = 0.5;
+export const AYAH_END_MIN = tuned("orange.AYAH_END_MIN"); // 0.5 (test bench: src/tune.ts)
 /** An added madd: how sure of the long vowel, and how unsure of the short one said long. */
-export const ADDED_MIN = 0.5;
-export const ADDED_SHORT_MAX = 0.5;
+export const ADDED_MIN = tuned("orange.ADDED_MIN"); // 0.5 (test bench: src/tune.ts)
+export const ADDED_SHORT_MAX = tuned("orange.ADDED_SHORT_MAX"); // 0.5 (test bench: src/tune.ts)
 /** How long a pause on a word before it is judged (ms). */
-export const PAUSE_MS = 1200;
+export const PAUSE_MS = tuned("orange.PAUSE_MS"); // 1200 (test bench: src/tune.ts)
 /** And how long nothing has been said (40 ms frames). */
 const SILENT_FRAMES = 12;
 /** How far after a word's last consonant a vowel still belongs to it (40 ms frames). */
@@ -103,11 +107,11 @@ const AFTER_FRAMES = 10;
 /** A case ending is said at once after its consonant (40 ms frames): later, it is the next word starting. */
 const ENDING_FRAMES = 5;
 /** A short vowel inside a word said long: how sure of the long one, and how unsure of the short one. */
-export const INSIDE_MIN = 0.6;
-export const INSIDE_SHORT_MAX = 0.3;
+export const INSIDE_MIN = tuned("orange.INSIDE_MIN"); // 0.6 (test bench: src/tune.ts)
+export const INSIDE_SHORT_MAX = tuned("orange.INSIDE_SHORT_MAX"); // 0.3 (test bench: src/tune.ts)
 
 /** `last`: the word's last short vowel, its case ending (see judgeLast). */
-type Exp = { tok: string; word: number; judged: boolean; last: boolean };
+type Exp = { tok: string; word: number; judged: boolean; last: boolean; at: number };
 
 /** Local alignment (Smith-Waterman): the best-matching stretch of the two, as pairs of indexes. */
 function align(exp: Exp[], heard: EarlyToken[]): [number, number][] {
@@ -149,7 +153,7 @@ function expected(words: Words, from: number, to: number): Exp[] {
     for (let k = 0; k < s.length; k++) {
       // The case ending: a short vowel that ends the word (in عليهمْ the last vowel is inside the word).
       const finalShort = k === last && k === s.length - 1 && SHORT.includes(s[k]);
-      out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort });
+      out.push({ tok: s[k], word: w, judged: VOWELS.includes(s[k]) && !finalShort, last: finalShort, at: k });
     }
   }
   return out;
@@ -270,19 +274,21 @@ export class HarakatWatch {
     }
     this.waits = 0;
     const out: Warning[] = [];
-    const flag = (word: number, kind: Warning["kind"], e: string, h: string) => {
-      if (word < first || word > until || this.flagged.has(word)) return;
+    // `at`: where in the word's sounds the heard vowel goes; `replace`: instead of the sound there (else added there).
+    const flag = (word: number, kind: Warning["kind"], e: string, h: string, at: number, replace: boolean) => {
+      if (word < first || word > until || this.flagged.has(word) || !tuned(`orange.${kind}`)) return;
       this.flagged.add(word);
-      out.push({ word, kind, expected: e, heard: h });
+      const s = this.words.sounds(word) ?? "";
+      out.push({ word, kind, expected: e, heard: h, expectedWord: s, heardWord: s.slice(0, at) + h + s.slice(replace ? at + 1 : at) });
     };
     for (let k = 0; k < pairs.length; k++) {
       const [i, j] = pairs[k];
       const e = exp[i];
       if (e.judged) {
         const kind = judge(e.tok, stretch[j]);
-        if (kind) flag(e.word, kind, e.tok, stretch[j].tok);
+        if (kind) flag(e.word, kind, e.tok, stretch[j].tok, e.at, true);
         // A short vowel inside the word said long (هودى for هُدى).
-        else if (SHORT.includes(e.tok) && addedInside(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok);
+        else if (SHORT.includes(e.tok) && addedInside(stretch[j], e.tok)) flag(e.word, "added", e.tok, stretch[j].tok, e.at, true);
       }
       if (e.last || VOWELS.includes(e.tok)) continue;
       // A consonant: is the case ending (or the end of the word) next? What was heard right after it, at once, says
@@ -297,7 +303,7 @@ export class HarakatWatch {
       if (!ending) {
         // Ending on a consonant: a madd said after it isn't there (عليهمو), even after a doubled sound.
         for (let x = j + 1; x < nextJ && stretch[x].tok !== "|" && stretch[x].frame - stretch[j].frame <= AFTER_FRAMES; x++)
-          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok); break; }
+          if (added(stretch[x], "")) { flag(e.word, "added", "", stretch[x].tok, e.at + 1, false); break; }
         continue;
       }
       // At once after the consonant, whatever the alignment did with it (it can take an ending for the next word's
@@ -306,8 +312,8 @@ export class HarakatWatch {
       if (!h || h.frame - stretch[j].frame > ENDING_FRAMES) continue;
       if (added(h, ending)) {
         // صراطا; at an ayah's end, going on with يوقنونا. Not a word said long at a stop (إلا، ما).
-        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok);
-      } else if ((inWord ? judgeLast(ending, h) : judgeLast(ending, h, AYAH_END_MIN, EXPECTED_MAX))) flag(e.word, "haraka", ending, h.tok);
+        if (!this.words.longAtStop?.(e.word)) flag(e.word, "added", ending, h.tok, e.at + 1, inWord);
+      } else if ((inWord ? judgeLast(ending, h) : judgeLast(ending, h, AYAH_END_MIN, EXPECTED_MAX))) flag(e.word, "haraka", ending, h.tok, e.at + 1, inWord);
     }
     this.advance(until);
     return out;

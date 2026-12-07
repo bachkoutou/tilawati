@@ -1,0 +1,180 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { TOKENS } from "../src/harakat";
+import { hamzaOnly, isHamzaRule, RiwayahWatch, windowScore, type Form, type Found } from "../src/riwayah-check";
+
+// What the fine-tuned Warsh model heard (its top 5 per 40 ms frame, as the engine's evidence carries them): Husary
+// reading Hafs (مَالِكِ, وَلَا) and two Warsh reciters reading the same ayahs (مَلِكِ, فَلَا).
+const fx = JSON.parse(readFileSync("test/fixtures/riwayah-check.json", "utf8")) as Record<string, { ids: number[]; probs: number[]; inter1: number[] }>;
+// The model's early layer (inter1): every sound's log-probability per frame, as the engine's evidence carries it.
+const early = (key: string) => ({ startFrame: 0, nFrames: fx[key].inter1.length / 38, vocab: 38, inter1: fx[key].inter1 });
+const posteriors = (key: string) => ({ k: 5, startFrame: 0, nFrames: fx[key].ids.length / 5, ids: fx[key].ids, probs: fx[key].probs });
+
+// Riwayat's hafs-forms.json for these words: the stretch read the Warsh way, and the Hafs way.
+const FORMS: Record<string, [string, string]> = {
+  "1:4:1": ["مaلiكiيaومi", "مAلiكiيaومi"],
+  "91:15:1": ["فaلAيaخAفu", "وaلAيaخAفu"],
+  "2:3:2": ["وaلaذIنaيUمiنUنaبiمA", "وaلaذIنaيuءمiنUنaبiمA"],
+};
+
+/** A take of one ayah: the evidence, then a lock on each word spread over it, then the end. */
+function take(key: string, surah: number, ayah: number, words: number): Found[] {
+  const watch = new RiwayahWatch(FORMS, 4, 40, "final");
+  const p = posteriors(key);
+  watch.add(p);
+  const out: Found[] = [];
+  const ms = p.nFrames * 40;
+  for (let w = 1; w <= words; w++) out.push(...watch.lock({ surah, ayah, word: w }, (ms * w) / (words + 1)));
+  out.push(...watch.finish(ms));
+  return out;
+}
+
+describe("the Hafs reading of a Warsh word", () => {
+  it("is found when it was read the Hafs way", () => {
+    expect(take("hafs 91:15", 91, 15, 3).map((f) => f.location)).toEqual([{ surah: 91, ayah: 15, word: 1 }]);
+    expect(take("hafs 1:4", 1, 4, 3).map((f) => f.location)).toEqual([{ surah: 1, ayah: 4, word: 1 }]);
+  });
+
+  it("says the word as heard and as written, when the list has them", () => {
+    const watch = new RiwayahWatch({ "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA"] }, 4, 40, "final");
+    watch.add(posteriors("hafs 91:15"));
+    const found = [1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500));
+    expect(found.map((f) => [f.expected, f.heard])).toEqual([["فaلA", "وaلA"]]);
+  });
+
+  it("is not found when it was read the Warsh way", () => {
+    expect(take("warsh 91:15", 91, 15, 3)).toEqual([]);
+    expect(take("warsh 1:4", 1, 4, 3)).toEqual([]);
+  });
+
+  it("is judged once the reciter is two words on, not before", () => {
+    const watch = new RiwayahWatch(FORMS, 4, 40, "final");
+    const p = posteriors("hafs 91:15");
+    watch.add(p);
+    expect(watch.lock({ surah: 91, ayah: 15, word: 1 }, 1000)).toEqual([]);
+    expect(watch.lock({ surah: 91, ayah: 15, word: 2 }, 2500)).toEqual([]);
+    expect(watch.lock({ surah: 91, ayah: 15, word: 3 }, 4500).map((f) => f.location.word)).toEqual([1]);
+  });
+
+  it("is judged on a pause", () => {
+    const watch = new RiwayahWatch(FORMS, 4, 40, "final");
+    watch.add(posteriors("hafs 1:4"));
+    expect(watch.lock({ surah: 1, ayah: 4, word: 2 }, 2000)).toEqual([]);
+    expect(watch.settle(2500)).toEqual([]);
+    expect(watch.settle(3600).map((f) => f.location.word)).toEqual([1]);
+  });
+
+  it("is said once per take", () => {
+    const watch = new RiwayahWatch(FORMS, 4, 40, "final");
+    watch.add(posteriors("hafs 91:15"));
+    const pass = () => [...[1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500)), ...watch.finish(6200)];
+    expect(pass().length).toBe(1);
+    expect(pass().length).toBe(0);
+  });
+});
+
+describe("the early layer (the last one has learnt Warsh's «يُومِنُونَ» and no longer hears the hamza)", () => {
+  /** A take heard through one layer. */
+  function heard(key: string, surah: number, ayah: number, words: number, layer: "early" | "final"): Found[] {
+    const watch = new RiwayahWatch(FORMS, 4, 40, layer);
+    if (layer === "early") watch.addEarly(early(key));
+    else watch.add(posteriors(key));
+    const n = fx[key].inter1.length / 38, ms = n * 40, out: Found[] = [];
+    for (let w = 1; w <= words; w++) out.push(...watch.lock({ surah, ayah, word: w }, (ms * w) / (words + 1)));
+    return [...out, ...watch.finish(ms)];
+  }
+
+  it("hears the hamza of يُؤْمِنُونَ said the Hafs way (2:3), where the last layer doesn't", () => {
+    expect(heard("hafs 2:3", 2, 3, 7, "early").map((f) => f.location.word)).toEqual([2]);
+    expect(heard("hafs 2:3", 2, 3, 7, "final")).toEqual([]);
+  });
+
+  it("and lets the Warsh reading by", () => {
+    expect(heard("warsh 2:3", 2, 3, 7, "early")).toEqual([]);
+  });
+
+  it("still finds وَلَا and مَالِكِ, and lets فَلَا and مَلِكِ by", () => {
+    expect(heard("hafs 91:15", 91, 15, 3, "early").map((f) => f.location.word)).toEqual([1]);
+    expect(heard("hafs 1:4", 1, 4, 3, "early").map((f) => f.location.word)).toEqual([1]);
+    expect(heard("warsh 91:15", 91, 15, 3, "early")).toEqual([]);
+    expect(heard("warsh 1:4", 1, 4, 3, "early")).toEqual([]);
+  });
+});
+
+describe("each word's rule (hafs-forms.json)", () => {
+  it("comes with what was found, and a hamza rule is judged as a hamza (early layer, its margin)", () => {
+    // Tagged النقل though its sounds alone wouldn't say hamza: the rule decides.
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa", "ibdal"] as Form };
+    const watch = new RiwayahWatch(forms, 100, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 2:3"));
+    watch.addEarly(early("hafs 2:3"));
+    const ms = (fx["hafs 2:3"].inter1.length / 38) * 40;
+    const found = [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    expect(found.map((f) => [f.location.word, f.rule])).toEqual([[2, "ibdal"]]);
+  });
+
+  it("leaves out the rules it is told to (the ya of possession, until the reciters confirm it)", () => {
+    const forms = { "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA", "ya-idafa"] as Form };
+    const take = (skip: Set<string>) => {
+      const watch = new RiwayahWatch(forms, 4, 40, "final", 2.5, skip);
+      watch.add(posteriors("hafs 91:15"));
+      return [1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500));
+    };
+    expect(take(new Set(["ya-idafa"]))).toEqual([]);
+    expect(take(new Set()).length).toBe(1);
+  });
+
+  it("names the hamza rules", () => {
+    expect(["naql", "ibdal", "hamza"].every(isHamzaRule)).toBe(true);
+    expect(["farsh", "silat-mim", "ya-idafa", undefined].some(isHamzaRule)).toBe(false);
+  });
+});
+
+describe("auto: the early layer for a hamza, the last one for the rest", () => {
+  it("tells a hamza difference from the others", () => {
+    expect(hamzaOnly("يUمiنUنa", "يuءمiنUنa")).toBe(true);
+    expect(hamzaOnly("فaلA", "وaلA")).toBe(false);
+    expect(hamzaOnly("مaلiكi", "مAلiكi")).toBe(false);
+  });
+
+  it("asks less of a hamza: a small margin is enough", () => {
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa"] as [string, string, string, string] };
+    const watch = new RiwayahWatch(forms, 100, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 2:3"));
+    watch.addEarly(early("hafs 2:3"));
+    const ms = (fx["hafs 2:3"].inter1.length / 38) * 40;
+    const found = [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    expect(found.map((f) => f.location.word)).toEqual([2]); // the other words' margin (100) would never be reached
+  });
+
+  it("catches يُؤْمِنُونَ (2:3) with both layers fed, and lets the Warsh reading by", () => {
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa"] as [string, string, string, string] };
+    const run = (key: string) => {
+      const watch = new RiwayahWatch(forms, 4, 40, "auto");
+      watch.add(posteriors(key));
+      watch.addEarly(early(key));
+      const ms = (fx[key].inter1.length / 38) * 40;
+      return [...[1, 2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8)), ...watch.finish(ms)];
+    };
+    expect(run("hafs 2:3").map((f) => f.location.word)).toEqual([2]);
+    expect(run("warsh 2:3")).toEqual([]);
+  });
+});
+
+describe("windowScore", () => {
+  it("prefers the sounds that were said, anywhere in the stretch", () => {
+    // Three frames: blank, ف, blank (a filler can take the rest).
+    const F = (best: number) => { const r = new Float64Array(38).fill(Math.log(1e-4)); r[best] = 0; return r; };
+    const id = (c: string) => TOKENS.indexOf(c) + 1;
+    const frames = [F(0), F(id("ف")), F(0), F(0)];
+    expect(windowScore(frames, [id("ف")])).toBeGreaterThan(windowScore(frames, [id("و")]));
+  });
+});
+
+describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, from riwayat)", () => {
+  const shipped = JSON.parse(readFileSync("warsh/data/hafs-forms.json", "utf8")) as { version: string; words: Record<string, [string, string]> };
+  it("has the words tried here, the same both ways", () => {
+    expect(shipped.version).toBe("hafs-forms-v1");
+    for (const [k, v] of Object.entries(FORMS)) expect(shipped.words[k].slice(0, 2)).toEqual(v);
+  });
+});

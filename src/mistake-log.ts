@@ -16,6 +16,11 @@ export interface Logged {
   id: string;
   errorClass: string;
   location: WordAt;
+  /** The model's sounds: what the word should have been, and what was heard instead (when the engine says). */
+  expected?: string;
+  heard?: string;
+  /** For a Hafs reading: the rule that makes the difference. */
+  rule?: string;
 }
 
 export class MistakeLog {
@@ -23,9 +28,12 @@ export class MistakeLog {
   private readonly cleared = new Set<string>();
 
   /** A mistake reported (suspected or confirmed), or reported again on another word. False if it was erased. */
-  note(id: string, errorClass: string, location: WordAt): boolean {
+  note(id: string, errorClass: string, location: WordAt, said: { expected?: string; heard?: string; rule?: string } = {}): boolean {
     if (this.cleared.has(id)) return false;
-    this.kept.set(id, { id, errorClass, location: { surah: location.surah, ayah: location.ayah, word: location.word } });
+    this.kept.set(id, {
+      id, errorClass, location: { surah: location.surah, ayah: location.ayah, word: location.word },
+      ...(said.expected ? { expected: said.expected } : {}), ...(said.heard ? { heard: said.heard } : {}), ...(said.rule ? { rule: said.rule } : {}),
+    });
     return true;
   }
 

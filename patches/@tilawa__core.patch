@@ -1,0 +1,111 @@
+diff --git a/dist/engine/checker.js b/dist/engine/checker.js
+index eaa9949799f99478f5efa590a457b22e4d6ec87f..1c028d297666ed4fdb62a7b33b90dbbb8392ee07 100644
+--- a/dist/engine/checker.js
++++ b/dist/engine/checker.js
+@@ -20,6 +20,7 @@ import { HeadFrames, rowEntropy, splitBoundaries } from "./multihead.js";
+ import { boundaryWindows, legalReadings } from "./boundary-windows.js";
+ import { gate } from "./gating.js";
+ import { DelayedDurations } from "./duration.js";
++const __tune = (k, d) => { const v = globalThis.__tilawaTune?.[k]; return typeof v === "number" && Number.isFinite(v) ? v : d; }; // Tilawati: the test bench's sensitivity panel
+ /** Leaving the current place for any word start in the window: a restart or repeat (back) or a skip (ahead). */
+ const JUMP = 2 * UNIT;
+ /** Per phoneme of evidence before the lock span that the alignment may drop as leading junk. */
+@@ -30,20 +31,20 @@ const LEAD = 1;
+  */
+ const PHRASE = 1 / 64;
+ /** A word is wrong above this weighted cost per reference phoneme it covers, with at least `MIN_WRONG_EDITS` plain edits. */
+-const WRONG = 0.3;
++const WRONG = __tune("checker.WRONG", 0.3);
+ /**
+  * Memorization costs: a different word changes consonants. Vowels, madd and the marks for qalqalah and ghunna cost
+  * `SOFT` to change; a sound held longer or shorter (beside the same sound) costs `HELD`. Consonant edits are hard.
+  */
+ const CONSONANTS = new Set("ءبتثجحخدذرزسشصضطظعغفقكلمنهوي");
+-const SOFT = 3;
+-const HELD = 2;
++const SOFT = __tune("checker.SOFT", 3);
++const HELD = __tune("checker.HELD", 2);
+ /** A wrong word needs this many hard edits, or one in a word with at most one consonant. */
+-const MIN_HARD = 2;
++const MIN_HARD = __tune("checker.MIN_HARD", 2);
+ /** Inserted phonemes between two words that make an added word. */
+-const MIN_ADDED = 3;
++const MIN_ADDED = __tune("checker.MIN_ADDED", 3);
+ /** A visit counts as reciting the word once it covers this share of it; less is a cut-off attempt. */
+-const MIN_COVERAGE = 0.5;
++const MIN_COVERAGE = __tune("checker.MIN_COVERAGE", 0.5);
+ /** Matched phonemes past an error's word that make the next word's onset. */
+ const ONSET = 3;
+ /** Phonemes kept while not anchored, to align from the lock span's start. */
+@@ -57,19 +58,19 @@ const KEEP = 120;
+ const AHEAD_AYAHS = 2;
+ const PHRASE_MAX_COST = 0.3;
+ /** Consecutive words a lock off the declared passage spans before it counts as a deliberate jump. */
+-const JUMP_WORDS = 4;
++const JUMP_WORDS = __tune("checker.JUMP_WORDS", 4);
+ /**
+  * Below this cost per phoneme the lock's words also fit the declared passage: a wrong word that forms another ayah
+  * shares most of its words with the passage, a deliberate jump doesn't.
+  */
+ const FITS_PASSAGE = 0.35;
+ /** Nats by which the decoded words must beat the written ones over the local window for the error to stand. */
+-const SUPPORT = 10;
++const SUPPORT = __tune("checker.SUPPORT", 10);
+ /**
+  * A wrong word whose changed sounds the decoder heard below this mean confidence must win by twice the margin: on
+  * degraded audio a confusable sound (ن for م, ف for ك) is heard at even odds with blank, yet a few of them sum past it.
+  */
+-const UNSURE = 0.8;
++const UNSURE = __tune("checker.UNSURE", 0.8);
+ /**
+  * Manner that a held pausal final still separates on a phone band. Nasal hum, liquid (trill or lateral),
+  * obstruent (stop or fricative) and glide. ن/م are one nasal; ف/ك are one obstruent, so those channel
+diff --git a/dist/engine/fuzzy.js b/dist/engine/fuzzy.js
+index 6385af7a25102ab2a6669e6353ba99102a62e180..aaa4e7b4865a63dcd0df549a66215663b9a54652 100644
+--- a/dist/engine/fuzzy.js
++++ b/dist/engine/fuzzy.js
+@@ -1,8 +1,9 @@
++const __tune = (k, d) => { const v = globalThis.__tilawaTune?.[k]; return typeof v === "number" && Number.isFinite(v) ? v : d; }; // Tilawati: the test bench's sensitivity panel
+ /** Integer cost units; one plain edit costs `UNIT`. */
+ export const UNIT = 10;
+-const LENGTH_CHANGE = 2;
+-const CONFUSABLE = 5;
+-const SHORT_VOWEL = 5;
++const LENGTH_CHANGE = __tune("fuzzy.LENGTH_CHANGE", 2);
++const CONFUSABLE = __tune("fuzzy.CONFUSABLE", 5);
++const SHORT_VOWEL = __tune("fuzzy.SHORT_VOWEL", 5);
+ const MADD_LETTERS = new Set(["ا", "ۦ", "ۥ", "A", "I", "U", "aa", "ii", "uu"]);
+ const SHORT_VOWELS = new Set(["َ", "ُ", "ِ", "a", "i", "u"]);
+ const WORD_BOUNDARY = "|";
+diff --git a/dist/engine/tracker.js b/dist/engine/tracker.js
+index 6dd0f6d2cdeddcbe0612643d0b66d13353b853a1..e6ea06506b0dc40ba12d2a9e9286ca96a4f053a6 100644
+--- a/dist/engine/tracker.js
++++ b/dist/engine/tracker.js
+@@ -8,6 +8,7 @@ import { letterSkeleton } from "./parallel-phrases.js";
+ import { continuationDecision, longestSpanAt, spanId, slotSpans } from "./slot-spans.js";
+ import { Hypotheses } from "./hypotheses.js";
+ import { splitBoundaries } from "./multihead.js";
++const __tune = (k, d) => { const v = globalThis.__tilawaTune?.[k]; return typeof v === "number" && Number.isFinite(v) ? v : d; }; // Tilawati: the test bench's sensitivity panel
+ const MAX_BASMALA_PER = 0.25;
+ /** The largest prior bonus, in `UNIT`s; below `minSeparation` so a prior alone never separates. */
+ const MAX_PRIOR_BONUS = UNIT / 2;
+@@ -21,7 +22,7 @@ const MIN_LISTED = 0.5;
+  */
+ const MAX_HISTORY = 96;
+ /** Local recent cost, in plain edits per phoneme, above which global search runs alongside local tracking. */
+-const WEAK_COST = 0.3;
++const WEAK_COST = __tune("tracker.WEAK_COST", 0.3);
+ /** Phonemes before the weakness was noticed that the global search also sees: recent cost lags the deviation. */
+ const LOOKBACK = 6;
+ /** Global search while weak or after `lost` looks at only the latest this many phonemes. */
+@@ -33,8 +34,8 @@ const NEAR_AYAHS = 2;
+ /** Phonemes by which recent cost lags a deviation: half the local search's recent-cost window. */
+ const WEAK_LAG = 8;
+ /** A new local run shows once its last this many phonemes cost at most `CONFIRM_COST` plain edits each on average. */
+-const CONFIRM = 3;
+-const CONFIRM_COST = 0.34;
++const CONFIRM = __tune("tracker.CONFIRM", 3);
++const CONFIRM_COST = __tune("tracker.CONFIRM_COST", 0.34);
+ /**
+  * After a skipped takbir, al-Fatiha's opening gets this bonus: in prayer each rak'ah restarts with it, and its al-hamd
+  * opening is shared with five other passages, so the half-edit `prior` bonus couldn't separate it.

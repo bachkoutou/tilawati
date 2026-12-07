@@ -59,12 +59,21 @@ function replay(key: string, log = false, times: string[] = []): string[] {
   }
   watch.add(early.slice(k));
   out.push(...watch.finish());
+  lastWarnings = out;
   return out.map(name);
 }
+let lastWarnings: Warning[] = [];
 
 describe("HarakatWatch on real recitations", () => {
   it("says nothing on al-Fatiha recited correctly", () => {
     expect(replay("fatiha-clean")).toEqual([]);
+  });
+
+  it("says what the word was heard as, whole (for the reciter's list)", () => {
+    replay("fatiha-errors");
+    const at = (key: string) => lastWarnings.find((w) => name(w) === key)!;
+    expect([at("1:5:2 haraka").expectedWord, at("1:5:2 haraka").heardWord]).toEqual(["نaعبuدu", "نaعبaدu"]);
+    expect([at("1:3:2 madd").expectedWord, at("1:3:2 madd").heardWord]).toEqual(["رaحIم", "رaحiم"]);
   });
 
   it("finds the deliberate harakat and madd mistakes in al-Fatiha", () => {

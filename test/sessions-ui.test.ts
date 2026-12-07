@@ -28,6 +28,7 @@ beforeEach(() => {
     runLabel: (r) => `S${r.surah} ${r.from}-${r.to}`,
     wordText: (m) => `w${m.word}`,
     mistakeLabel: (c) => c,
+    ruleLabel: (r) => `rule:${r}`,
     onResume: vi.fn(),
     onReview: vi.fn(),
     onErase: vi.fn((id: string) => clearMistakes(id)),
@@ -46,6 +47,21 @@ describe("renderSessions", () => {
     expect(recent.textContent).toContain(formatDuration(600));
     expect(recent.querySelector("[data-mistakes]")?.textContent).toContain("w4");
     expect(recent.querySelector("[data-mistakes]")?.textContent).toContain("omitted_word");
+  });
+
+  it("says what was heard for a mistake and a warning, as vowelled letters", () => {
+    const s = applySitting(newSession(1000), {
+      ayahs: [{ surah: 1, ayah: 4 }],
+      mistakes: [{ errorClass: "hafs_reading", location: { surah: 1, ayah: 4, word: 1 }, expected: "مaلiكi", heard: "مAلiكi", rule: "farsh" }],
+      warnings: [{ errorClass: "haraka", location: { surah: 1, ayah: 5, word: 2 }, expected: "نaعبuدu", heard: "نaعبaدu" }],
+      last: null,
+      seconds: 60,
+    }, 2000);
+    putSession(s);
+    renderSessions(root, deps);
+    expect(root.querySelector("[data-mistakes]")?.textContent).toContain("مَالِكِ");
+    expect(root.querySelector("[data-mistakes]")?.textContent).toContain("rule:farsh");
+    expect(root.querySelector("[data-warnings]")?.textContent).toContain("نَعْبَدُ");
   });
 
   it("says so when there are none", () => {

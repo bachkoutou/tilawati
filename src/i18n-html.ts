@@ -85,6 +85,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
     en: "Warsh and Qalun are experimental: their rules are drafts until the reciters review them. Each mushaf (about 15 MB) downloads the first time you open it, then works offline.",
     fr: "Warsh et Qalun sont expérimentaux : leurs règles sont des brouillons jusqu'à leur relecture par les récitateurs. Chaque mushaf (environ 15 Mo) se télécharge à la première ouverture, puis fonctionne hors ligne.",
   },
+  install: { en: "Install the app", fr: "Installer l'application" },
   "welcome-wait": { en: "The mushaf and the language change once the recitation is over.", fr: "Le mushaf et la langue changent une fois la récitation terminée." },
   "riwayah-wait": { en: "The mushaf changes once the recitation is over.", fr: "Le mushaf change une fois la récitation terminée." },
   "lang-note": { en: "The language changes once the recitation is over.", fr: "La langue change une fois la récitation terminée." },

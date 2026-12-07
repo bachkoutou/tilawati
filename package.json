@@ -12,10 +12,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
     "@tilawa/core": "2.0.1",
     "onnxruntime-web": "1.30.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource/amiri-quran": "^5.3.0",
     "jsdom": "^31.0.1",
