@@ -17,6 +17,13 @@ describe("MistakeLog", () => {
     expect(log.list()).toEqual([{ id: "a", errorClass: "hafs_reading", location: at(91, 15, 1), expected: "فaلA", heard: "وaلA", rule: "farsh" }]);
   });
 
+  it("keeps what was heard when a later report of the same mistake doesn't say", () => {
+    const log = new MistakeLog();
+    log.note("a", "wrong_word", at(91, 15, 1), { expected: "فaلA", heard: "وaلA" });
+    log.note("a", "wrong_word", at(91, 15, 1));
+    expect(log.list()[0]).toMatchObject({ expected: "فaلA", heard: "وaلA" });
+  });
+
   it("drops a call the engine takes back as unsure", () => {
     const log = new MistakeLog();
     log.note("a", "omitted_word", at(2, 5, 3));

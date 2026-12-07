@@ -60,6 +60,7 @@ export function renderTune(card: HTMLElement, deps: TuneDeps) {
         row.classList.toggle("draft", draft);
         row.classList.toggle("tuned", saved[p.key] !== p.def);
         save.disabled = !draft;
+        reset.disabled = !draft && saved[p.key] === p.def;
         state.textContent = draft ? "لم يُحفظ" : saved[p.key] !== p.def ? `محفوظ: ${shown(p, saved[p.key])}` : "";
       };
       input.addEventListener("input", () => {

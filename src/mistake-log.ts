@@ -30,7 +30,10 @@ export class MistakeLog {
   /** A mistake reported (suspected or confirmed), or reported again on another word. False if it was erased. */
   note(id: string, errorClass: string, location: WordAt, said: { expected?: string; heard?: string; rule?: string } = {}): boolean {
     if (this.cleared.has(id)) return false;
+    const before = this.kept.get(id);
     this.kept.set(id, {
+      // What an earlier report heard stays when this one doesn't say.
+      ...(before?.expected ? { expected: before.expected } : {}), ...(before?.heard ? { heard: before.heard } : {}), ...(before?.rule ? { rule: before.rule } : {}),
       id, errorClass, location: { surah: location.surah, ayah: location.ayah, word: location.word },
       ...(said.expected ? { expected: said.expected } : {}), ...(said.heard ? { heard: said.heard } : {}), ...(said.rule ? { rule: said.rule } : {}),
     });

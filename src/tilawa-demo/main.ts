@@ -676,7 +676,10 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   clearInterval(t.saveTimer);
   // The last words, once the take is over (the Hafs readings before saving: they are mistakes).
   if (t.harakat || t.riwayah) readEvidence(t);
-  if (t.riwayah) hafsReadings(t, t.riwayah.finish(), performance.now() - t.startedAt);
+  if (t.riwayah) {
+    t.view.quiet = true;
+    hafsReadings(t, t.riwayah.finish(), performance.now() - t.startedAt);
+  }
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
@@ -773,6 +776,8 @@ function meter(db: number) {
 const HELD_BEEP_MS = 4000;
 
 class RecitationView {
+  /** Tilawati: the take is over: what is still found is listed and saved, with no beep and no hold. */
+  quiet = false;
   private shown: string | null = null;
   private lastState = "";
   private spans: HTMLSpanElement[] = [];
@@ -832,7 +837,7 @@ class RecitationView {
           }
           this.keptIds.add(e.id);
         }
-        if (this.stopping && at && isShown(e)) this.hold.mistake(e.id, at);
+        if (this.stopping && !this.quiet && at && isShown(e)) this.hold.mistake(e.id, at);
       } else if (!this.keptIds.has(e.id)) return false;
       else {
         this.hold.takenBack(e.id);
@@ -1068,7 +1073,7 @@ class RecitationView {
       this.applyMark(e);
       if (!this.beeped.has(e.id)) {
         this.beeped.add(e.id);
-        mistakeBeep();
+        if (!this.quiet) mistakeBeep();
       }
       if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)) this.addNote(e);
       this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });

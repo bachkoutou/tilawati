@@ -130,6 +130,28 @@ describe("each word's rule (hafs-forms.json)", () => {
   });
 });
 
+describe("a pause", () => {
+  it("doesn't judge the listed word after it, not yet said: it is judged once said", () => {
+    const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa", "ibdal"] as Form };
+    const watch = new RiwayahWatch(forms, 4, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 2:3"));
+    watch.addEarly(early("hafs 2:3"));
+    const ms = (fx["hafs 2:3"].inter1.length / 38) * 40;
+    expect(watch.lock({ surah: 2, ayah: 3, word: 1 }, ms / 8)).toEqual([]);
+    expect(watch.settle(ms / 8 + 2000)).toEqual([]); // a pause on الذين: يؤمنون not said yet
+    const later = [2, 3, 4, 5, 6, 7].flatMap((w) => watch.lock({ surah: 2, ayah: 3, word: w }, (ms * w) / 8));
+    expect([...later, ...watch.finish(ms)].map((f) => f.location.word)).toEqual([2]);
+  });
+
+  it("falls back to the last layer when the model has no early one (the light model)", () => {
+    const forms = { "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA", "naql"] as Form };
+    const watch = new RiwayahWatch(forms, 4, 40, "auto", 2.5);
+    watch.add(posteriors("hafs 91:15")); // no addEarly
+    const found = [1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500));
+    expect(found.map((f) => f.location.word)).toEqual([1]);
+  });
+});
+
 describe("auto: the early layer for a hamza, the last one for the rest", () => {
   it("tells a hamza difference from the others", () => {
     expect(hamzaOnly("يUمiنUنa", "يuءمiنUنa")).toBe(true);
