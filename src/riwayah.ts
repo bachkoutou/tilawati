@@ -79,6 +79,6 @@ export const ayahNumber = (surah: number, ayah: number): number => Math.max(1, s
  * kept at install. */
 export async function keepForOffline(get: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<void> {
   if (!KFGQPC) return;
-  const files = ["/quran.json", "/mushaf.json", "/field.json", "/quran-text.txt", "/phonemes.txt", `/reference-${RIWAYAH}.json`, ...(WARSH ? ["/hafs-forms.json"] : [])];
+  const files = ["/quran.json", "/mushaf.json", "/field.json", "/quran-text.txt", "/phonemes.txt", `/reference-${RIWAYAH}.json`, ...(WARSH ? ["/hafs-forms.json", "/madd-sites.json"] : [])];
   await Promise.all([...files.map(dataUrl), KFGQPC_FONT].map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
 }

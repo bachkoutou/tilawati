@@ -130,6 +130,18 @@ describe("each word's rule (hafs-forms.json)", () => {
   });
 });
 
+describe("the diagnostic report", () => {
+  it("hears of every listed word judged, with its margin, also those that pass; and of one with no audio", () => {
+    const forms = { "91:15:1": [...FORMS["91:15:1"], "فaلA", "وaلA", "farsh"] as Form };
+    const seen: string[] = [];
+    const watch = new RiwayahWatch(forms, 100, 40, "final", 2.5);
+    watch.onJudge = (k, margin) => seen.push(`${k} ${margin === null ? "none" : "scored"}`);
+    watch.add(posteriors("hafs 91:15"));
+    expect([1, 2, 3].flatMap((w) => watch.lock({ surah: 91, ayah: 15, word: w }, w * 1500))).toEqual([]); // under 100
+    expect(seen).toEqual(["91:15:1 scored"]);
+  });
+});
+
 describe("a pause", () => {
   it("doesn't judge the listed word after it, not yet said: it is judged once said", () => {
     const forms = { "2:3:2": [...FORMS["2:3:2"], "يUمiنUنa", "يuءمiنUنa", "ibdal"] as Form };

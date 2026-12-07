@@ -11,6 +11,7 @@ const WHOLE_FILES = new Set([
   "src/spike.ts", // the bare spike page, not the app
   "src/phonemes.ts", // Arabic marks, data
   "src/readable.ts", // letters and marks, data (the model's sounds written out)
+  "src/madd-check.ts", // the model's sounds, data
   "src/tilawa-demo/mushaf/page.ts", // the mushaf page itself
   "src/i18n-html.ts", // the name «تلاوتي» inside the English and French texts
   "src/tune.ts", // the test bench's sensitivity panel: for the user, in Arabic, never in the public app

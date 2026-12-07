@@ -6,10 +6,10 @@ describe("the model a riwayah listens with", () => {
   it("Warsh: Riwayat's fine-tuned model in place of Tilawa's full one; the lite one stays", () => {
     const r = registryFor("warsh", null)!;
     const full = r.tiers.find((t) => t.tier === "full")!;
-    expect(full.id).toBe("tilawa-v2-full-warsh-run1");
-    expect(full.base).toBe("models/tilawa-v2-full-warsh-run1/1/");
+    expect(full.id).toBe("tilawa-v2-full-warsh-run3");
+    expect(full.base).toBe("models/tilawa-v2-full-warsh-run3/1/");
     expect(full.bytes).toBe(67805289);
-    expect(full.sha256).toBe("d55f2fc3ebd02303bdbe6ac46e3714dfa8902cf1b861fb3651c9fa7cd55edc0c");
+    expect(full.sha256).toBe("d4bd382a871d339a23eeacdebb04f99a90695080afce630edf74cef5e1bb0995");
     expect(r.tiers.find((t) => t.tier === "lite")).toEqual(MODEL_REGISTRY.tiers.find((t) => t.tier === "lite"));
     expect(WARSH_FULL.manifest.id).toBe(full.id);
   });
@@ -31,8 +31,8 @@ describe("useModelFor", () => {
     try {
       expect(useModelFor("hafs", null)).toBe("tilawa-v2-full-c16-l128-int8");
       expect(MODEL_REGISTRY.tiers).toBe(before);
-      expect(useModelFor("warsh", null)).toBe("tilawa-v2-full-warsh-run1");
-      expect(MODEL_REGISTRY.tiers.find((t) => t.tier === "full")!.id).toBe("tilawa-v2-full-warsh-run1");
+      expect(useModelFor("warsh", null)).toBe("tilawa-v2-full-warsh-run3");
+      expect(MODEL_REGISTRY.tiers.find((t) => t.tier === "full")!.id).toBe("tilawa-v2-full-warsh-run3");
     } finally {
       (MODEL_REGISTRY as { tiers: unknown }).tiers = before;
     }
