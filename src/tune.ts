@@ -133,8 +133,8 @@ export const PARAMS: Param[] = [
   { key: "orange.PAUSE_MS", group: "orange", name: "الوقفة قبل الحكم على الكلمة", def: 1200, min: 300, max: 4000, step: 100,
     help: "إذا وقفت على كلمة، بعد كم يُحكم على حركاتها." },
   // The model.
-  // The bench's choice is the full model; the public app keeps choosing by the phone (a light one on a weak phone).
-  { key: "app.tier", group: "model", name: "حجم النموذج", def: import.meta.env.VITE_RIWAYAH === "warsh" ? 2 : 0, min: 0, max: 2, step: 1, choices: [[0, "تلقائي"], [1, "خفيف"], [2, "كامل (أدق، أثقل)"]],
+  // The full model for everyone (the user's decision, 2026-12-07): heavier to load, more accurate.
+  { key: "app.tier", group: "model", name: "حجم النموذج", def: 2, min: 0, max: 2, step: 1, choices: [[0, "تلقائي"], [1, "خفيف"], [2, "كامل (أدق، أثقل)"]],
     help: "الكامل أدق في السماع لكنه أثقل على الهاتف وأبطأ تحميلًا." },
 ];
 

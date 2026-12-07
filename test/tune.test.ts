@@ -29,6 +29,10 @@ describe("the sensitivity panel (test bench)", () => {
     for (const p of PARAMS) expect(p.def >= p.min && p.def <= p.max, p.key).toBe(true);
   });
 
+  it("the full model by default, in the public app too (the user's decision, 2026-12-07)", () => {
+    expect(param("app.tier").def).toBe(2);
+  });
+
   it("keeps a saved value inside its range, and ignores anything else", () => {
     const v = { "checker.MIN_HARD": 9, "guard.LEAVE_MS": 2000, "orange.HEARD_MIN": "x", nope: 3 } as Record<string, unknown>;
     expect(tunedFrom(v, "checker.MIN_HARD")).toBe(param("checker.MIN_HARD").max);
