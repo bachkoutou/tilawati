@@ -8,7 +8,7 @@
  * its modules load. So this module is imported first in main.ts, and a change applies after a reload.
  */
 
-export type Group = "red" | "green" | "jump" | "strict" | "riwayah" | "orange" | "model";
+export type Group = "red" | "green" | "jump" | "strict" | "riwayah" | "madd" | "orange" | "model";
 export interface Param {
   key: string;
   group: Group;
@@ -29,6 +29,7 @@ export const GROUPS: [Group, string][] = [
   ["jump", "الانتقال إلى موضع آخر"],
   ["strict", "الصرامة: متى تُعدّ الكلمة خطأ (من محرّك تلاوة)"],
   ["riwayah", "قراءة حفص في ورش (فَلَا ووَلَا، مَلِكِ ومَالِكِ)"],
+  ["madd", "مدود ورش بالزمن (اللين قبل الهمز، المنفصل)"],
   ["orange", "البرتقالي: تنبيهات التشكيل والمد (حفص فقط)"],
   ["model", "النموذج"],
 ];
@@ -95,6 +96,14 @@ export const PARAMS: Param[] = [
     help: "بكم يجب أن تغلب قراءة حفص قراءة ورش في السماع لتُعدّ خطأ. أقل = أشد (وأحمر كاذب أكثر)." },
   { key: "riwayah.ya", group: "riwayah", name: "ياء الإضافة", def: 0, min: 0, max: 1, step: 1, choices: ON_OFF,
     help: "فتح ياء الإضافة أو إسكانها (فَطَرَنِيَ، عِندِيَ، مَعِي). متوقّف حتى يؤكّد القرّاء قاعدتنا: قارئ متقن قرأ كثيرًا منها بخلافها." },
+  { key: "madd.on", group: "madd", name: "توقيت مدود ورش", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF,
+    help: "يقيس طول المدّ بحركات القارئ القصيرة: اللين قبل الهمز (شَيْءٍ) والمنفصل." },
+  { key: "madd.LEEN_MIN", group: "madd", name: "أقصر لين مقبول", def: 2, min: 1, max: 4, step: 0.25,
+    help: "اللين قبل الهمز أقصر من هذا (بالحركات القصيرة للقارئ) يصير برتقاليًا. قيس: ورش ٤، حفص ١." },
+  { key: "madd.MUNFASIL_MIN", group: "madd", name: "أقصر منفصل مقبول (على القراءة كلها)", def: 11.5, min: 5, max: 16, step: 0.5,
+    help: "وسيط المدود المنفصلة في القراءة أقصر من هذا يظهر تنبيهًا في آخرها. قيس: ورش ١٤٫٧، حفص ٨٫٨." },
+  { key: "madd.MUNFASIL_COUNT", group: "madd", name: "أقل عدد من المنفصل للحكم", def: 8, min: 3, max: 30, step: 1,
+    help: "لا يُحكم على المنفصل قبل هذا العدد في القراءة." },
   { key: "riwayah.MARGIN_HAMZA", group: "riwayah", name: "وضوح الهمزة", def: 2.5, min: 0, max: 15, step: 0.5,
     help: "مثله للكلمات التي لا تختلف إلا بالهمزة (يُومِنُونَ، بِالَاخِرَةِ): صوت قصير، فالفرق أصغر. أقل = أشد." },
   { key: "riwayah.layer", group: "riwayah", name: "طبقة النموذج", def: 0, min: 0, max: 2, step: 1, choices: [[0, "تلقائي: المبكرة للهمزة"], [1, "المبكرة"], [2, "الأخيرة"]],

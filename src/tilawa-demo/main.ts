@@ -30,6 +30,7 @@ import { useModelFor } from "../warsh-model";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { RiwayahWatch, type Form } from "../riwayah-check";
+import { MaddWatch, type MaddAyahs } from "../madd-check";
 import { said } from "../readable";
 import { passed, type At } from "../hifz";
 import { MistakeLog } from "../mistake-log";
@@ -183,9 +184,19 @@ let ortVersion = "";
 
 /** Tilawati: whether the loaded engine keeps what the model heard (diagnostics, harakat warnings). */
 let evidenceOn = false;
-const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted();
+const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted() || maddWanted();
 /** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting). */
 const riwayahWanted = () => WARSH && tuned("riwayah.on") === 1;
+/** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
+const maddWanted = () => WARSH && tuned("madd.on") === 1;
+
+/** Tilawati: Riwayat's madd sites (madd-sites.json): leen before a hamza and munfasil, with each ayah's sounds. */
+let maddSitesPromise: Promise<MaddAyahs> | null = null;
+function loadMaddSites(): Promise<MaddAyahs> {
+  maddSitesPromise ??= fetch(dataUrl("/madd-sites.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { ayahs: MaddAyahs }) => j.ayahs);
+  maddSitesPromise.catch(() => (maddSitesPromise = null));
+  return maddSitesPromise;
+}
 
 /** Tilawati: Riwayat's list of the words Hafs reads differently (hafs-forms.json), for the Warsh mushaf. */
 let hafsFormsPromise: Promise<Record<string, Form>> | null = null;
@@ -313,6 +324,8 @@ interface Take {
   evidenceSeen: number;
   /** Tilawati: the Warsh words read the Hafs way (see riwayah-check.ts). */
   riwayah: RiwayahWatch | null;
+  /** Tilawati: Warsh's madds, timed (madd-check.ts). */
+  madd: MaddWatch | null;
   /** Tilawati: how the microphone's sound came through (diagnostics' «mic:» line): to tell a deaf take from a lost one. */
   sound: Sound;
   /** Tilawati: diagnostics on: what the engine said during the take, for the report. */
@@ -358,11 +371,12 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   let owned = false; // the take owns `audio` (stop() closes it)
   try {
     show("loading");
-    const [tilawa, quran, reference, hafsForms] = await Promise.all([
+    const [tilawa, quran, reference, hafsForms, maddSites] = await Promise.all([
       loadTilawa(),
       loadQuran(),
       settings.harakat ? loadReference().catch((e) => (console.error(e), null)) : null,
       riwayahWanted() ? loadHafsForms().catch((e) => (console.error(e), null)) : null,
+      maddWanted() ? loadMaddSites().catch((e) => (console.error(e), null)) : null,
     ]);
     mushaf?.setText(quran);
     // Tilawati: a new session, or the one being resumed: its earlier mistakes in a softer red, and the page where
@@ -384,17 +398,19 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null } } : null,
       evidenceSeen: 0,
       riwayah: evidenceOn && hafsForms ? new RiwayahWatch(hafsForms) : null,
+      madd: evidenceOn && maddSites ? new MaddWatch(maddSites) : null,
       diag: evidenceOn && settings.diagnostics ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       const kept = current.view.handle(e);
       if (kept) current.events.push(e);
-      if (current.harakat || current.riwayah) readEvidence(current);
+      if (current.harakat || current.riwayah || current.madd) readEvidence(current);
       if (current.harakat) followHarakat(current, e, kept);
       if (current.riwayah) followRiwayah(current, e, kept);
+      if (current.madd) followMadd(current, e, kept);
       if (current.diag) noteForReport(current.diag, e, kept);
       // Recording with nothing to read it (reference unavailable, setting changed between takes): let it go.
-      else if (!current.harakat && !current.riwayah) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
+      else if (!current.harakat && !current.riwayah && !current.madd) { const ev = session.evidence(); if (ev.length) ev.splice(0, ev.length); }
     });
     try {
       const sound = current.sound;
@@ -576,6 +592,7 @@ function readEvidence(t: Take) {
   for (let i = t.evidenceSeen; i < ev.length; i++) {
     const heads = ev[i].heads, top = ev[i].posteriors;
     if (heads && t.harakat) t.harakat.watch.add(decodeEarly(heads, t.harakat.carry));
+    if (heads && t.madd) t.madd.addTiming(heads);
     if (t.riwayah) {
       if (heads) t.riwayah.addEarly(heads);
       if (top) t.riwayah.add(top);
@@ -594,6 +611,22 @@ function followRiwayah(t: Take, e: EngineEvent, kept: boolean) {
   const w = t.riwayah!;
   if (e.state === "locked" && e.expected && kept) hafsReadings(t, w.lock(e.expected, e.timeMs), e.timeMs);
   hafsReadings(t, w.settle(e.timeMs), e.timeMs);
+}
+
+/** Tilawati: Warsh's madds as the reciter goes: a leen before a hamza held short is orange (madd-check.ts). */
+function followMadd(t: Take, e: EngineEvent, kept: boolean) {
+  if (e.type !== "position") return;
+  const w = t.madd!;
+  if (e.state === "locked" && e.expected && kept) shortMadds(t, w.lock(e.expected, e.timeMs));
+  shortMadds(t, w.settle(e.timeMs));
+}
+
+function shortMadds(t: Take, found: ReturnType<MaddWatch["lock"]>) {
+  for (const f of found) {
+    t.view.warn(f.location, f.kind);
+    debugLog(`madd ${f.kind} ${f.location.surah}:${f.location.ayah}:${f.location.word} ${f.ratio.toFixed(2)}`);
+    t.diag?.checker.push(`madd ${f.kind} ${f.location.surah}:${f.location.ayah}:${f.location.word} ${f.ratio.toFixed(2)}`);
+  }
 }
 
 function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
@@ -675,10 +708,17 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   disarmErase();
   clearInterval(t.saveTimer);
   // The last words, once the take is over (the Hafs readings before saving: they are mistakes).
-  if (t.harakat || t.riwayah) readEvidence(t);
+  if (t.harakat || t.riwayah || t.madd) readEvidence(t);
   if (t.riwayah) {
     t.view.quiet = true;
     hafsReadings(t, t.riwayah.finish(), performance.now() - t.startedAt);
+  }
+  if (t.madd) {
+    shortMadds(t, t.madd.finish(performance.now() - t.startedAt));
+    // Munfasil over the whole recitation: one remark, not a word in orange (madd-check.ts).
+    const m = t.madd.summary();
+    if (m) debugLog(`munfasil ${m.count} median ${m.median.toFixed(1)}`);
+    if (m?.short) t.view.remark("munfasil", WARNING_LABELS.munfasil, WARNING_TEXTS.munfasil);
   }
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
@@ -1116,12 +1156,30 @@ class RecitationView {
     // Saved once per word and kind; drawn once per word; listed under the mushaf like a mistake.
     if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k)) {
       this.warnings.push({ errorClass: kind, location: { surah: w.surah, ayah: w.ayah, word: w.word }, ...heard, at: Date.now() });
-      this.listNote(`warn-${k}-${kind}`, "warn", WARNING_LABELS[kind] ?? kind, w, "", heard);
+      this.listNote(`warn-${k}-${kind}`, "warn", WARNING_LABELS[kind] ?? kind, w, WARNING_TEXTS[kind] ?? "", heard);
     }
     if (this.warns.has(k)) return;
     this.warns.add(k);
     mushaf?.warn(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
     this.spanFor(w)?.classList.add("warn");
+  }
+
+  /** Tilawati: a remark on the whole recitation (not a word), listed under the mushaf in orange. */
+  remark(id: string, label: string, text: string) {
+    if (document.querySelector(`[data-note="remark-${CSS.escape(id)}"]`)) return;
+    const li = document.createElement("li");
+    li.className = "note note-warn";
+    li.dataset.note = `remark-${id}`;
+    li.dataset.class = id;
+    const head = document.createElement("span");
+    head.className = "note-head";
+    head.textContent = label;
+    const body = document.createElement("span");
+    body.className = "note-text";
+    body.textContent = text;
+    li.append(head, body);
+    $("notes").append(li);
+    $("notes-wrap").hidden = false;
   }
 
   /** Tilawati: whether the take has mistakes to erase. */
@@ -1494,6 +1552,14 @@ const WARNING_LABELS: Record<string, string> = {
   haraka: t("A different vowel inside the word", "حركة مختلفة داخل الكلمة", "Une haraka différente dans le mot"),
   madd: t("A madd said short", "مدّ قصير", "Un madd trop court"),
   added: t("A madd that isn't there", "مدّ زائد", "Un madd ajouté"),
+  leen: t("Leen madd said short", "مدّ اللين قصير", "Madd lin trop court"),
+  munfasil: t("Separated madds said short", "المدّ المنفصل قصير", "Madd munfasil trop court"),
+};
+
+/** Tilawati: what the madd warnings mean (madd-check.ts). */
+const WARNING_TEXTS: Record<string, string> = {
+  leen: t("Warsh lengthens a leen before a hamza (as in shay'in) to 4 or 6 counts.", "يمدّ ورش اللين قبل الهمز (شَيْءٍ) أربع حركات أو ستًّا.", "Warsh allonge le lin devant une hamza (comme dans shay'in) à 4 ou 6 temps."),
+  munfasil: t("Across this recitation, the separated madds (as in bimā unzila) were held shorter than Warsh's 6 counts, closer to Hafs's 4-5.", "في هذه القراءة كانت المدود المنفصلة (بِمَا أُنزِلَ) أقصر من ستّ حركات ورش، أقرب إلى أربع حفص أو خمسه.", "Dans cette récitation, les madds munfasil (comme dans bimā unzila) étaient plus courts que les 6 temps de Warsh, plus proches des 4-5 de Hafs."),
 };
 
 /** Tilawati: the mistake being looked at from the sessions list: reading mode opens on its page. */
