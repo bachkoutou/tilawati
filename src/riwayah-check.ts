@@ -125,6 +125,8 @@ export class RiwayahWatch {
   private readonly locks = new Map<number, number>();
   private ayah = "";
   private lastMs = 0;
+  /** For the bench's diagnostic report: every listed word judged, its margin (null: no audio for it) and layer. */
+  onJudge?: (key: string, margin: number | null, layer: string) => void;
   /** The furthest word locked in the current ayah: a pause judges up to it, not the word after (not said yet). */
   private lastWord = 0;
   private heardTo = 0;
@@ -225,8 +227,12 @@ export class RiwayahWatch {
         const r = rows.get(f);
         if (r) frames.push(r);
       }
-      if (!frames.length) continue;
+      if (!frames.length) {
+        this.onJudge?.(k, null, layer);
+        continue;
+      }
       const margin = windowScore(frames, ids(hafs)) - windowScore(frames, ids(warsh));
+      this.onJudge?.(k, margin, layer);
       if (margin >= (hamza ? this.hamzaMargin : this.margin)) out.push({ location: p.at, margin, ...(expected ? { expected } : {}), ...(heard ? { heard } : {}), ...(rule ? { rule } : {}) });
     }
     this.trim(end);

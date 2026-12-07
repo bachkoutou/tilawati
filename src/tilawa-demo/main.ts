@@ -400,6 +400,16 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       riwayah: evidenceOn && hafsForms ? new RiwayahWatch(hafsForms) : null,
       madd: evidenceOn && maddSites ? new MaddWatch(maddSites) : null,
       diag: evidenceOn && settings.diagnostics ? { model: `${tilawa.model.id}@${tilawa.model.version} ${tilawa.model.tier} ${tilawa.model.backend}`, checker: [], places: [], last: "" } : null };
+    // The bench's report: every listed word judged and its margin, so a Hafs reading missed can be told apart from a
+    // word never judged.
+    if (current.diag && current.riwayah) {
+      const diag = current.diag;
+      current.riwayah.onJudge = (k, m, layer) => diag.checker.push(`judged ${k} ${m === null ? "no-audio" : m.toFixed(1)} ${layer}`);
+    }
+    if (current.diag && current.madd) {
+      const diag = current.diag;
+      current.madd.onSite = (k, kind, r) => diag.checker.push(`timed ${k} ${kind === "l" ? "leen" : "munfasil"} ${r.toFixed(1)}`);
+    }
     session.subscribe((e) => {
       // Tilawati: what was recited away from the reciter's place doesn't count (see PlaceGuard).
       const kept = current.view.handle(e);

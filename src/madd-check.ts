@@ -109,6 +109,8 @@ export class MaddWatch {
   private lastWord = 0;
   private lastMs = 0;
   private heardTo = 0;
+  /** For the bench's diagnostic report: every site timed ("surah:ayah:word", "l" or "m", length in short vowels). */
+  onSite?: (key: string, kind: "l" | "m", ratio: number) => void;
   private readonly leenMin: number;
   private readonly minShorts: number;
 
@@ -209,6 +211,7 @@ export class MaddWatch {
     for (const [i, kind] of sites) {
       if (i < wFrom || i >= wTo || sp[i - from] < 0) continue;
       const ratio = sp[i - from] / pace;
+      this.onSite?.(`${this.surah}:${this.ayahNo}:${w}`, kind, ratio);
       if (kind === "l" && ratio < this.leenMin) out.push({ location: { surah: this.surah, ayah: this.ayahNo, word: w }, kind: "leen", ratio });
       if (kind === "m" && w < words) this.munfasil.push(ratio);
     }

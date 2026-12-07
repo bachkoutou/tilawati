@@ -61,6 +61,19 @@ describe("the madd check", () => {
     expect(take(40, 20).watch.summary({ minCount: 2, min: 11.5 })).toBeNull(); // too few to say
   });
 
+  it("tells the diagnostic report every site timed, with its length in short vowels", () => {
+    const watch = new MaddWatch(AYAHS, { leenMin: 2, minShorts: 1 });
+    const seen: string[] = [];
+    watch.onSite = (k, kind, ratio) => seen.push(`${k} ${kind} ${ratio.toFixed(1)}`);
+    const r = rows(recite(75, 20));
+    const timing = new Float64Array(r.length * 38);
+    r.forEach((row, f) => timing.set(row, f * 38));
+    watch.addTiming({ vocab: 38, aux: { startFrame: 0, nFrames: r.length, timing } });
+    [1, 2, 3].forEach((w) => watch.lock({ surah: 2, ayah: 4, word: w }, (r.length * 20 * w) / 3));
+    watch.finish(r.length * 20);
+    expect(seen).toEqual(["2:4:1 m 15.4", "2:4:3 l 4.0"]);
+  });
+
   it("judges nothing until it has heard enough short vowels to know the reciter's pace", () => {
     const watch = new MaddWatch(AYAHS, { leenMin: 2, minShorts: 50 });
     const r = rows(recite(75, 5));
