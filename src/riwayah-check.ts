@@ -125,12 +125,15 @@ export class RiwayahWatch {
   private readonly locks = new Map<number, number>();
   private ayah = "";
   private lastMs = 0;
+  /** The furthest word locked in the current ayah: a pause judges up to it, not the word after (not said yet). */
+  private lastWord = 0;
   private heardTo = 0;
 
   constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER, private readonly hamzaMargin = MARGIN_HAMZA, private readonly skip: Set<string> = SKIP_RULES) {}
 
   /** The early layer's rows (every sound's log-probability), when that is the layer listened to. */
   addEarly(h: { startFrame: number; nFrames: number; vocab: number; inter1?: ArrayLike<number> }): void {
+    // The last layer is kept too in "auto": a model with no early layer falls back to it.
     if (this.layer === "final" || !h.inter1) return;
     for (let f = 0; f < h.nFrames; f++) {
       const row = new Float64Array(VOCAB).fill(FLOOR);
@@ -172,7 +175,9 @@ export class RiwayahWatch {
       out.push(...this.judge(() => true, frame));
       this.ayah = ayah;
       this.locks.clear();
+      this.lastWord = 0;
     }
+    this.lastWord = Math.max(this.lastWord, at.word);
     if (!this.locks.has(at.word)) this.locks.set(at.word, frame);
     for (const w of [at.word - 1, at.word, at.word + 1]) {
       const word = { surah: at.surah, ayah: at.ayah, word: w };
@@ -190,13 +195,15 @@ export class RiwayahWatch {
   /** Time going by with no new word: after a pause, the words in play are judged. */
   settle(timeMs: number): Found[] {
     if (!this.pending.size || timeMs - this.lastMs < PAUSE_MS) return [];
-    return this.judge(() => true, Math.floor(timeMs / this.frameMs));
+    return this.judge((p) => p.at.word <= this.lastWord, Math.floor(timeMs / this.frameMs));
   }
 
   /** The take is over. */
   finish(timeMs = Infinity): Found[] {
-    const out = this.judge(() => true, Math.min(this.heardTo, Math.floor(timeMs / this.frameMs)));
+    const out = this.judge((p) => p.at.word <= this.lastWord, Math.min(this.heardTo, Math.floor(timeMs / this.frameMs)));
+    this.pending.clear();
     this.ayah = "";
+    this.lastWord = 0;
     this.locks.clear();
     return out;
   }
@@ -209,7 +216,9 @@ export class RiwayahWatch {
       this.judged.add(k);
       const [warsh, hafs, expected, heard, rule] = this.forms[k];
       const hamza = rule ? isHamzaRule(rule) : hamzaOnly(expected ?? warsh, heard ?? hafs);
-      const layer = this.layer !== "auto" ? this.layer : hamza ? "early" : "final";
+      let layer: "early" | "final" = this.layer !== "auto" ? this.layer : hamza ? "early" : "final";
+      // No early layer (the light model has none): the last one, rather than nothing.
+      if (layer === "early" && !this.rows.early.size) layer = "final";
       const rows = this.rows[layer];
       const frames: Float64Array[] = [];
       for (let f = p.start; f < end; f++) {
