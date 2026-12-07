@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "id": "tilawa-v2-full-warsh-run1",
+ "id": "tilawa-v2-full-warsh-run3",
  "profile": "full",
  "format": "onnx-int8-full",
  "arch": "zipformer2-streaming-v2-multihead",
@@ -1033,7 +1033,7 @@
  ],
  "file": "model.onnx",
  "bytes": 67805289,
- "sha256": "d55f2fc3ebd02303bdbe6ac46e3714dfa8902cf1b861fb3651c9fa7cd55edc0c",
+ "sha256": "d4bd382a871d339a23eeacdebb04f99a90695080afce630edf74cef5e1bb0995",
  "trainStep": null,
  "supported": [
   "wrong_word",
@@ -1106,7 +1106,7 @@
    "license": "versebyversequran.com/site/license"
   }
  ],
- "quantizedFrom": "751560bc36ed77439763921c2e6582894bbca332317e23eaca36dc8c07c207d6",
+ "quantizedFrom": "43a62aaef32c5372d8e684dcf2ac7c63f57a30555b006316dacc9be32e09d32b",
  "excludedNodes": [],
  "finetunedFrom": "tilawa-v2-full-c16-l128-int8"
 }

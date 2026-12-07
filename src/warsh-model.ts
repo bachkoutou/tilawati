@@ -1,6 +1,8 @@
 /** The model each riwayah listens with (the user's decision, 2026-12-06: two models). Hafs, and Qalun for now, keep
  * Tilawa's. Warsh gets Riwayat's: Tilawa's full model fine-tuned on Warsh (github.com/bachkoutou/riwayat, train/;
- * first run 2026-12-06, on an unheard Warsh voice 0.75% of sounds read wrong where Tilawa's reads 2.35%). Same size
+ * first run 2026-12-06, on an unheard Warsh voice 0.75% of sounds read wrong where Tilawa's reads 2.35%; the third,
+ * 2026-12-07, also trained on Hafs labeled as Hafs: on Minshawy's Hafs, a voice it never heard, 75% of the vowel
+ * differences caught where the first caught 60%, false reds unchanged; its Warsh 0.93% where the first's 0.83%). Same size
  * and engine; served from our copy (src/asset-base.ts) and checked by size and sha256 like Tilawa's. It takes the full
  * tier's place; the lite tier stays Tilawa's. `?model=tilawa` keeps Tilawa's, to compare. */
 import { MODEL_REGISTRY } from "@tilawa/core";
