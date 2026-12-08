@@ -191,12 +191,11 @@
               </div>
               <!-- Tilawati: a small player under the mushaf. -->
               <div class="listen-actions">
-                <!-- Paused only: back to the screen with the bar (src/player.ts). -->
+                <!-- Listening or paused: saves and goes back to the screen with the bar, where a new session is chosen. -->
                 <button id="btn-close" class="round-btn" type="button" aria-label="إغلاق" data-i18n-label="close" title="إغلاق" data-i18n-title="close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
                 <button id="btn-replay" class="round-btn" type="button" aria-label="أعد من البداية" data-i18n-label="replay" title="أعد من البداية" data-i18n-title="replay"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg></button>
                 <!-- Pauses and continues on the same screen (src/player.ts): ❚❚ while listening, ▶ once paused. -->
                 <button id="btn-stop" class="round-btn round-main" type="button" data-state="listening" aria-label="إيقاف مؤقت" data-i18n-label="pause" title="إيقاف مؤقت" data-i18n-title="pause"><svg class="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2" /><rect x="14" y="4" width="4.5" height="16" rx="1.2" /></svg><svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg></button>
-                <button id="btn-new-take" class="round-btn" type="button" aria-label="احفظ وابدأ جلسة جديدة" data-i18n-label="new-take" title="احفظ وابدأ جلسة جديدة" data-i18n-title="new-take"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
                 <!-- The session's notes: they open from here, never by themselves (src/player.ts). -->
                 <button id="btn-notes" class="round-btn notes-btn" type="button" aria-expanded="false" aria-controls="notes-wrap" aria-label="تستحق المراجعة" data-i18n-label="notes-title" title="تستحق المراجعة" data-i18n-title="notes-title" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg><span class="notes-count" aria-hidden="true"></span></button>
                 <button id="btn-erase" class="round-btn erase-btn" type="button" aria-label="امسح أخطاء الجلسة" data-i18n-label="erase" title="امسح أخطاء الجلسة" data-i18n-title="erase"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9L4 15a2 2 0 0 1 0-2.8L13.2 3a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L11 19" /><path d="M8.5 9.5l6 6" /></svg></button>
@@ -259,6 +258,21 @@
         <a class="sister" href="https://bachkoutou.github.io/riwayat/" target="_blank" rel="noopener"><img src="/riwayat-icon.png" alt="" width="52" height="52"><span><b lang="ar">روايات</b><small data-i18n="riwayat-about">نعلّم البرنامج روايتي ورش وقالون، والقرّاء المتقنون هم المرجع.</small></span></a>
       </section>
 
+      <section id="mushafs-page" class="sessions-page settings-page" aria-labelledby="mushafs-title" hidden>
+        <header class="sessions-head">
+          <h2 id="mushafs-title" data-i18n="mushafs">المصاحف</h2>
+        </header>
+        <section class="settings-card">
+          <h3 data-i18n="mushaf">المصحف</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input type="radio" name="riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
+            <label class="check"><input type="radio" name="riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
+            <label class="check"><input type="radio" name="riwayah" value="qalun" /> <span data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط (تجريبي)</span></label>
+            <p data-i18n="riwayah-detail">ورش وقالون تجريبيتان: أحكامهما مسودّة حتى يراجعها القرّاء. يُنزَّل مصحف كلٍّ منهما (نحو ١٥ ميغابايت) عند أول فتح، ثم يعمل بلا اتصال.</p>
+            <p id="riwayah-wait" data-i18n="riwayah-wait" hidden>يُغيَّر المصحف بعد انتهاء التلاوة.</p>
+          </form>
+        </section>
+      </section>
       <section id="settings-page" class="sessions-page settings-page" aria-labelledby="settings-title" hidden>
         <header class="sessions-head">
           <h2 id="settings-title" data-i18n="settings">الإعدادات</h2>
@@ -270,16 +284,6 @@
             <label class="check"><input type="radio" name="lang" value="en" /> <span lang="en">English</span></label>
             <label class="check"><input type="radio" name="lang" value="fr" /> <span lang="fr">Français</span></label>
             <p id="lang-note" data-i18n="lang-note" hidden>تُغيَّر اللغة بعد انتهاء التلاوة.</p>
-          </form>
-        </section>
-        <section class="settings-card">
-          <h3 data-i18n="mushaf">المصحف</h3>
-          <form class="passage-form" onsubmit="return false">
-            <label class="check"><input type="radio" name="riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
-            <label class="check"><input type="radio" name="riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
-            <label class="check"><input type="radio" name="riwayah" value="qalun" /> <span data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط (تجريبي)</span></label>
-            <p data-i18n="riwayah-detail">ورش وقالون تجريبيتان: أحكامهما مسودّة حتى يراجعها القرّاء. يُنزَّل مصحف كلٍّ منهما (نحو ١٥ ميغابايت) عند أول فتح، ثم يعمل بلا اتصال.</p>
-            <p id="riwayah-wait" data-i18n="riwayah-wait" hidden>يُغيَّر المصحف بعد انتهاء التلاوة.</p>
           </form>
         </section>
         <section class="settings-card">
@@ -341,6 +345,7 @@
             <button id="tab-more" class="tab" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg><span data-i18n="more">المزيد</span></button>
             <div id="more-menu" class="more-menu" role="menu" hidden>
               <button id="menu-index" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /><path d="M8.5 8h7M8.5 11.5h5" /></svg><span data-i18n="index">الفهرس</span></button>
+              <button id="menu-mushafs" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5z" /><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H17" /><path d="M19.5 6.5V19" /></svg><span data-i18n="mushafs">المصاحف</span></button>
               <button id="menu-reading" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></svg><span data-i18n="reading">القراءة</span></button>
               <button id="menu-settings" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span data-i18n="settings">الإعدادات</span></button>
               <button id="menu-install" type="button" role="menuitem" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" /><path d="M5 19h14" /></svg><span data-i18n="install">ثبّت التطبيق</span></button>

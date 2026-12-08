@@ -103,10 +103,10 @@ describe("the page, for the chosen mushaf", () => {
   });
 });
 
-describe("choosing the mushaf in Settings", () => {
+describe("choosing the mushaf on the Mushafs page", () => {
   const html = readFileSync("index.html", "utf8");
   it("offers Hafs and Warsh, Warsh marked experimental, and says when the change happens", () => {
-    const settings = html.slice(html.indexOf('id="settings-page"'));
+    const settings = html.slice(html.indexOf('id="mushafs-page"'), html.indexOf('id="settings-page"'));
     expect(settings).toMatch(/<input type="radio" name="riwayah" value="hafs"/);
     expect(settings).toMatch(/<input type="radio" name="riwayah" value="warsh"/);
     expect(settings).toMatch(/data-i18n="riwayah-warsh">[^<]*تجريبي/);

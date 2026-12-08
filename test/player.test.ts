@@ -83,10 +83,9 @@ describe("paused (the user's feedback, 2026-12-07)", () => {
     expect(css).toContain('body:is([data-view="listening"], [data-view="paused"]) .hero { height: 100svh; }');
   });
 
-  it("has a close button, only once paused, back to the screen with the bar", () => {
+  it("has a close button, back to the screen with the bar", () => {
     expect($("btn-close").getAttribute("aria-label")).toBe("إغلاق");
-    expect(css).toMatch(/body:not\(\[data-view="paused"\]\) #btn-close \{ display: none; \}/);
-    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-close"\)\.addEventListener\("click", \(\) => \{[^}]*goHome\(\)/);
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-close"\)\.addEventListener\("click", async \(\) => \{[^}]*goHome\(\)/);
   });
 
   it("never puts a long message on the place line: a take that found nothing says it is paused", () => {
@@ -100,9 +99,6 @@ describe("the code review's points (2026-12-08)", () => {
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   const css = readFileSync("src/tilawa-demo/site.css", "utf8");
 
-  it("«+» while paused starts a new session (there is no take to save first)", () => {
-    expect(main).toContain('$("btn-new-take").addEventListener("click", () => (take ? void newTakeNow() : startFresh()));');
-  });
 
   it("keeps each take's notes apart: the engine numbers its notes from 1 again in every take", () => {
     expect(main).toMatch(/private readonly tag = `t\$\{\+\+RecitationView\.takes\}:`;/);
@@ -121,5 +117,27 @@ describe("the code review's points (2026-12-08)", () => {
     expect(main).toContain("lastStart = { passage, sessionId, at };");
     expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));');
     expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at)");
+  });
+});
+
+describe("reading mode's player (the user's request, 2026-12-08)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+  it("has ✕ in place of «+», listening or paused: a new session is chosen only from the screen with the bar", () => {
+    expect(document.getElementById("btn-new-take")).toBeNull();
+    expect($("btn-close").closest(".listen-actions")).not.toBeNull();
+    expect(css).not.toContain('body:not([data-view="paused"]) #btn-close { display: none; }');
+    expect(main).toMatch(/\$\("btn-close"\)\.addEventListener\("click", async \(\) => \{\n  if \(switching\) return;\n  if \(take\) await stop\(\);/);
+  });
+});
+
+describe("the mushafs, a page of their own (the user's request, 2026-12-08)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("is in the More menu, and no longer in Settings", () => {
+    expect($("menu-mushafs").getAttribute("role")).toBe("menuitem");
+    expect($("mushafs-page").querySelectorAll('input[name="riwayah"]').length).toBe(3);
+    expect($("settings-page").querySelector('input[name="riwayah"]')).toBeNull();
+    expect(main).toContain('$("menu-mushafs").addEventListener("click", () => { closeMenu(); openPage("mushafs"); });');
+    expect(main).toContain('type Page = "sessions" | "settings" | "about" | "mushafs";');
   });
 });
