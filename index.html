@@ -125,6 +125,8 @@
               <div class="place-row">
                 <p id="place" class="place" data-i18n="listening">جارٍ الاستماع</p>
                 <span id="level" class="level" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+                <!-- The index (src/mushaf-index.ts): at the top, so the bar stays clear. -->
+                <button id="btn-index" class="index-btn" type="button" aria-label="الفهرس" data-i18n-label="index" title="الفهرس" data-i18n-title="index"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /><path d="M8.5 8h7M8.5 11.5h5" /></svg></button>
                 <button class="beta-pill" type="button" popovertarget="experimental-note" data-i18n="experimental">تجريبي</button>
               </div>
               <div class="verse-wrap">
@@ -205,6 +207,21 @@
 
           </div>
         </div>
+
+        <!-- The index (src/mushaf-index.ts): a surah, a juz', or (Warsh, Qalun) an eighth of a hizb, to start from. -->
+        <section id="index-page" class="index-page" aria-labelledby="index-title" hidden>
+          <header class="index-head">
+            <h2 id="index-title" data-i18n="index">الفهرس</h2>
+            <button id="btn-index-close" class="round-btn" type="button" aria-label="إغلاق" data-i18n-label="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          </header>
+          <div class="index-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="surahs" data-i18n="index-surahs">السور</button>
+            <button type="button" role="tab" data-tab="juz" data-i18n="index-juz">الأجزاء</button>
+            <button type="button" role="tab" data-tab="athman" data-i18n="index-athman" hidden>الأثمان</button>
+          </div>
+          <p class="index-hint" data-i18n="index-hint">اختر موضعًا لتبدأ منه جلسة جديدة.</p>
+          <ol class="index-list"></ol>
+        </section>
 
         <section id="sessions-page" class="sessions-page" aria-labelledby="sessions-title" hidden>
           <header class="sessions-head">
@@ -323,6 +340,7 @@
           <li class="tab-more-wrap">
             <button id="tab-more" class="tab" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg><span data-i18n="more">المزيد</span></button>
             <div id="more-menu" class="more-menu" role="menu" hidden>
+              <button id="menu-index" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /><path d="M8.5 8h7M8.5 11.5h5" /></svg><span data-i18n="index">الفهرس</span></button>
               <button id="menu-reading" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></svg><span data-i18n="reading">القراءة</span></button>
               <button id="menu-settings" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span data-i18n="settings">الإعدادات</span></button>
               <button id="menu-install" type="button" role="menuitem" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" /><path d="M5 19h14" /></svg><span data-i18n="install">ثبّت التطبيق</span></button>
