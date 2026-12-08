@@ -12,4 +12,4 @@ Qalun from Nafi‘, by way of Abu Nashit, from al-Shatibiyya: chosen in the app 
   project (`rules/qaloon.toml`). **Every rule is a draft** awaiting the Qalun reciter.
 - The font: Amiri Quran, as Warsh and Hafs (`forFont`, src/riwayah.ts).
 
-Credits: KFGQPC (the Qalun text), Tilawa (engine and model: MIT, CC BY 4.0), quran-transcript (MIT), SIL.
+Credits: KFGQPC (the Qalun text), Tilawa (engine and model: MIT, CC BY 4.0), quran-transcript (MIT), Amiri Quran (OFL).
