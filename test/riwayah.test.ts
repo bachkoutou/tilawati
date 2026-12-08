@@ -168,3 +168,14 @@ describe("«تجريبي»: the app is in beta", () => {
   });
 });
 
+
+describe("the interface's titles (the user's feedback, 2026-12-08)", () => {
+  it("stay in Amiri on Warsh and Qalun: the KFGQPC fonts draw ف and ق the Maghribi way, right only in the mushaf", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+    expect(css).toContain('--display: "Amiri Quran", "Amiri", serif;');
+    for (const sel of [".welcome-name", ".mushaf-card .card-title", ".mushaf-card .card-chain", ".brand span", ".about-page .about-hero h2", ".install-app"])
+      expect(css).toMatch(new RegExp(`${sel.replace(/\./g, "\\.")} \\{[^}]*var\\(--display\\)`));
+    expect(readFileSync("src/riwayah.ts", "utf8")).not.toContain("--display");
+  });
+});
