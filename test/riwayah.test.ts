@@ -69,6 +69,10 @@ describe("the riwayah", () => {
     expect(forFont("يَتَذَكَّرُ اُ۬لِانسَٰنُ")).toBe("يَتَذَكَّرُ ٱلِانسَٰنُ");
     expect(forFont("اَ۬لذِّكْر۪ىٰ اِ۬للَّهِ")).toBe("ٱلذِّكْرٜىٰ ٱللَّهِ");
     expect(forFont("اِ۪رْجِعِيٓ اُ۟عْبُدُواْ ا۟وْلَٰٓئِكَ")).toBe("ٱرْجِعِيٓ ٱعْبُدُواْ ا۟وْلَٰٓئِكَ"); // the same alif, its dot below or its zero; an unread alif keeps its zero
+    // A hamza read with tasheel (the mark right on the alif, its vowel after) is not a wasl: it keeps its alif and mark.
+    expect(forFont("اَ۬لشُّهَدَآءِ اَ۬ن")).toBe("ٱلشُّهَدَآءِ اَ۬ن");
+    expect(forFont("ءَٰا۬نتُمْ")).toBe("ءَٰا۬نتُمْ");
+    expect(forFont("شُهَدَآءَ ا۪ذْ")).toBe("شُهَدَآءَ ا۪ذْ"); // its low mark stays its own, not the imala's dot
     localStorage.setItem("tilawati-riwayah", "hafs");
     vi.resetModules();
     expect((await import("../src/riwayah")).forFont("هُدىٗ")).toBe("هُدىٗ");

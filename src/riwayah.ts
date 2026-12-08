@@ -54,10 +54,11 @@ export const dataUrl = (file: string): string => (KFGQPC ? `/${RIWAYAH}${file}` 
  * - the tanwin of idgham and ikhfa (ٞ ٗ ٖ → the open tanwin ࣱ ࣰ ࣲ);
  * - the imala and taqlil mark (۪ → a filled dot under the letter, ٜ, not a hollow diamond);
  * - the wasl alif, its vowel and its mark (the dot above, which crowds a damma: the user, 2026-12-08; the dot below; the
- *   round zero), as the Hafs mushaf's ٱ. */
+ *   round zero), as the Hafs mushaf's ٱ. An alif with its mark right on it (no vowel between) is a hamza read with
+ *   tasheel, not a wasl: it stays as written, its low mark not the imala's dot (the review, 2026-12-08). */
 export const forFont = (text: string): string =>
   KFGQPC
-    ? text.replace(/\u06D2/g, "\u064A").replace(/\u06D3/g, "\u0626").replace(/\u065E/g, "\u08F1").replace(/\u0657/g, "\u08F0").replace(/\u0656/g, "\u08F2").replace(/\u0627(?:[\u064E\u064F\u0650][\u06EC\u06EA\u06DF]|\u06EC)/g, "\u0671").replace(/\u06EA/g, "\u065C")
+    ? text.replace(/\u06D2/g, "\u064A").replace(/\u06D3/g, "\u0626").replace(/\u065E/g, "\u08F1").replace(/\u0657/g, "\u08F0").replace(/\u0656/g, "\u08F2").replace(/\u0627[\u064E\u064F\u0650][\u06EC\u06EA\u06DF]/g, "\u0671").replace(/(?<!\u0627)\u06EA/g, "\u065C")
     : text;
 
 /**
