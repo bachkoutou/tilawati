@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../src/harakat";
+import { EXPLAIN } from "../src/tilawa-demo/lib/explain";
 import { hamzaOnly, isHamzaRule, RiwayahWatch, windowScore, type Form, type Found } from "../src/riwayah-check";
 
 // What the fine-tuned Warsh model heard (its top 5 per 40 ms frame, as the engine's evidence carries them): Husary
@@ -251,5 +252,16 @@ describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, fr
     expect(shipped.words["112:4:5"].slice(0, 2)).toEqual(["كuفuءaنaحaد", "كuفuءaنءaحaد"]);
     expect(shipped.words["6:15:13"][1]).toBe("يuطعaمuقuلءiنiيa"); // إِنِّيَ keeps its nun and its ya
     expect(shipped.words["2:32:12"][1]).toBe("لaكuمUءiنIءaعلaمu"); // لَكُمُۥٓ keeps its silat al-mim
+  });
+});
+
+// The user's take, 2026-12-08: on the Hafs mushaf, مِنَ ٱلْأَمْرِ read the Warsh way (مِنَ لَمْرِ) passed.
+describe("the mirror list shipped with the Hafs mushaf (public/warsh-forms.json, from riwayat --side=hafs)", () => {
+  const shipped = JSON.parse(readFileSync("public/warsh-forms.json", "utf8")) as { version: string; words: Record<string, [string, string, string, string, string]> };
+  it("is keyed by Hafs's numbering, the Hafs stretch (right there) first and the Warsh one second", () => {
+    expect(shipped.words["45:18:6"]).toEqual(["مiنaلءaمرiفaتaبiعهA", "مiنaلaمرiفaتaبiعهA", "لءaمرi", "لaمرi", "naql"]);
+  });
+  it("names its mistake «قراءة ورش»", () => {
+    expect(EXPLAIN.warsh_reading.label).toBe("قراءة ورش");
   });
 });

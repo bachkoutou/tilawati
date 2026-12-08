@@ -192,8 +192,9 @@ let ortVersion = "";
 /** Tilawati: whether the loaded engine keeps what the model heard (diagnostics, harakat warnings). */
 let evidenceOn = false;
 const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted() || maddWanted();
-/** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting). */
-const riwayahWanted = () => WARSH && tuned("riwayah.on") === 1;
+/** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting); on the Hafs
+ * mushaf, the mirror: a Hafs word read the Warsh way (the test bench only, until measured on reciters). */
+const riwayahWanted = () => (WARSH && tuned("riwayah.on") === 1) || (RIWAYAH === "hafs" && TUNABLE && tuned("riwayah.warsh") === 1);
 /** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
 const maddWanted = () => WARSH && tuned("madd.on") === 1;
 
@@ -205,10 +206,11 @@ function loadMaddSites(): Promise<MaddAyahs> {
   return maddSitesPromise;
 }
 
-/** Tilawati: Riwayat's list of the words Hafs reads differently (hafs-forms.json), for the Warsh mushaf. */
+/** Tilawati: Riwayat's list of the words Hafs reads differently (hafs-forms.json), for the Warsh mushaf; for the Hafs
+ * mushaf its mirror (warsh-forms.json: the Hafs way first, the Warsh way second). */
 let hafsFormsPromise: Promise<Record<string, Form>> | null = null;
 function loadHafsForms(): Promise<Record<string, Form>> {
-  hafsFormsPromise ??= fetch(dataUrl("/hafs-forms.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { words: Record<string, Form> }) => j.words);
+  hafsFormsPromise ??= fetch(dataUrl(WARSH ? "/hafs-forms.json" : "/warsh-forms.json")).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j: { words: Record<string, Form> }) => j.words);
   hafsFormsPromise.catch(() => (hafsFormsPromise = null));
   return hafsFormsPromise;
 }
@@ -661,7 +663,7 @@ function shortMadds(t: Take, found: ReturnType<MaddWatch["lock"]>) {
 function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
   for (const f of found) {
     const { surah, ayah, word } = f.location;
-    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: "hafs_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard, ...(f.rule ? { rule: f.rule } : {}) } as unknown as CheckerEvent;
+    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: WARSH ? "hafs_reading" : "warsh_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard, ...(f.rule ? { rule: f.rule } : {}) } as unknown as CheckerEvent;
     debugLog(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     t.diag?.checker.push(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     if (t.view.handle(e)) t.events.push(e);

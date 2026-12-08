@@ -3,17 +3,18 @@ import { t } from "../i18n";
 
 /**
  * Plain-language wording for the four memorization classes V1 checks, and Tilawati's own: a Warsh word read the Hafs
- * way (riwayah-check.ts). Other classes aren't shown.
+ * way, and on the Hafs mushaf a Hafs word read the Warsh way (riwayah-check.ts). Other classes aren't shown.
  */
-export const EXPLAIN: Record<MemorizationErrorClass | "hafs_reading", { label: string; text: string }> = {
+export const EXPLAIN: Record<MemorizationErrorClass | "hafs_reading" | "warsh_reading", { label: string; text: string }> = {
   wrong_word: { label: t("Different word", "كلمة مختلفة", "Mot différent"), text: t("It sounded like a different word here.", "بدت الكلمة هنا مختلفة.", "On a entendu un autre mot ici.") },
   omitted_word: { label: t("Missed word", "كلمة ناقصة", "Mot manquant"), text: t("This word seems to have been left out.", "يبدو أن هذه الكلمة سقطت.", "Ce mot semble avoir été omis.") },
   added_word: { label: t("Extra word", "كلمة زائدة", "Mot en trop"), text: t("An extra word seems to have been added here.", "يبدو أن كلمة زيدت هنا.", "Un mot semble avoir été ajouté ici.") },
   hafs_reading: { label: t("Hafs reading", "قراءة حفص", "Lecture de Hafs"), text: t("This word was read as in Hafs, not as in Warsh.", "قُرئت هذه الكلمة على رواية حفص، لا على رواية ورش.", "Ce mot a été lu comme dans Hafs, pas comme dans Warsh.") },
+  warsh_reading: { label: t("Warsh reading", "قراءة ورش", "Lecture de Warsh"), text: t("This word was read as in Warsh, not as in Hafs.", "قُرئت هذه الكلمة على رواية ورش، لا على رواية حفص.", "Ce mot a été lu comme dans Warsh, pas comme dans Hafs.") },
   skipped_passage: { label: t("Skipped part", "مقطع متخطّى", "Passage sauté"), text: t("Part of the passage seems to have been skipped from here.", "يبدو أن جزءًا من المقطع تُخطّي من هنا.", "Une partie du passage semble avoir été sautée à partir d'ici.") },
 };
 
-/** What makes a Warsh word differ from Hafs (Riwayat's hafs-forms.json RULES), for a Hafs reading's note. */
+/** What makes a Warsh word differ from Hafs (Riwayat's hafs-forms.json RULES), for a Hafs or Warsh reading's note. */
 export const RULE_LABELS: Record<string, string> = {
   naql: t("Moving the hamza's vowel (naql)", "النقل", "Transfert de la hamza (naql)"),
   ibdal: t("Hamza said as a long vowel (ibdal)", "إبدال الهمزة", "Hamza changée en voyelle longue (ibdal)"),
