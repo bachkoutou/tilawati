@@ -47,6 +47,24 @@ describe("the Hafs reading of a Warsh word", () => {
     expect(take("warsh 1:4", 1, 4, 3)).toEqual([]);
   });
 
+  it("is judged when the engine first locks a few words into the ayah (107:1 أَرَٰٓيْتَ, the user's take, 2026-12-08)", () => {
+    const watch = new RiwayahWatch(FORMS, 4, 40, "final");
+    const p = posteriors("hafs 91:15");
+    watch.add(p);
+    const ms = p.nFrames * 40;
+    const found = [...watch.lock({ surah: 91, ayah: 15, word: 3 }, ms * 0.8), ...watch.finish(ms)];
+    expect(found.map((f) => f.location)).toEqual([{ surah: 91, ayah: 15, word: 1 }]);
+  });
+
+  it("looks back for a skipped word no further than the reciter's last place, in a later ayah too", () => {
+    const watch = new RiwayahWatch({ ...FORMS, "91:16:1": FORMS["91:15:1"] }, 4, 40, "final");
+    const p = posteriors("warsh 91:15");
+    watch.add(p);
+    const ms = p.nFrames * 40;
+    // 91:15 read the Warsh way, then the engine is in 91:16 at once: the frames heard so far are 91:15's.
+    expect([...watch.lock({ surah: 91, ayah: 15, word: 3 }, ms * 0.95), ...watch.lock({ surah: 91, ayah: 16, word: 3 }, ms), ...watch.finish(ms)]).toEqual([]);
+  });
+
   it("is judged once the reciter is two words on, not before", () => {
     const watch = new RiwayahWatch(FORMS, 4, 40, "final");
     const p = posteriors("hafs 91:15");
