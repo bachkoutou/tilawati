@@ -16,8 +16,8 @@
   --pad: clamp(20px, 5vw, 72px);
   --sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --quran: "Amiri Quran", "Amiri", serif;
-  /* The interface's titles: Amiri always. --quran turns into the KFGQPC font on Warsh and Qalun (src/riwayah.ts), whose
-     ف and ق are the Maghribi ones: right in the mushaf, not in «حفص» or «قالون». */
+  /* The interface's titles; --quran is Amiri Quran for the three mushafs too (Warsh's and Qalun's signs: forFont,
+     src/riwayah.ts). */
   --display: "Amiri Quran", "Amiri", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }

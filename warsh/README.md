@@ -12,11 +12,7 @@ service worker keeps it only once Warsh is opened. The test bench `tilawati-v2` 
 - `reference-warsh.json`: the sounds of a Warsh recitation for today's Tilawa v2 model (each Warsh sound mapped to
   the nearest one the model knows), phonemized by the riwayat project. **Every rule is a draft** awaiting the
   reciters.
-- `fonts/kfgqpc-hafs-18.woff2`: the King Fahd Complex's Hafs font (v18, from the same source as the text), for Warsh and
-  Qalun: the Madinah naskh most readers know, drawing the texts' marks (imala and tasheel dots, iqlab, tanwin forms,
-  rosettes); the Complex's Warsh and Qalun fonts are in the Maghribi hand. The three Maghribi-only characters are
-  shown in their Mashreqi form (`forFont`, src/riwayah.ts). Published with credit to KFGQPC.
-- `fonts/scheherazade-new-regular.woff2`: Scheherazade New by SIL (SIL Open Font License, `OFL-Scheherazade-New.txt`),
-  for the page header and number (the KFGQPC font draws every digit as a rosette).
+- The font: Amiri Quran (OFL), the app's own, as for Hafs: the King Fahd Complex's signs are written as it draws them
+  for display (`forFont`, src/riwayah.ts: the wasl alif as ٱ, the open tanwin, the imala dot).
 
-Credits: KFGQPC (the Warsh text), Tilawa (engine and model: MIT, CC BY 4.0), quran-transcript (MIT), SIL.
+Credits: KFGQPC (the Warsh text), Tilawa (engine and model: MIT, CC BY 4.0), quran-transcript (MIT), Amiri Quran (OFL).
