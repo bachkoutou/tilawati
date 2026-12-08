@@ -56,6 +56,20 @@ describe("the Hafs reading of a Warsh word", () => {
     expect(found.map((f) => f.location)).toEqual([{ surah: 91, ayah: 15, word: 1 }]);
   });
 
+  it("hears a word skipped mid-ayah from the last word locked, not from the ayah's start (the code review, 2026-12-08)", () => {
+    const forms = { "2:3:4": FORMS["2:3:2"], "2:3:5": FORMS["2:3:2"] } as Record<string, Form>;
+    const watch = new RiwayahWatch(forms, 4, 40, "final");
+    // The windows as they are set (a skipped word is judged at once, so the pending list is empty after the lock).
+    const starts: [string, number][] = [];
+    const pending = (watch as unknown as { pending: Map<string, { start: number }> }).pending;
+    const set = pending.set.bind(pending);
+    pending.set = (k, p) => (starts.push([k, p.start]), set(k, p));
+    for (const [w, ms] of [[1, 400], [2, 800], [3, 1200]]) watch.lock({ surah: 2, ayah: 3, word: w }, ms);
+    watch.lock({ surah: 2, ayah: 3, word: 7 }, 2800);
+    // 4: the word after the lock on 3, set then as always; 5: skipped, heard from the lock on 3 (not the ayah's start).
+    expect(starts).toEqual([["2:3:4", 0], ["2:3:5", 1200 / 40]]);
+  });
+
   it("looks back for a skipped word no further than the reciter's last place, in a later ayah too", () => {
     const watch = new RiwayahWatch({ ...FORMS, "91:16:1": FORMS["91:15:1"] }, 4, 40, "final");
     const p = posteriors("warsh 91:15");
