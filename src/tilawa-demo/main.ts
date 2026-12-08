@@ -1331,13 +1331,14 @@ function closeIndex() {
 $("btn-index").addEventListener("click", openIndex);
 $("menu-index").addEventListener("click", openIndex);
 $("btn-index-close").addEventListener("click", closeIndex);
-// Paused: ✕ leaves reading mode for the screen with the bar.
-$("btn-close").addEventListener("click", () => {
+// ✕, listening or paused: the take is saved and reading mode left for the screen with the bar, where a new session is
+// chosen (the user's request, 2026-12-08: no «+» while reciting).
+$("btn-close").addEventListener("click", async () => {
+  if (switching) return;
+  if (take) await stop();
   if (!take && document.body.dataset.view === "paused") goHome();
 });
 $("btn-replay").addEventListener("click", () => void replay());
-// Paused: no take to save first, «+» starts the new session itself.
-$("btn-new-take").addEventListener("click", () => (take ? void newTakeNow() : startFresh()));
 
 /** Tilawati: erases a session's saved mistakes, and the running take's if it is that session. */
 function eraseSession(id: string) {
@@ -1666,12 +1667,12 @@ function previewSession() {
   }, () => {});
 }
 
-type Page = "sessions" | "settings" | "about";
+type Page = "sessions" | "settings" | "about" | "mushafs";
 let page: Page | null = null;
 
 function openPage(p: Page) {
   page = p;
-  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = x !== p;
+  for (const x of ["sessions", "settings", "about", "mushafs"] as const) $(`${x}-page`).hidden = x !== p;
   document.body.classList.add("sessions-open");
   if (p === "sessions") void loadQuran().then((q) => renderSessions($("sessions-list"), sessionsDeps(q)), console.error);
   if (p === "settings" && !take) $("lang-note").hidden = true; // the recitation it waited for is over
@@ -1683,7 +1684,7 @@ function closePages() {
   closeIndex();
   if (!page) return;
   page = null;
-  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["sessions", "settings", "about", "mushafs"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   const view = document.body.dataset.view as View;
   if (view === "idle" || view === "ready") show(homeView());
@@ -1695,7 +1696,7 @@ function goHome() {
   closeIndex();
   const view = document.body.dataset.view as View;
   page = null;
-  for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
+  for (const x of ["sessions", "settings", "about", "mushafs"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
   if (view === "listening" || view === "loading" || view === "mic-pending") return markTab();
   show(homeView());
@@ -1703,7 +1704,7 @@ function goHome() {
 
 /** The bar's current tab (settings live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
-  const current = page === "settings" || page === "about" ? "more" : page;
+  const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
   for (const t of ["sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
@@ -1739,6 +1740,7 @@ $("tab-more").addEventListener("click", (e) => {
 $("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
+$("menu-mushafs").addEventListener("click", () => { closeMenu(); openPage("mushafs"); });
 // «ثبّت التطبيق»: the steps at any time, on a phone's browser (not in the app already).
 $("menu-install").hidden = !canInstall();
 $("menu-install").addEventListener("click", () => { closeMenu(); showInstallSheet(); });
