@@ -144,11 +144,11 @@ body:not([data-view="listening"]) .level { display: none; }
 .ayah .ayah-number { opacity: 0.6; }
 .hint { font-size: clamp(17px, 2.2vw, 24px); font-weight: 500; text-align: center; text-wrap: balance; justify-self: center; background: var(--blue); border-radius: 12px; padding: 6px 16px; }
 /* After a take the field shows where it went; the summary below says the rest. */
-body[data-view="stopped"] .verse-wrap { display: none; }
+body[data-view="paused"] .verse-wrap { display: none; }
 
 /* Notes: each confirmed mistake. */
 .notes-wrap { padding-top: 12px; }
-body:not([data-view="listening"], [data-view="stopped"]) .notes-wrap { display: none; }
+body:not([data-view="listening"], [data-view="paused"]) .notes-wrap { display: none; }
 .notes-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .notes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .note { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 12px; background: var(--heat); color: var(--blue-deep); max-width: 100%; }
@@ -171,7 +171,6 @@ body:not([data-view="listening"], [data-view="stopped"]) .notes-wrap { display: 
 .primary-btn { border: 0; background: var(--white); color: var(--blue); }
 .secondary-btn { background: none; border: 1.5px solid var(--white); color: var(--white); }
 .primary-btn:active, .secondary-btn:active { transform: scale(0.98); }
-.stop-icon { width: 11px; height: 11px; background: currentColor; border-radius: 2px; }
 .demo-note { font-size: 13px; opacity: 0.75; text-align: center; }
 .state-content { display: grid; gap: 6px; }
 .state-content h3 { font-size: 24px; font-weight: 650; font-stretch: 86%; line-height: 1.15; }
@@ -332,28 +331,39 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
-/* Tilawati: while reciting, only the mushaf. The list of mistakes waits for Stop. */
-body[data-view="listening"] #notes-wrap { display: none; }
+/* Tilawati: the player (src/player.ts). Its main button: ❚❚ while listening, ▶ once paused; paused, start over and
+   pocket mode wait for the recitation to go on. The notes open from their button, with their count on it. */
+#btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
+body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; }
+body:not([data-view="paused"]) #btn-close { display: none; }
+body[data-view="paused"] .live-mic { opacity: 0.35; }
+.notes-btn { position: relative; }
+.notes-btn:disabled { opacity: 0.45; }
+.notes-btn[aria-expanded="true"] { background: var(--white); color: var(--blue); }
+.notes-count:not(:empty) {
+  position: absolute; inset-block-start: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; background: #b3261e; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
 
 /* Tilawati focus mode: during a take the mushaf fills the screen. The header goes, the place shrinks to one thin
    line above the page, and a small player of round buttons sits under it. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .top,
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #status { display: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
-body[data-view="listening"] .hero { height: 100svh; }
-body[data-view="listening"] :is(.strip, footer) { display: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .dock { padding-top: 4px; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .layer { padding-block: 0; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf { inset: 26px 0 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .top,
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) #status { display: none; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
+body:is([data-view="listening"], [data-view="paused"]) .hero { height: 100svh; }
+body:is([data-view="listening"], [data-view="paused"]) :is(.strip, footer) { display: none; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .dock { padding-top: 4px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .layer { padding-block: 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .mushaf { inset: 26px 0 0; }
 /* The whole page shows: no fade at its top and bottom. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf.leaning canvas { mask-image: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { min-height: 26px; padding-inline-end: 0; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .level { height: 18px; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { font-size: 14px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .mushaf.leaning canvas { mask-image: none; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place-row { min-height: 26px; padding-inline-end: 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .level { height: 18px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place { font-size: 14px; }
 
-#view-listening, #view-stopped, #view-ready { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#view-listening, #view-ready { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 #view-listening .live-text { display: none; }
 #view-listening .live-mic { width: 30px; height: 30px; }
 #view-listening .live-mic svg { width: 16px; height: 16px; }
@@ -369,9 +379,8 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
 .diag-text { width: 100%; font: 12px/1.4 ui-monospace, monospace; direction: ltr; border-radius: 10px; padding: 8px; }
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
-.round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
 .round-btn svg { width: 20px; height: 20px; }
-#view-stopped .summary, #view-ready .summary { font-size: 15px; flex: 1; }
+#view-ready .summary { font-size: 15px; flex: 1; }
 
 /* Tilawati: sessions. */
 .sessions-page {
@@ -381,6 +390,41 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
   display: grid; align-content: start; gap: 16px;
 }
 body.sessions-open { overflow: hidden; }
+
+/* Tilawati: the index (src/mushaf-index.ts), above everything, its list scrolling under its tabs. */
+.index-btn {
+  flex: none; display: grid; place-items: center; width: 30px; height: 26px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--white); cursor: pointer;
+}
+.index-btn:active { background: rgb(255 255 255 / 0.12); }
+.index-page {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 12px;
+  background: var(--blue-deep); color: var(--white);
+  padding: max(14px, env(safe-area-inset-top)) var(--pad) 0;
+}
+.index-page[hidden] { display: none; }
+body.index-open { overflow: hidden; }
+.index-head { display: flex; align-items: center; justify-content: space-between; }
+.index-head h2 { font-size: 26px; }
+.index-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: rgb(252 251 247 / 0.08); }
+.index-tabs button { flex: 1; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--white); font-size: 15px; font-weight: 600; }
+.index-tabs button[aria-selected="true"] { background: var(--gold); color: var(--blue-deep); }
+.index-tabs button[hidden] { display: none; }
+.index-hint { font-size: 13px; opacity: 0.75; }
+.index-list {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; display: grid; align-content: start;
+  gap: 6px; padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.index-entry {
+  width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid rgb(252 251 247 / 0.14); border-radius: 12px; background: rgb(252 251 247 / 0.05);
+  color: var(--white); text-align: start; cursor: pointer;
+}
+.index-entry:active { background: rgb(227 194 122 / 0.15); }
+.index-num { font-size: 13px; opacity: 0.7; text-align: center; }
+.index-label { font: 400 21px/1.6 var(--quran); color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.index-detail { font-size: 12px; opacity: 0.75; white-space: nowrap; }
+.index-group { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--gold); }
 .sessions-head { display: flex; align-items: center; justify-content: space-between; }
 .sessions-head h2 { font-size: 26px; }
 .sessions-list { list-style: none; display: grid; gap: 12px; }
@@ -484,10 +528,11 @@ main { min-height: 100svh; }
 }
 .tab[aria-current="page"] { color: var(--gold); background: rgb(227 194 122 / 0.14); }
 .tab:active { transform: scale(0.96); }
-body:is([data-view="listening"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
+/* Paused stays in reading mode, like listening: the bar comes back with the player's ✕ (src/player.ts). */
+body:is([data-view="listening"], [data-view="paused"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
 
 /* Room for the bar under the player, and under the pages. */
-body:not([data-view="listening"]) .hero { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 10px); }
+body:not([data-view="listening"], [data-view="paused"]) .hero { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 10px); }
 body[data-view="ready"] .hero { height: 100svh; }
 .sessions-page { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 24px); z-index: 60; }
 body[data-view="ready"] .hint { display: none; }
@@ -521,10 +566,10 @@ body[data-view="ready"] .hint { display: none; }
 
 /* Tilawati: reading mode, one flat green from top to bottom, and nothing of the book over the surah line: the
    mushaf is clipped to its box (no cover edge or fade above the page), and the line is kept on its own layer. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) main { background: var(--blue-deep); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) main { background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
 
 /* Tilawati: technical details, collapsed until asked for. */
 details.settings-card > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
@@ -563,7 +608,8 @@ details.settings-card:not([open]) { gap: 0; }
   background: var(--gold); color: var(--blue-deep); font: 700 12px/1.5 var(--sans); letter-spacing: .01em; cursor: pointer;
 }
 .top .beta-pill { margin-top: 2px; }
-.place-row .beta-pill { margin-inline-start: auto; }
+.place-row .index-btn { margin-inline-start: auto; }
+.place-row .index-btn + .beta-pill { margin-inline-start: 8px; }
 .experimental-note {
   margin: auto; max-width: min(340px, calc(100vw - 40px)); padding: 16px 18px; border: 1px solid var(--gold);
   border-radius: 14px; background: var(--blue-deep); color: var(--white); line-height: 1.6;
@@ -582,17 +628,7 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome-head { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 24px 20px 0; }
 .welcome-logo { flex: none; width: 56px; height: 56px; border-radius: 14px; }
 .welcome-name { font: 400 38px/1.6 var(--quran); color: var(--gold); transform: translateY(-4px); }
-.welcome-langs { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 18px 16px 0; color: rgb(252 251 247 / 0.7); }
-.welcome-langs svg { flex: none; margin-inline-end: 2px; }
-.welcome-langs label { cursor: pointer; }
-.welcome-langs input { position: absolute; opacity: 0; pointer-events: none; }
-.welcome-langs span {
-  display: block; padding: 5px 12px; border: 1px solid rgb(252 251 247 / 0.25); border-radius: 999px;
-  font-size: 14px; line-height: 1.4; color: var(--white);
-}
-.welcome-langs input:checked + span { border-color: var(--gold); background: var(--gold); color: var(--blue-deep); font-weight: 650; }
-.welcome-langs input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
-.welcome:focus { outline: none; } /* it takes the focus on opening (autofocus), so no language looks picked */
+.welcome:focus { outline: none; } /* it takes the focus on opening (autofocus), so no card looks picked */
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
 /* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
 .welcome-view { overflow: hidden; }
@@ -604,14 +640,30 @@ details.settings-card:not([open]) { gap: 0; }
 }
 .welcome .welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
 .welcome-slide p { font-size: 17px; line-height: 1.7; }
-.welcome-choice { display: grid; gap: 10px; }
-.welcome-wait { margin-top: 12px; color: var(--gold); font-size: 14px; }
-.welcome-choice label.check {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.5;
-  border: 1px solid rgb(252 251 247 / 0.2); border-radius: 12px; cursor: pointer;
+.welcome-wait { margin: 0 24px 18px; color: var(--gold); font-size: 14px; text-align: center; }
+/* The language and the mushaf: one card each, the one in use outlined in gold. */
+.welcome-step[data-step="lang"], .welcome-step[data-step="mushaf"] { padding: 22px 20px 22px; }
+.welcome .welcome-step-title { max-width: none; margin: 0 0 16px; font-size: 18px; line-height: 1.6; font-weight: 600; color: var(--gold); text-align: center; }
+.welcome-lang-title span { display: block; }
+.welcome-lang-title span + span { font-size: 15px; font-weight: 500; opacity: 0.85; }
+.welcome-cards { display: grid; gap: 12px; }
+.welcome-card {
+  position: relative; display: grid; justify-items: center; gap: 2px; width: 100%; padding: 16px 18px;
+  border: 1px solid rgb(252 251 247 / 0.22); border-radius: 16px; background: rgb(255 255 255 / 0.04);
+  color: var(--white); text-align: center; cursor: pointer; transition: border-color .15s, background .15s, transform .15s;
 }
-.welcome-choice label.check:has(input:checked) { border-color: var(--gold); background: rgb(227 194 122 / 0.08); }
-.welcome-choice input { flex: none; width: 20px; height: 20px; accent-color: var(--gold); }
+.welcome-card:active { transform: scale(0.98); }
+.welcome-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(227 194 122 / 0.1); }
+.lang-card .card-title { font-size: 21px; font-weight: 600; line-height: 1.5; }
+.mushaf-card .card-title { font: 400 34px/1.5 var(--quran); color: var(--gold); }
+.mushaf-card .card-chain { font: 400 20px/1.6 var(--quran); }
+.mushaf-card .card-tr { font-size: 13px; opacity: 0.75; }
+.mushaf-card .card-tr:empty { display: none; }
+.card-badge {
+  position: absolute; inset-block-start: 10px; inset-inline-end: 12px; padding: 1px 9px; border-radius: 999px;
+  border: 1px solid rgb(227 194 122 / 0.6); color: var(--gold); font-size: 12px; line-height: 1.6;
+}
 .welcome-dots { display: flex; justify-content: center; gap: 8px; padding: 6px 0 2px; }
 .welcome-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .3); transition: background .2s, transform .2s; }
 .welcome-dots span.current { background: var(--gold); transform: scale(1.25); }

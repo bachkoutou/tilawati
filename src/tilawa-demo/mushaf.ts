@@ -14,7 +14,7 @@ import "./mushaf.css";
 import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
-import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, blank as paper, FONT, HEAD_FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
 import type { PageRequest } from "./mushaf/pages.worker";
@@ -108,6 +108,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
     document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}),
+    document.fonts.load(`100px ${HEAD_FONT}`, "١").catch(() => {}),
   ]);
   stage.append(root);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

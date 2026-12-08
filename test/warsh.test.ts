@@ -44,13 +44,20 @@ describe("the Warsh mushaf", () => {
     for (const a of ref.ayahs) expect(text.get(`${a.s}:${a.a}`)?.words, `${a.s}:${a.a}`).toEqual(a.w);
   });
 
-  it("draws the mushaf in Scheherazade New (Amiri Quran lacks marks of the Warsh text) with Warsh's basmala", async () => {
+  it("draws the mushaf in the King Fahd Complex's Warsh font (its classic marks: the imala dot under the letter) with Warsh's basmala", async () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
-    expect(page.FONT).toBe('"Scheherazade New"');
+    expect(page.FONT).toBe('"KFGQPC Warsh"');
     // The pages worker loads this file under FONT's name: the font the main thread measures and lights words with.
-    expect(page.FONT_FILE).toBe("/warsh/fonts/scheherazade-new-regular.woff2");
-    expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!.replace(/^\/warsh/, ""))).length).toBeGreaterThan(100_000);
+    expect(page.FONT_FILE).toBe("/warsh/fonts/kfgqpc-warsh-10.woff2");
+    expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!.replace(/^\/warsh/, ""))).length).toBeGreaterThan(80_000);
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
+  });
+
+  it("ends an ayah with its number alone, which the KFGQPC font draws in the mushaf's rosette; the header and the page number in Scheherazade New, plain digits", async () => {
+    const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
+    expect(page.ayahEnd(17)).toBe("١٧");
+    expect(page.HEAD_FONT).toBe('"Scheherazade New"');
+    expect(page.HEAD_FONT_FILE).toBe("/warsh/fonts/scheherazade-new-regular.woff2");
   });
 
   it("numbers al-Fatiha as the Warsh mushaf: the basmala unnumbered, then 1 to 7 (the engine counts the basmala as 1:1)", async () => {

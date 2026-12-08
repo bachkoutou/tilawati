@@ -46,12 +46,17 @@ export function chooseRiwayah(r: Riwayah): void {
 /** Where the chosen riwayah's copy of a fixed-name file is: Warsh's under /warsh/, Qalun's under /qalun/. */
 export const dataUrl = (file: string): string => (KFGQPC ? `/${RIWAYAH}${file}` : file);
 
-/** The KFGQPC text's font (Scheherazade New, kept once, with Warsh's files), for the mushaf and the text outside it. */
-export const KFGQPC_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
+/** The KFGQPC text's own font, the King Fahd Complex's for that riwayah (the user's request, 2026-12-07: the mushaf's
+ * classic marks, such as the imala dot under the letter, which Scheherazade New barely draws), for the mushaf and the
+ * text outside it; published with credit to KFGQPC (the user's decision, 2026-12-03). */
+export const KFGQPC_FAMILY = RIWAYAH === "qalun" ? "KFGQPC Qaloon" : "KFGQPC Warsh";
+export const KFGQPC_FONT = RIWAYAH === "qalun" ? "/qalun/fonts/kfgqpc-qaloon-10.woff2" : "/warsh/fonts/kfgqpc-warsh-10.woff2";
+/** Scheherazade New, for what the KFGQPC fonts would turn into rosettes: plain numbers (the mushaf page's header). */
+export const KFGQPC_HEAD_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
 
 /**
  * Marks the page with the chosen riwayah (html[data-riwayah]) and hides what belongs to the others ([data-only]: the
- * riwayat it is for, space-separated). Warsh and Qalun: the Quran's text outside the mushaf in Scheherazade New
+ * riwayat it is for, space-separated). Warsh and Qalun: the Quran's text outside the mushaf in the KFGQPC font
  * (fetched only then: a font is loaded when used).
  */
 export function markPage(doc: Document): void {
@@ -59,9 +64,10 @@ export function markPage(doc: Document): void {
   for (const el of doc.querySelectorAll<HTMLElement>("[data-only]")) el.hidden = !el.dataset.only!.split(" ").includes(RIWAYAH);
   if (!KFGQPC) return;
   const style = doc.createElement("style");
-  style.textContent = `@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(${KFGQPC_FONT}) format("woff2"); }`;
+  style.textContent = `@font-face { font-family: "${KFGQPC_FAMILY}"; font-display: swap; src: url(${KFGQPC_FONT}) format("woff2"); }
+@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(${KFGQPC_HEAD_FONT}) format("woff2"); }`;
   doc.head.append(style);
-  doc.documentElement.style.setProperty("--quran", '"Scheherazade New", serif');
+  doc.documentElement.style.setProperty("--quran", `"${KFGQPC_FAMILY}", serif`);
 }
 
 /**
@@ -80,5 +86,5 @@ export const ayahNumber = (surah: number, ayah: number): number => Math.max(1, s
 export async function keepForOffline(get: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<void> {
   if (!KFGQPC) return;
   const files = ["/quran.json", "/mushaf.json", "/field.json", "/quran-text.txt", "/phonemes.txt", `/reference-${RIWAYAH}.json`, ...(WARSH ? ["/hafs-forms.json", "/madd-sites.json"] : [])];
-  await Promise.all([...files.map(dataUrl), KFGQPC_FONT].map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
+  await Promise.all([...files.map(dataUrl), KFGQPC_FONT, KFGQPC_HEAD_FONT].map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
 }

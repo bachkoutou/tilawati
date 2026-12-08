@@ -7,15 +7,22 @@
  */
 
 import { hidden } from "../../hifz";
-import { KFGQPC, KFGQPC_FONT, shownAyah } from "../../riwayah";
+import { KFGQPC, KFGQPC_FAMILY, KFGQPC_FONT, KFGQPC_HEAD_FONT, shownAyah } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
-// Warsh and Qalun: Scheherazade New, which draws every mark of the KFGQPC Warsh text (Amiri Quran lacks ٞ and ے).
-export const FONT = KFGQPC ? '"Scheherazade New"' : '"Amiri Quran"';
+// Warsh and Qalun: the King Fahd Complex's own font for that text, with the mushaf's classic marks (Amiri Quran lacks
+// ٞ and ے; Scheherazade New draws the imala mark as a faint hollow diamond).
+export const FONT = KFGQPC ? `"${KFGQPC_FAMILY}"` : '"Amiri Quran"';
 /** The KFGQPC text's font file (warsh/data/fonts, served under /warsh/), for the page and the pages worker; Hafs's
  * comes from @fontsource. */
 export const FONT_FILE = KFGQPC ? KFGQPC_FONT : null;
+/** The page's header (surah, juz) and number: the KFGQPC fonts draw every Arabic digit as an ayah's rosette, so
+ * Warsh and Qalun print them in Scheherazade New (kept with Warsh's files), plain. */
+export const HEAD_FONT = KFGQPC ? '"Scheherazade New"' : FONT;
+export const HEAD_FONT_FILE = KFGQPC ? KFGQPC_HEAD_FONT : null;
+/** An ayah's end: ۝ and its number (Amiri Quran), or the number alone, which the KFGQPC font draws in its rosette. */
+export const ayahEnd = (n: number) => (KFGQPC ? arabicDigits(n) : `۝${arabicDigits(n)}`);
 
 const INK = "#1f1a12";
 const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
@@ -201,7 +208,7 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     ws.forEach((text, w) => run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }));
     const shown = shownAyah(surah, ayah);
     if (!shown) continue; // the Warsh build: al-Fatiha's basmala has no number
-    const end = `۝${arabicDigits(shown)}`;
+    const end = ayahEnd(shown);
     run.push({ text: end, k: `${a}:end`, a, end: true, w: width(end), code: index * 256 + 255 });
   }
   for (const b of blocks) if (b.kind === "run") all.push(...b.tokens);
@@ -409,7 +416,7 @@ function paintBase(lay: Layout, scale: number): Canvas {
   g.textBaseline = "alphabetic";
   // Header: the surah at the right, the juz at the left.
   g.fillStyle = COBALT;
-  g.font = `31px ${FONT}`;
+  g.font = `31px ${HEAD_FONT}`;
   g.fillText(lay.head[0], 940, 70);
   g.textAlign = "left";
   g.fillText(lay.head[1], 60, 70);
@@ -417,7 +424,7 @@ function paintBase(lay: Layout, scale: number): Canvas {
   // The page number in a small medallion.
   star(g, PW / 2, 1418, 34, 12, 0.84); g.fillStyle = PAPER; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke();
   g.beginPath(); g.arc(PW / 2, 1418, 24, 0, Math.PI * 2); g.strokeStyle = COBALT; g.lineWidth = 1.4; g.stroke();
-  g.textAlign = "center"; g.font = `30px ${FONT}`; g.fillStyle = COBALT;
+  g.textAlign = "center"; g.font = `30px ${HEAD_FONT}`; g.fillStyle = COBALT;
   g.fillText(lay.number, PW / 2, 1428);
   g.textAlign = "right";
 

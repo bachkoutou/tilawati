@@ -36,17 +36,22 @@
     <!-- The app is in beta (the user's decision, 2026-12-04): «تجريبي» after the name and in the bar above the page. -->
     <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">تلاوتي في مرحلة تجريبية. وأحكام ورش وقالون مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->
-    <dialog id="welcome" class="welcome" aria-labelledby="welcome-1" tabindex="-1" autofocus>
+    <dialog id="welcome" class="welcome" aria-labelledby="welcome-lang-title" tabindex="-1" autofocus>
       <div class="welcome-head">
         <img class="welcome-logo" src="/icon-192.png" alt="" width="56" height="56" />
         <p class="welcome-name" lang="ar">تلاوتي</p>
       </div>
-      <form class="welcome-langs" onsubmit="return false" aria-label="اللغة" data-i18n-label="language">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c2.6 2.6 4 6 4 9.5s-1.4 6.9-4 9.5c-2.6-2.6-4-6-4-9.5s1.4-6.9 4-9.5z" /></svg>
-        <label><input type="radio" name="welcome-lang" value="ar" /><span lang="ar">العربية</span></label>
-        <label><input type="radio" name="welcome-lang" value="en" /><span lang="en">English</span></label>
-        <label><input type="radio" name="welcome-lang" value="fr" /><span lang="fr">Français</span></label>
-      </form>
+      <!-- 1. The language, in cards, each in its own language. -->
+      <section class="welcome-step" data-step="lang">
+        <h2 id="welcome-lang-title" class="welcome-step-title welcome-lang-title"><span lang="ar" dir="rtl">اختر لغتك</span><span lang="en" dir="ltr">Choose your language</span><span lang="fr" dir="ltr">Choisissez votre langue</span></h2>
+        <div class="welcome-cards">
+          <button class="welcome-card lang-card" type="button" data-value="ar" lang="ar" aria-pressed="false"><span class="card-title">العربية</span></button>
+          <button class="welcome-card lang-card" type="button" data-value="en" lang="en" aria-pressed="false"><span class="card-title">English</span></button>
+          <button class="welcome-card lang-card" type="button" data-value="fr" lang="fr" aria-pressed="false"><span class="card-title">Français</span></button>
+        </div>
+      </section>
+      <!-- 2. What the app is for, in slides (skippable). -->
+      <section class="welcome-step" data-step="slides" hidden>
       <div class="welcome-view">
       <div class="welcome-track">
         <section class="welcome-slide">
@@ -61,23 +66,32 @@
           <h2 data-i18n="welcome-3">عونٌ على الحفظ، لا على التجويد.</h2>
           <p data-i18n="welcome-3-detail">لا يحكم على التجويد ولا على دقائق الأداء؛ يعينك على مراجعة حفظك.</p>
         </section>
-        <section class="welcome-slide">
-          <h2 data-i18n="welcome-4">اختر مصحفك.</h2>
-          <form class="welcome-choice" onsubmit="return false">
-            <label class="check"><input type="radio" name="welcome-riwayah" value="hafs" /> <span data-i18n="riwayah-hafs">رواية حفص عن عاصم</span></label>
-            <label class="check"><input type="radio" name="welcome-riwayah" value="warsh" /> <span data-i18n="riwayah-warsh">رواية ورش عن نافع من طريق الأزرق (تجريبي)</span></label>
-            <label class="check"><input type="radio" name="welcome-riwayah" value="qalun" /> <span data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط (تجريبي)</span></label>
-          </form>
-          <p class="welcome-wait" data-i18n="welcome-wait" hidden>يُغيَّر المصحف واللغة بعد انتهاء التلاوة.</p>
-        </section>
       </div>
       </div>
-      <div class="welcome-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="welcome-dots" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="welcome-actions">
         <button class="welcome-skip secondary-btn" type="button" data-i18n="welcome-skip">تخطٍّ</button>
         <button class="welcome-next primary-btn" type="button" data-i18n="welcome-next">التالي</button>
-        <button class="welcome-start primary-btn" type="button" data-i18n="welcome-start" hidden>ابدأ</button>
       </div>
+      </section>
+      <!-- 3. The mushaf, in cards: the riwayah in the mushaf's font, then its chain. -->
+      <section class="welcome-step" data-step="mushaf" hidden>
+        <h2 class="welcome-step-title" data-i18n="welcome-4">اختر مصحفك.</h2>
+        <div class="welcome-cards">
+          <button class="welcome-card mushaf-card" type="button" data-value="hafs" aria-pressed="false">
+            <span class="card-title" lang="ar">حفص</span><span class="card-chain" lang="ar">عن عاصم</span><span class="card-tr" data-i18n="card-hafs"></span>
+          </button>
+          <button class="welcome-card mushaf-card" type="button" data-value="warsh" aria-pressed="false">
+            <span class="card-badge" data-i18n="experimental">تجريبي</span>
+            <span class="card-title" lang="ar">ورش</span><span class="card-chain" lang="ar">عن نافع من طريق الأزرق</span><span class="card-tr" data-i18n="card-warsh"></span>
+          </button>
+          <button class="welcome-card mushaf-card" type="button" data-value="qalun" aria-pressed="false">
+            <span class="card-badge" data-i18n="experimental">تجريبي</span>
+            <span class="card-title" lang="ar">قالون</span><span class="card-chain" lang="ar">عن نافع من طريق أبي نشيط</span><span class="card-tr" data-i18n="card-qalun"></span>
+          </button>
+        </div>
+      </section>
+      <p class="welcome-wait" data-i18n="welcome-wait" hidden>يُغيَّر المصحف واللغة بعد انتهاء التلاوة.</p>
     </dialog>
     <div id="app">
       <main>
@@ -111,6 +125,8 @@
               <div class="place-row">
                 <p id="place" class="place" data-i18n="listening">جارٍ الاستماع</p>
                 <span id="level" class="level" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+                <!-- The index (src/mushaf-index.ts): at the top, so the bar stays clear. -->
+                <button id="btn-index" class="index-btn" type="button" aria-label="الفهرس" data-i18n-label="index" title="الفهرس" data-i18n-title="index"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /><path d="M8.5 8h7M8.5 11.5h5" /></svg></button>
                 <button class="beta-pill" type="button" popovertarget="experimental-note" data-i18n="experimental">تجريبي</button>
               </div>
               <div class="verse-wrap">
@@ -175,20 +191,37 @@
               </div>
               <!-- Tilawati: a small player under the mushaf. -->
               <div class="listen-actions">
+                <!-- Paused only: back to the screen with the bar (src/player.ts). -->
+                <button id="btn-close" class="round-btn" type="button" aria-label="إغلاق" data-i18n-label="close" title="إغلاق" data-i18n-title="close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
                 <button id="btn-replay" class="round-btn" type="button" aria-label="أعد من البداية" data-i18n-label="replay" title="أعد من البداية" data-i18n-title="replay"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg></button>
-                <button id="btn-stop" class="round-btn round-main" type="button" aria-label="إيقاف" data-i18n-label="stop" title="إيقاف" data-i18n-title="stop"><span class="stop-icon" aria-hidden="true"></span></button>
+                <!-- Pauses and continues on the same screen (src/player.ts): ❚❚ while listening, ▶ once paused. -->
+                <button id="btn-stop" class="round-btn round-main" type="button" data-state="listening" aria-label="إيقاف مؤقت" data-i18n-label="pause" title="إيقاف مؤقت" data-i18n-title="pause"><svg class="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2" /><rect x="14" y="4" width="4.5" height="16" rx="1.2" /></svg><svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg></button>
                 <button id="btn-new-take" class="round-btn" type="button" aria-label="احفظ وابدأ جلسة جديدة" data-i18n-label="new-take" title="احفظ وابدأ جلسة جديدة" data-i18n-title="new-take"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+                <!-- The session's notes: they open from here, never by themselves (src/player.ts). -->
+                <button id="btn-notes" class="round-btn notes-btn" type="button" aria-expanded="false" aria-controls="notes-wrap" aria-label="تستحق المراجعة" data-i18n-label="notes-title" title="تستحق المراجعة" data-i18n-title="notes-title" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg><span class="notes-count" aria-hidden="true"></span></button>
                 <button id="btn-erase" class="round-btn erase-btn" type="button" aria-label="امسح أخطاء الجلسة" data-i18n-label="erase" title="امسح أخطاء الجلسة" data-i18n-title="erase"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9L4 15a2 2 0 0 1 0-2.8L13.2 3a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L11 19" /><path d="M8.5 9.5l6 6" /></svg></button>
                 <button id="btn-hifz" class="round-btn" type="button" aria-pressed="false" aria-label="وضع الحفظ: أخفِ الكلمات حتى تقرأها" data-i18n-label="hifz-label" title="وضع الحفظ" data-i18n-title="hifz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg></button>
                 <button id="btn-pocket" class="round-btn" type="button" aria-label="وضع الجيب" data-i18n-label="pocket" title="وضع الجيب" data-i18n-title="pocket"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg></button>
               </div>
             </div>
 
-            <div id="view-stopped" class="view" hidden>
-              <p id="summary" class="summary"></p>
-            </div>
           </div>
         </div>
+
+        <!-- The index (src/mushaf-index.ts): a surah, a juz', or (Warsh, Qalun) an eighth of a hizb, to start from. -->
+        <section id="index-page" class="index-page" aria-labelledby="index-title" hidden>
+          <header class="index-head">
+            <h2 id="index-title" data-i18n="index">الفهرس</h2>
+            <button id="btn-index-close" class="round-btn" type="button" aria-label="إغلاق" data-i18n-label="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          </header>
+          <div class="index-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="surahs" data-i18n="index-surahs">السور</button>
+            <button type="button" role="tab" data-tab="juz" data-i18n="index-juz">الأجزاء</button>
+            <button type="button" role="tab" data-tab="athman" data-i18n="index-athman" hidden>الأثمان</button>
+          </div>
+          <p class="index-hint" data-i18n="index-hint">اختر موضعًا لتبدأ منه جلسة جديدة.</p>
+          <ol class="index-list"></ol>
+        </section>
 
         <section id="sessions-page" class="sessions-page" aria-labelledby="sessions-title" hidden>
           <header class="sessions-head">
@@ -219,8 +252,8 @@
         </div>
         <p class="feedback-note" data-i18n="feedback-note">على GitHub، بحساب فيه. لا يُرسَل شيء من التطبيق.</p>
         <p class="about-author" data-i18n-html="author">صنعه <bdi>Anis Berejeb</bdi></p>
-        <p class="about-links" data-only="warsh" data-i18n-html="credits-warsh" hidden>نص رواية ورش من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>
-        <p class="about-links" data-only="qalun" data-i18n-html="credits-qalun" hidden>نص رواية قالون من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» من SIL (OFL).</p>
+        <p class="about-links" data-only="warsh" data-i18n-html="credits-warsh" hidden>نص رواية ورش وخطّها من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» لرأس الصفحة من SIL (OFL).</p>
+        <p class="about-links" data-only="qalun" data-i18n-html="credits-qalun" hidden>نص رواية قالون وخطّها من مجمع الملك فهد لطباعة المصحف الشريف، ونطقها من مشروع <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">روايات</a> (مسودة يراجعها الشيوخ). خط «شهرزاد» لرأس الصفحة من SIL (OFL).</p>
         <p class="about-links"><a href="https://bachkoutou.github.io/tilawati/" target="_blank" rel="noopener" data-i18n="project-page">صفحة المشروع</a> · <a href="https://github.com/bachkoutou/tilawati" target="_blank" rel="noopener" data-i18n="code-on-github">الشيفرة على GitHub</a></p>
         <h3 class="sister-title" data-i18n="other-projects">مشاريعنا الأخرى</h3>
         <a class="sister" href="https://bachkoutou.github.io/riwayat/" target="_blank" rel="noopener"><img src="/riwayat-icon.png" alt="" width="52" height="52"><span><b lang="ar">روايات</b><small data-i18n="riwayat-about">نعلّم البرنامج روايتي ورش وقالون، والقرّاء المتقنون هم المرجع.</small></span></a>
@@ -307,6 +340,7 @@
           <li class="tab-more-wrap">
             <button id="tab-more" class="tab" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg><span data-i18n="more">المزيد</span></button>
             <div id="more-menu" class="more-menu" role="menu" hidden>
+              <button id="menu-index" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /><path d="M8.5 8h7M8.5 11.5h5" /></svg><span data-i18n="index">الفهرس</span></button>
               <button id="menu-reading" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></svg><span data-i18n="reading">القراءة</span></button>
               <button id="menu-settings" type="button" role="menuitem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span data-i18n="settings">الإعدادات</span></button>
               <button id="menu-install" type="button" role="menuitem" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" /><path d="M5 19h14" /></svg><span data-i18n="install">ثبّت التطبيق</span></button>
