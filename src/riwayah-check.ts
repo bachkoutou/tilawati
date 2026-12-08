@@ -129,6 +129,9 @@ export class RiwayahWatch {
   onJudge?: (key: string, margin: number | null, layer: string) => void;
   /** The furthest word locked in the current ayah: a pause judges up to it, not the word after (not said yet). */
   private lastWord = 0;
+  /** The frame of the last lock, and of the last lock before this ayah: a skipped word's audio is after it. */
+  private lastFrame = 0;
+  private ayahFrom = 0;
   private heardTo = 0;
 
   constructor(private readonly forms: Record<string, Form>, private readonly margin = MARGIN, private readonly frameMs = 40, readonly layer: Layer = LAYER, private readonly hamzaMargin = MARGIN_HAMZA, private readonly skip: Set<string> = SKIP_RULES) {}
@@ -178,17 +181,23 @@ export class RiwayahWatch {
       this.ayah = ayah;
       this.locks.clear();
       this.lastWord = 0;
+      this.ayahFrom = this.lastFrame;
     }
+    // The words since the last lock too: the engine often locks first a few words into an ayah (107:1 أَرَٰٓيْتَ went
+    // unjudged, the user's take, 2026-12-08). Their audio comes after the reciter's last place.
+    const from = Math.min(at.word - 1, this.lastWord + 1);
     this.lastWord = Math.max(this.lastWord, at.word);
     if (!this.locks.has(at.word)) this.locks.set(at.word, frame);
-    for (const w of [at.word - 1, at.word, at.word + 1]) {
+    this.lastFrame = frame;
+    for (let w = from; w <= at.word + 1; w++) {
       const word = { surah: at.surah, ayah: at.ayah, word: w };
       const k = keyOf(word);
       if (w < 1 || !this.forms[k] || this.judged.has(k) || this.pending.has(k)) continue;
       const rule = this.forms[k][4];
       if (rule && this.skip.has(rule)) continue;
       const first = Math.min(this.locks.get(w - 1) ?? Infinity, this.locks.get(w) ?? Infinity, frame);
-      this.pending.set(k, { at: word, start: Math.max(0, first - BEFORE) });
+      const skipped = w < at.word - 1 && !this.locks.has(w);
+      this.pending.set(k, { at: word, start: skipped ? this.ayahFrom : Math.max(0, first - BEFORE) });
     }
     out.push(...this.judge((p) => p.at.word <= at.word - 2, frame));
     return out;
@@ -241,7 +250,7 @@ export class RiwayahWatch {
 
   /** Forgets the frames no word in play needs. */
   private trim(now: number) {
-    let keep = now - 100;
+    let keep = Math.min(now - 100, this.lastFrame); // a word skipped next is heard from the last lock on
     for (const p of this.pending.values()) keep = Math.min(keep, p.start);
     for (const rows of [this.rows.early, this.rows.final]) for (const f of rows.keys()) if (f < keep) rows.delete(f);
   }
