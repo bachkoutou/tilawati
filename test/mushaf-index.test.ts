@@ -70,10 +70,12 @@ describe("the index page", () => {
     document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
   });
 
-  it("opens from a button at the top of reading mode and from the More menu, not from the bar", () => {
+  it("opens from a button at the top of reading mode and from the bar, second after ▶; the sessions move to More", () => {
     expect(document.querySelector(".place-row #btn-index")).not.toBeNull();
-    expect(document.querySelector("#more-menu #menu-index")).not.toBeNull();
-    expect(document.querySelector("#tabbar #btn-index, #tabbar [data-index]")).toBeNull();
+    const bar = [...document.querySelectorAll("#tabbar > ul > li > button")].map((b) => b.id);
+    expect(bar).toEqual(["tab-play", "tab-index", "tab-new", "tab-more"]);
+    expect(document.querySelector("#more-menu #menu-index")).toBeNull();
+    expect(document.querySelector("#more-menu #menu-sessions")).not.toBeNull();
   });
 
   it("shows its tabs, the athman only where there are some, and a choice calls back with its place", async () => {
