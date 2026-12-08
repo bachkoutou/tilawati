@@ -95,3 +95,31 @@ describe("paused (the user's feedback, 2026-12-07)", () => {
     expect(main).toContain('t("Paused", "متوقّف مؤقتًا", "En pause")');
   });
 });
+
+describe("the code review's points (2026-12-08)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+
+  it("«+» while paused starts a new session (there is no take to save first)", () => {
+    expect(main).toContain('$("btn-new-take").addEventListener("click", () => (take ? void newTakeNow() : startFresh()));');
+  });
+
+  it("keeps each take's notes apart: the engine numbers its notes from 1 again in every take", () => {
+    expect(main).toMatch(/private readonly tag = `t\$\{\+\+RecitationView\.takes\}:`;/);
+    expect(main).not.toContain("CSS.escape(e.id)");
+    expect(main).toContain("CSS.escape(this.tag + e.id)");
+  });
+
+  it("draws the index over the bar, and closes it when a take starts or a page opens", () => {
+    expect(css).toMatch(/\.index-page \{\n  position: fixed; inset: 0; z-index: 75;/);
+    expect(main).toMatch(/function startFresh\([^)]*\) \{\n  closeIndex\(\);/);
+    expect(main).toMatch(/function closePages\(\) \{\n  closeIndex\(\);/);
+    expect(main).toMatch(/function goHome\(\) \{\n  closeIndex\(\);/);
+  });
+
+  it("keeps the place chosen in the index for a retry and for continuing after a pause", () => {
+    expect(main).toContain("lastStart = { passage, sessionId, at };");
+    expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));');
+    expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at)");
+  });
+});
