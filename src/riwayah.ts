@@ -46,21 +46,17 @@ export function chooseRiwayah(r: Riwayah): void {
 /** Where the chosen riwayah's copy of a fixed-name file is: Warsh's under /warsh/, Qalun's under /qalun/. */
 export const dataUrl = (file: string): string => (KFGQPC ? `/${RIWAYAH}${file}` : file);
 
-/** The KFGQPC text's font: the King Fahd Complex's Hafs font (v18), the Madinah naskh everyone reads, for the mushaf and
- * the text outside it. Its encoding is the Warsh and Qalun texts' own, so it draws their marks: the imala and tasheel
- * dots, iqlab's meem, the tanwin forms, the ayah rosettes (the user's request, 2026-12-08: the Complex's Warsh and
- * Qalun fonts are in the Maghribi hand, hard for most to read). Published with credit to KFGQPC (the user's decision,
- * 2026-12-03). Kept once, with Warsh's files. */
-export const KFGQPC_FAMILY = "KFGQPC Hafs";
-export const KFGQPC_FONT = "/warsh/fonts/kfgqpc-hafs-18.woff2";
-
-/** The three characters of the Warsh and Qalun texts that are the Maghribi hand's own, which the Hafs font lacks, in
- * their Mashreqi form: the undotted final ya (ے → ي), with its hamza (ۓ → ئ), and the wasl alif's mark after a damma
- * (the round zero ۟ → the zero the Hafs font draws on an alif, ۠). For display only: the engine reads its own reference. */
+/** Warsh and Qalun are drawn in Amiri Quran, as Hafs: the full naskh the reviewers' page showed on the user's iPhone
+ * (the user's choice, 2026-12-08, over the King Fahd Complex's fonts: their Warsh and Qalun fonts are in the Maghribi
+ * hand, their Hafs font is small). The KFGQPC texts write some signs their own way; for display only (the engine reads
+ * its own reference), they become the ones Amiri Quran draws:
+ * - the undotted final ya of the Maghribi hand (ے → ي), with its hamza (ۓ → ئ);
+ * - the tanwin of idgham and ikhfa (ٞ ٗ ٖ → the open tanwin ࣱ ࣰ ࣲ);
+ * - the imala and taqlil mark (۪ → a filled dot under the letter, ٜ, not a hollow diamond). */
 export const forFont = (text: string): string =>
-  KFGQPC ? text.replace(/\u06D2/g, "\u064A").replace(/\u06D3/g, "\u0626").replace(/\u06DF/g, "\u06E0") : text;
-/** Scheherazade New, for what the KFGQPC fonts would turn into rosettes: plain numbers (the mushaf page's header). */
-export const KFGQPC_HEAD_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
+  KFGQPC
+    ? text.replace(/\u06D2/g, "\u064A").replace(/\u06D3/g, "\u0626").replace(/\u065E/g, "\u08F1").replace(/\u0657/g, "\u08F0").replace(/\u0656/g, "\u08F2").replace(/\u06EA/g, "\u065C")
+    : text;
 
 /**
  * Marks the page with the chosen riwayah (html[data-riwayah]) and hides what belongs to the others ([data-only]: the
@@ -70,12 +66,6 @@ export const KFGQPC_HEAD_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
 export function markPage(doc: Document): void {
   doc.documentElement.dataset.riwayah = RIWAYAH;
   for (const el of doc.querySelectorAll<HTMLElement>("[data-only]")) el.hidden = !el.dataset.only!.split(" ").includes(RIWAYAH);
-  if (!KFGQPC) return;
-  const style = doc.createElement("style");
-  style.textContent = `@font-face { font-family: "${KFGQPC_FAMILY}"; font-display: swap; src: url(${KFGQPC_FONT}) format("woff2"); }
-@font-face { font-family: "Scheherazade New"; font-display: swap; src: url(${KFGQPC_HEAD_FONT}) format("woff2"); }`;
-  doc.head.append(style);
-  doc.documentElement.style.setProperty("--quran", `"${KFGQPC_FAMILY}", serif`);
 }
 
 /**
@@ -94,5 +84,5 @@ export const ayahNumber = (surah: number, ayah: number): number => Math.max(1, s
 export async function keepForOffline(get: (url: string) => Promise<Response> = (u) => fetch(u)): Promise<void> {
   if (!KFGQPC) return;
   const files = ["/quran.json", "/mushaf.json", "/field.json", "/quran-text.txt", "/phonemes.txt", `/reference-${RIWAYAH}.json`, ...(WARSH ? ["/hafs-forms.json", "/madd-sites.json"] : [])];
-  await Promise.all([...files.map(dataUrl), KFGQPC_FONT, KFGQPC_HEAD_FONT].map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
+  await Promise.all(files.map(dataUrl).map((u) => get(u).then((r) => r.arrayBuffer(), () => {}).catch(() => {})));
 }

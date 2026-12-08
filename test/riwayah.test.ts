@@ -57,20 +57,18 @@ describe("the riwayah", () => {
     expect((await load()).WARSH).toBe(false);
   });
 
-  it("the Warsh font is one of Warsh's files", async () => {
-    localStorage.setItem("tilawati-riwayah", "warsh");
-    vi.resetModules();
-    expect((await import("../src/tilawa-demo/mushaf/page")).FONT_FILE).toBe("/warsh/fonts/kfgqpc-hafs-18.woff2");
-  });
-
-  it("writes the three Maghribi-only characters the Hafs font lacks in their Mashreqi form, only for that font", async () => {
+  it("writes the KFGQPC text's own signs as Amiri Quran draws them, for Warsh only", async () => {
     localStorage.setItem("tilawati-riwayah", "warsh");
     vi.resetModules();
     const { forFont } = await import("../src/riwayah");
-    expect(forFont("شَےْءٖ")).toBe("شَيْءٖ"); // the final ya, undotted in the Maghribi hand
+    expect(forFont("شَےْءٖ")).toBe("شَيْءࣲ"); // the undotted final ya of the Maghribi hand; the open kasratan
     expect(forFont("يَسْتَهْزِۓُ")).toBe("يَسْتَهْزِئُ");
-    expect(forFont("اُ۟عْبُدُواْ")).toBe("اُ۠عْبُدُواْ"); // the wasl alif after a damma: the zero the Hafs font draws
-    expect(forFont("اِ۬للَّهِ أَبْصٰ۪رِهِمْ")).toBe("اِ۬للَّهِ أَبْصٰ۪رِهِمْ"); // the marks it draws stay
+    expect(forFont("غِشَٰوَةٞ هُدىٗ")).toBe("غِشَٰوَةࣱ هُدىࣰ"); // the tanwin of idgham and ikhfa: open dammatan, fathatan
+    expect(forFont("أَبْصٰ۪رِهِمْ")).toBe("أَبْصٰٜرِهِمْ"); // the imala: a filled dot under the letter, not a hollow diamond
+    expect(forFont("اَ۬لنَّبِيٓـِٕۧنَ")).toBe("اَ۬لنَّبِيٓـِٕۧنَ"); // the tasheel dot, which it draws
+    localStorage.setItem("tilawati-riwayah", "hafs");
+    vi.resetModules();
+    expect((await import("../src/riwayah")).forFont("هُدىٗ")).toBe("هُدىٗ");
   });
 });
 
@@ -97,9 +95,7 @@ describe("the page, for the chosen mushaf", () => {
     expect(shown('[data-only="warsh"]')).toBe(document.querySelectorAll('[data-only="warsh"]').length);
     expect(document.body.textContent).toContain("من طريق الأزرق");
     expect(document.body.textContent).toContain("مجمع الملك فهد");
-    expect(document.documentElement.style.getPropertyValue("--quran")).toContain("KFGQPC Hafs");
-    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/kfgqpc-hafs-18.woff2"))).toBe(true);
-    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/scheherazade-new-regular.woff2"))).toBe(true); // the page's header
+    expect(document.documentElement.style.getPropertyValue("--quran")).toBe(""); // Amiri Quran, as Hafs
   });
 });
 
@@ -190,8 +186,8 @@ describe("the interface's titles (the user's feedback, 2026-12-08)", () => {
   });
 });
 
-describe("the text outside the mushaf in the KFGQPC font (2026-12-08)", () => {
-  it("the example's words go through forFont, and an ayah ends with one rosette (the font draws the digits as one)", async () => {
+describe("the text outside the mushaf (2026-12-08)", () => {
+  it("the example's words go through forFont, and an ayah ends as the mushaf's do", async () => {
     const { readFileSync } = await import("node:fs");
     const ex = readFileSync("src/tilawa-demo/example.ts", "utf8");
     expect(ex).toContain('for (const w of forFont(text).split(" ")) {');
