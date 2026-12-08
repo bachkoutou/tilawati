@@ -7,22 +7,19 @@
  */
 
 import { hidden } from "../../hifz";
-import { KFGQPC, KFGQPC_FAMILY, KFGQPC_FONT, KFGQPC_HEAD_FONT, shownAyah } from "../../riwayah";
+import { KFGQPC, shownAyah } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
-// Warsh and Qalun: the King Fahd Complex's own font for that text, with the mushaf's classic marks (Amiri Quran lacks
-// ٞ and ے; Scheherazade New draws the imala mark as a faint hollow diamond).
-export const FONT = KFGQPC ? `"${KFGQPC_FAMILY}"` : '"Amiri Quran"';
-/** The KFGQPC text's font file (warsh/data/fonts, served under /warsh/), for the page and the pages worker; Hafs's
- * comes from @fontsource. */
-export const FONT_FILE = KFGQPC ? KFGQPC_FONT : null;
-/** The page's header (surah, juz) and number: the KFGQPC fonts draw every Arabic digit as an ayah's rosette, so
- * Warsh and Qalun print them in Scheherazade New (kept with Warsh's files), plain. */
-export const HEAD_FONT = KFGQPC ? '"Scheherazade New"' : FONT;
-export const HEAD_FONT_FILE = KFGQPC ? KFGQPC_HEAD_FONT : null;
-/** An ayah's end: ۝ and its number (Amiri Quran), or the number alone, which the KFGQPC font draws in its rosette. */
-export const ayahEnd = (n: number) => (KFGQPC ? arabicDigits(n) : `۝${arabicDigits(n)}`);
+// Amiri Quran for the three mushafs (Warsh's and Qalun's signs written as it draws them: forFont, src/riwayah.ts).
+export const FONT = '"Amiri Quran"';
+/** The font's file for the page and the pages worker: none, the app's own (@fontsource). */
+export const FONT_FILE: string | null = null;
+/** The page's header (surah, juz) and number. */
+export const HEAD_FONT = FONT;
+export const HEAD_FONT_FILE: string | null = null;
+/** An ayah's end: ۝ and its number. */
+export const ayahEnd = (n: number) => `۝${arabicDigits(n)}`;
 
 const INK = "#1f1a12";
 const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
