@@ -1336,7 +1336,7 @@ $("btn-index-close").addEventListener("click", closeIndex);
 $("btn-close").addEventListener("click", async () => {
   if (switching) return;
   if (take) await stop();
-  if (!take && document.body.dataset.view === "paused") goHome();
+  if (!take) goHome(); // whatever view stop() left (goHome never interrupts a take starting)
 });
 $("btn-replay").addEventListener("click", () => void replay());
 
