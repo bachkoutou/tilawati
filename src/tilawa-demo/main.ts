@@ -27,6 +27,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
+import { clearNotes, refreshNotes, setPaused, toggleNotes } from "../player";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { RiwayahWatch, type Form } from "../riwayah-check";
@@ -78,8 +79,11 @@ void cleanupOldClient().then((r) => {
 if (import.meta.env.PROD && !NATIVE && "serviceWorker" in navigator) void navigator.serviceWorker.register("/tilawati-sw.js").catch(console.error);
 
 // Tilawati: "ready" is reading mode on the latest session, before ▶.
-type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "stopped";
-const VIEWS: View[] = ["idle", "ready", "loading", "load-error", "mic-pending", "mic-error", "listening", "stopped"];
+// "paused": the take ended by the player's main button, on the same screen and player (src/player.ts); ▶ continues it.
+type View = "idle" | "ready" | "loading" | "load-error" | "mic-pending" | "mic-error" | "listening" | "paused";
+const VIEWS: View[] = ["idle", "ready", "loading", "load-error", "mic-pending", "mic-error", "listening", "paused"];
+/** The dock's panel for a view: paused keeps the listening player. */
+const panelOf = (v: View) => (v === "paused" ? "listening" : v);
 
 // The stage behind the demo (an open mushaf; the field with ?hero=field or without WebGL2), and the example recitation that
 // plays on it until a take starts.
@@ -130,7 +134,7 @@ function applyHifz() {
 
 function syncStage(view: View) {
   // Tilawati: reading mode (one page, in focus) while reciting, and around it.
-  mushaf?.reading(view === "listening" || view === "ready" || view === "stopped");
+  mushaf?.reading(view === "listening" || view === "ready" || view === "paused");
   if (view === "ready") {
     example?.stop();
     return previewSession();
@@ -143,13 +147,14 @@ function syncStage(view: View) {
   if (view === "loading") field?.progress(0);
   // Tilawati: a resumed take stays on its page (locked there) until Tilawa finds the reciter.
   else if (view === "listening") { if (!take?.view.resuming) field?.search([]); }
-  else if (view !== "stopped") field?.survey(); // stop() lights where the take went
+  else if (view !== "paused") field?.survey(); // stop() lights where the take went
 }
 
 function show(view: View) {
   syncStage(view);
-  for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
-  $("recitation").hidden = view !== "listening" && view !== "stopped" && view !== "ready";
+  for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelOf(view);
+  $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
+  if (view === "listening" || view === "paused") setPaused(document, view === "paused");
   document.body.dataset.view = view;
   applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
@@ -383,6 +388,9 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // the reciter stopped.
     const base = (sessionId && getSession(sessionId)) || newSession(Date.now());
     activeSessionId = base.id;
+    // The notes stay through a pause: the list is the session's, emptied when another session begins.
+    if (notesSession !== base.id) clearNotes(document);
+    notesSession = base.id;
     reviewAt = null;
     mushaf?.past(base.mistakes.map(wordKey), base.warnings.map(wordKey));
     show("mic-pending");
@@ -456,7 +464,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
       saveTake(current);
       // Tilawati: diagnostics keep every frame the model saw: a take ends after DIAG_MAX_MS so the phone keeps up.
       if (current.diag && take === current && !switching && performance.now() - current.startedAt > DIAG_MAX_MS) void stop().then(() => {
-        $("summary").textContent += " " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.", "Diagnostic : une récitation enregistre 10 minutes au plus.");
+        $("place").textContent += " · " + t("Diagnostics: a take records 10 minutes at most.", "التشخيص: تُسجَّل كل تلاوة ١٠ دقائق على الأكثر.", "Diagnostic : une récitation enregistre 10 minutes au plus.");
       });
     }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
@@ -480,11 +488,15 @@ interface Ready {
   audio: AudioContext | null;
 }
 
+/** Tilawati: the session the notes list belongs to (start() empties it for another one). */
+let notesSession: string | null = null;
+
 /** Tilawati: start the same take over, from a clean page. */
 async function replay() {
   const t = take;
   if (!t || starting || switching) return;
   switching = true;
+  notesSession = null; // the abandoned attempt's notes go with it
   try {
     // Inside the tap, before stop() awaits: iOS only opens audio during the gesture. The microphone itself is asked
     // for once this take has let its own go (see prepareMic).
@@ -739,12 +751,15 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   t.awake?.release();
   if (!micFree) closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
-  const mistakes = t.view.mistakes();
-  $("summary").textContent = summary(t.view.quran, ayahsRecited(t.events), mistakes.length);
+  const recited = ayahsRecited(t.events);
   t.session.dispose();
   meter(-100);
   if (quiet) return saved; // replay, «+»: start() follows at once
-  show("stopped");
+  // Paused on the same screen: the page as it was, its notes behind their button. Only a take that never found the
+  // reciter says so, on the place line.
+  show("paused");
+  refreshNotes(document);
+  if (!recited.length) $("place").textContent = summary(t.view.quran, recited, 0);
   field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
   return saved;
 }
@@ -858,8 +873,6 @@ class RecitationView {
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
     delete this.ayah.dataset.word;
-    $("notes").replaceChildren();
-    $("notes-wrap").hidden = true;
     $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = false;
@@ -1135,7 +1148,7 @@ class RecitationView {
       this.unmark(this.marks.get(e.id)!);
       this.marks.delete(e.id);
       document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)?.remove();
-      $("notes-wrap").hidden = !$("notes").childElementCount;
+      refreshNotes(document);
     }
   }
 
@@ -1153,8 +1166,7 @@ class RecitationView {
       delete s.dataset.mark;
     }
     mushaf?.clearMarks();
-    $("notes").replaceChildren();
-    $("notes-wrap").hidden = true;
+    clearNotes(document);
     this.hold.clear();
     this.unhold();
   }
@@ -1191,7 +1203,7 @@ class RecitationView {
     body.textContent = text;
     li.append(head, body);
     $("notes").append(li);
-    $("notes-wrap").hidden = false;
+    refreshNotes(document);
   }
 
   /** Tilawati: whether the take has mistakes to erase. */
@@ -1263,7 +1275,7 @@ class RecitationView {
     const line = heardLine(heard);
     if (line) li.append(line);
     $("notes").append(li);
-    $("notes-wrap").hidden = false;
+    refreshNotes(document);
   }
 }
 
@@ -1301,9 +1313,13 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
+// Pause, then ▶ continues the same session from where it stopped (inside the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
-  if (!switching) void stop();
+  if (switching) return;
+  if (take) void stop();
+  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null);
 });
+$("btn-notes").addEventListener("click", () => toggleNotes(document));
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-new-take").addEventListener("click", () => void newTakeNow());
 
@@ -1328,7 +1344,22 @@ function disarmErase() {
 }
 $("btn-erase").addEventListener("click", () => {
   const tk = take;
-  if (!tk || switching) return;
+  if (switching) return;
+  // Paused: the session's saved mistakes, in two taps too.
+  if (!tk) {
+    if (document.body.dataset.view !== "paused" || !activeSessionId) return;
+    if (!eraseArmed) {
+      $("btn-erase").dataset.armed = "true";
+      eraseArmed = window.setTimeout(disarmErase, 4000);
+      return;
+    }
+    disarmErase();
+    eraseSession(activeSessionId);
+    mushaf?.clearMarks();
+    mushaf?.past([], []);
+    clearNotes(document);
+    return;
+  }
   const hint = $("hint");
   delete hint.dataset.tone;
   if (!tk.view.hasMistakes && !tk.base.mistakes.length && !tk.base.warnings.length) {

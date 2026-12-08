@@ -1,0 +1,77 @@
+// The player under the mushaf (the user's request, 2026-12-07): one button pauses the recitation and continues it on
+// the same screen; the session's notes wait behind their own button instead of opening when the recitation stops.
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { clearNotes, refreshNotes, setPaused, toggleNotes } from "../src/player";
+
+const html = readFileSync("index.html", "utf8");
+const $ = (id: string) => document.getElementById(id)!;
+const note = (text: string) => {
+  const li = document.createElement("li");
+  li.textContent = text;
+  $("notes").append(li);
+};
+
+beforeEach(() => {
+  document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
+  clearNotes(document);
+});
+
+describe("the player", () => {
+  it("pauses while listening and continues once paused: the same button, its icon and name following", () => {
+    setPaused(document, false);
+    expect($("btn-stop").dataset.state).toBe("listening");
+    expect($("btn-stop").getAttribute("aria-label")).toBe("إيقاف مؤقت");
+    setPaused(document, true);
+    expect($("btn-stop").dataset.state).toBe("paused");
+    expect($("btn-stop").getAttribute("aria-label")).toBe("تابِع");
+    expect($("btn-stop").title).toBe("تابِع");
+  });
+
+  it("has no screen of its own after a pause: the player stays, there is no stopped view", () => {
+    expect(document.getElementById("view-stopped")).toBeNull();
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).not.toContain('show("stopped")');
+    expect(main).toContain('show("paused")');
+  });
+});
+
+describe("the session's notes", () => {
+  it("are behind their button, with how many there are; never open by themselves", () => {
+    refreshNotes(document);
+    expect($("btn-notes").querySelector(".notes-count")!.textContent).toBe("");
+    expect(($("btn-notes") as HTMLButtonElement).disabled).toBe(true);
+    note("a");
+    note("b");
+    refreshNotes(document);
+    expect($("notes-wrap").hidden).toBe(true);
+    expect($("btn-notes").querySelector(".notes-count")!.textContent).toBe("٢");
+    expect(($("btn-notes") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("open and close from their button", () => {
+    note("a");
+    toggleNotes(document);
+    expect($("notes-wrap").hidden).toBe(false);
+    expect($("btn-notes").getAttribute("aria-expanded")).toBe("true");
+    toggleNotes(document);
+    expect($("notes-wrap").hidden).toBe(true);
+    expect($("btn-notes").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("close when the list is emptied (erased, another session)", () => {
+    note("a");
+    toggleNotes(document);
+    clearNotes(document);
+    expect($("notes").childElementCount).toBe(0);
+    expect($("notes-wrap").hidden).toBe(true);
+    note("b");
+    refreshNotes(document);
+    expect($("notes-wrap").hidden).toBe(true); // a new list doesn't open by itself
+  });
+
+  it("show under the mushaf while listening too, when opened", () => {
+    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+    expect(css).not.toContain('body[data-view="listening"] #notes-wrap { display: none; }');
+  });
+});

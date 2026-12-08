@@ -144,11 +144,11 @@ body:not([data-view="listening"]) .level { display: none; }
 .ayah .ayah-number { opacity: 0.6; }
 .hint { font-size: clamp(17px, 2.2vw, 24px); font-weight: 500; text-align: center; text-wrap: balance; justify-self: center; background: var(--blue); border-radius: 12px; padding: 6px 16px; }
 /* After a take the field shows where it went; the summary below says the rest. */
-body[data-view="stopped"] .verse-wrap { display: none; }
+body[data-view="paused"] .verse-wrap { display: none; }
 
 /* Notes: each confirmed mistake. */
 .notes-wrap { padding-top: 12px; }
-body:not([data-view="listening"], [data-view="stopped"]) .notes-wrap { display: none; }
+body:not([data-view="listening"], [data-view="paused"]) .notes-wrap { display: none; }
 .notes-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .notes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .note { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 12px; background: var(--heat); color: var(--blue-deep); max-width: 100%; }
@@ -171,7 +171,6 @@ body:not([data-view="listening"], [data-view="stopped"]) .notes-wrap { display: 
 .primary-btn { border: 0; background: var(--white); color: var(--blue); }
 .secondary-btn { background: none; border: 1.5px solid var(--white); color: var(--white); }
 .primary-btn:active, .secondary-btn:active { transform: scale(0.98); }
-.stop-icon { width: 11px; height: 11px; background: currentColor; border-radius: 2px; }
 .demo-note { font-size: 13px; opacity: 0.75; text-align: center; }
 .state-content { display: grid; gap: 6px; }
 .state-content h3 { font-size: 24px; font-weight: 650; font-stretch: 86%; line-height: 1.15; }
@@ -332,28 +331,37 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
-/* Tilawati: while reciting, only the mushaf. The list of mistakes waits for Stop. */
-body[data-view="listening"] #notes-wrap { display: none; }
+/* Tilawati: the player (src/player.ts). Its main button: ❚❚ while listening, ▶ once paused; paused, start over and
+   pocket mode wait for the recitation to go on. The notes open from their button, with their count on it. */
+#btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
+body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; }
+.notes-btn { position: relative; }
+.notes-btn:disabled { opacity: 0.45; }
+.notes-btn[aria-expanded="true"] { background: var(--white); color: var(--blue); }
+.notes-count:not(:empty) {
+  position: absolute; inset-block-start: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; background: #b3261e; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
 
 /* Tilawati focus mode: during a take the mushaf fills the screen. The header goes, the place shrinks to one thin
    line above the page, and a small player of round buttons sits under it. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .top,
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #status { display: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .top,
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) #status { display: none; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
 body[data-view="listening"] .hero { height: 100svh; }
 body[data-view="listening"] :is(.strip, footer) { display: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .dock { padding-top: 4px; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .layer { padding-block: 0; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf { inset: 26px 0 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .dock { padding-top: 4px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .layer { padding-block: 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .mushaf { inset: 26px 0 0; }
 /* The whole page shows: no fade at its top and bottom. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .mushaf.leaning canvas { mask-image: none; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { min-height: 26px; padding-inline-end: 0; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .level { height: 18px; }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { font-size: 14px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .mushaf.leaning canvas { mask-image: none; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place-row { min-height: 26px; padding-inline-end: 0; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .level { height: 18px; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place { font-size: 14px; }
 
-#view-listening, #view-stopped, #view-ready { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#view-listening, #view-ready { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 #view-listening .live-text { display: none; }
 #view-listening .live-mic { width: 30px; height: 30px; }
 #view-listening .live-mic svg { width: 16px; height: 16px; }
@@ -369,9 +377,8 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
 .diag-text { width: 100%; font: 12px/1.4 ui-monospace, monospace; direction: ltr; border-radius: 10px; padding: 8px; }
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
-.round-main .stop-icon { width: 15px; height: 15px; border-radius: 3px; }
 .round-btn svg { width: 20px; height: 20px; }
-#view-stopped .summary, #view-ready .summary { font-size: 15px; flex: 1; }
+#view-ready .summary { font-size: 15px; flex: 1; }
 
 /* Tilawati: sessions. */
 .sessions-page {
@@ -521,10 +528,10 @@ body[data-view="ready"] .hint { display: none; }
 
 /* Tilawati: reading mode, one flat green from top to bottom, and nothing of the book over the surah line: the
    mushaf is clipped to its box (no cover edge or fade above the page), and the line is kept on its own layer. */
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) main { background: var(--blue-deep); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
-body:is([data-view="listening"], [data-view="stopped"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) main { background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) #recitation { z-index: 5; transform: translateZ(0); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place-row { position: relative; background: var(--blue-deep); }
+body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .place { color: var(--white); opacity: 1; }
 
 /* Tilawati: technical details, collapsed until asked for. */
 details.settings-card > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }

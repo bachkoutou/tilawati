@@ -24,6 +24,7 @@ const ALLOWED: Record<string, string[]> = {
   "src/install.ts": ['</li>\n           <li><span class="install-icon install-app">ت</span> '],
   "src/sessions-ui.ts": ["٠١٢٣٤٥٦٧٨٩", " س ", " د", "تنبيه واحد", "تنبيهان", "تنبيهات", "تنبيهًا", "تنبيه", "بلا أخطاء", "خطأ واحد", "خطآن", "أخطاء", "خطأً", "خطأ"],
   "src/tilawa-demo/example.ts": ["٠١٢٣٤٥٦٧٨٩", "۝"],
+  "src/player.ts": ["٠١٢٣٤٥٦٧٨٩"],
   "src/tilawa-demo/field.ts": ["، ", " كلمة"],
   "src/tilawa-demo/main.ts": [
     "لا شيء يحتاج مراجعة.", "كلمة واحدة تستحق المراجعة.", "كلمتان تستحقان المراجعة.", "كلمات", "كلمة", " تستحق المراجعة.", "قرأتَ ", "، ",
