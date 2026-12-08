@@ -246,8 +246,8 @@ describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, fr
   it("puts back only the word's own hamza: «لَلَاخِرَةَ وَالُاولَىٰ» read with only والأولى the Hafs way is caught (2026-12-08)", () => {
     expect(shipped.words["92:13:4"].slice(0, 2)).toEqual(["لaلAخiرaتaوaلUلA", "لaلAخiرaتaوaلءUلA"]);
   });
-  it("undoes a naql between two words whole: «قُلْ أَرَءَيْتُمْ», «كُفُوًا أَحَدٌۢ» (the review, 2026-12-08)", () => {
-    expect(shipped.words["10:50:1"].slice(0, 2)).toEqual(["قuلaرAيتuمU", "قuلءaرaءaيتuم"]);
-    expect(shipped.words["112:4:5"].slice(0, 2)).toEqual(["كuفuءaنaحaد", "كuفuوaنءaحaد"]);
+  it("undoes a naql between two words whole, and only it: «قُلْ أَرَءَيْتُمْ», «كُفُوًا أَحَدٌۢ» (the reviews, 2026-12-08)", () => {
+    expect(shipped.words["10:50:1"].slice(0, 2)).toEqual(["قuلaرAيتuمU", "قuلءaرAيتuمU"]);
+    expect(shipped.words["112:4:5"].slice(0, 2)).toEqual(["كuفuءaنaحaد", "كuفuءaنءaحaد"]);
   });
 });

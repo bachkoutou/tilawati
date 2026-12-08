@@ -3,8 +3,8 @@
  * madd changed (it was made for slips of memory), and those are just the words where Warsh and Hafs differ: فَلَا يَخَافُ
  * read وَلَا, مَلِكِ read مَالِكِ, يُومِنُونَ read يُؤْمِنُونَ. Riwayat's hafs-forms.json lists each such word with the
  * stretch around it (the word before, the word, the word after) read both ways: the Warsh way, and with only that word's
- * change undone (the Hafs way), its neighbours too where naql joins them to it; a neighbour's change of its own stays
- * Warsh's, judged on its own word (hafs-forms-v2). Once the reciter is past the word, the model's reading of that stretch of audio is scored both ways; when the Hafs way wins by MARGIN nats, the word is
+ * change undone (the Hafs way), and a neighbour's piece where naql joins it to the word; a neighbour's change of its own
+ * stays Warsh's, judged on its own word (hafs-forms-v2). Once the reciter is past the word, the model's reading of that stretch of audio is scored both ways; when the Hafs way wins by MARGIN nats, the word is
  * a mistake.
  *
  * The score: the best path of the sounds through the stretch (CTC, `|` heard as a pause), with a filler that takes any
