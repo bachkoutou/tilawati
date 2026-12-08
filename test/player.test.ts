@@ -127,7 +127,7 @@ describe("reading mode's player (the user's request, 2026-12-08)", () => {
     expect(document.getElementById("btn-new-take")).toBeNull();
     expect($("btn-close").closest(".listen-actions")).not.toBeNull();
     expect(css).not.toContain('body:not([data-view="paused"]) #btn-close { display: none; }');
-    expect(main).toMatch(/\$\("btn-close"\)\.addEventListener\("click", async \(\) => \{\n  if \(switching\) return;\n  if \(take\) await stop\(\);/);
+    expect(main).toMatch(/\$\("btn-close"\)\.addEventListener\("click", async \(\) => \{\n  if \(switching\) return;\n  if \(take\) await stop\(\);\n  if \(!take\) goHome\(\);/);
   });
 });
 
