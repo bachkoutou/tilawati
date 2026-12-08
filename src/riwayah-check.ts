@@ -2,8 +2,9 @@
  * The Hafs reading of a Warsh word (the test bench, Warsh). Tilawa's checker forgives a word with one letter or one
  * madd changed (it was made for slips of memory), and those are just the words where Warsh and Hafs differ: فَلَا يَخَافُ
  * read وَلَا, مَلِكِ read مَالِكِ, يُومِنُونَ read يُؤْمِنُونَ. Riwayat's hafs-forms.json lists each such word with the
- * stretch around it (the word before, the word, the word after) read both ways. Once the reciter is past the word, the
- * model's reading of that stretch of audio is scored both ways; when the Hafs way wins by MARGIN nats, the word is
+ * stretch around it (the word before, the word, the word after) read both ways: the Warsh way, and with only that word's
+ * change undone (the Hafs way), its neighbours too where naql joins them to it; a neighbour's change of its own stays
+ * Warsh's, judged on its own word (hafs-forms-v2). Once the reciter is past the word, the model's reading of that stretch of audio is scored both ways; when the Hafs way wins by MARGIN nats, the word is
  * a mistake.
  *
  * The score: the best path of the sounds through the stretch (CTC, `|` heard as a pause), with a filler that takes any
@@ -97,7 +98,8 @@ export function windowScore(frames: ArrayLike<number>[], labels: number[]): numb
   return best;
 }
 
-/** A listed word: the stretch the Warsh way, the Hafs way, then the word itself both ways (hafs-forms.json). */
+/** A listed word: the stretch the Warsh way, with the word's change undone (the Hafs way), then the word itself both ways
+ * (hafs-forms.json). */
 export type Form = [string, string, string?, string?, string?];
 
 /** The rules whose difference is a hamza (said, dropped, or moved): judged as a hamza (early layer, its margin). */
