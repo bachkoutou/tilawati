@@ -281,7 +281,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let ahead = -1; // Tilawati: see show()
   let aheadKey = "", aheadTimer = 0;
   /** Tilawati: how long the page's last word is current before the page turns: time to say it. */
-  const TURN_DELAY = 1500;
+  const TURN_DELAY = 750; // half of 1500 (the user's request, 2026-12-08: the wait was too long)
   /** On a phone, reading in close: the text block (776 of the page's 1000 wide) fills the screen's width. */
   const closeZoom = () => (W - 28) / (pw * 0.776);
   /** Where the reciter is on the page, if it's set. */
