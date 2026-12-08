@@ -66,7 +66,9 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "welcome-4": { en: "Choose your mushaf.", fr: "Choisissez votre mushaf." },
   "welcome-skip": { en: "Skip", fr: "Passer" },
   "welcome-next": { en: "Next", fr: "Suivant" },
-  "welcome-start": { en: "Start", fr: "Commencer" },
+  "card-hafs": { en: "Hafs from ‘Asim", fr: "Hafs d'après ‘Asim" },
+  "card-warsh": { en: "Warsh from Nafi‘, by way of al-Azraq", fr: "Warsh d'après Nafi‘, par la voie d'al-Azraq" },
+  "card-qalun": { en: "Qalun from Nafi‘, by way of Abu Nashit", fr: "Qalun d'après Nafi‘, par la voie d'Abu Nashit" },
   "disclaimer": {
     en: "Tilawati is a help for revising: it is no substitute for reciting to a qualified sheikh, face to face.",
     fr: "Tilawati est une aide à la révision : il ne remplace pas la récitation auprès d'un cheikh qualifié, en face à face.",

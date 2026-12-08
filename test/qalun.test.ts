@@ -117,7 +117,7 @@ describe("the Qalun mushaf", () => {
 
   it("is offered in Settings and the welcome, marked experimental", () => {
     expect(html).toMatch(/<input type="radio" name="riwayah" value="qalun"/);
-    expect(html).toMatch(/<input type="radio" name="welcome-riwayah" value="qalun"/);
+    expect(html).toMatch(/<button class="welcome-card mushaf-card" type="button" data-value="qalun"[^>]*>\s*<span class="card-badge" data-i18n="experimental">تجريبي</);
     expect(html).toMatch(/data-i18n="riwayah-qalun">رواية قالون عن نافع من طريق أبي نشيط \(تجريبي\)</);
   });
 

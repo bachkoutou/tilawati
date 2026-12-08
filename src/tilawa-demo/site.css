@@ -335,6 +335,7 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
    pocket mode wait for the recitation to go on. The notes open from their button, with their count on it. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
 body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; }
+body[data-view="paused"] .live-mic { opacity: 0.35; }
 .notes-btn { position: relative; }
 .notes-btn:disabled { opacity: 0.45; }
 .notes-btn[aria-expanded="true"] { background: var(--white); color: var(--blue); }
@@ -589,17 +590,7 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome-head { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 24px 20px 0; }
 .welcome-logo { flex: none; width: 56px; height: 56px; border-radius: 14px; }
 .welcome-name { font: 400 38px/1.6 var(--quran); color: var(--gold); transform: translateY(-4px); }
-.welcome-langs { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 18px 16px 0; color: rgb(252 251 247 / 0.7); }
-.welcome-langs svg { flex: none; margin-inline-end: 2px; }
-.welcome-langs label { cursor: pointer; }
-.welcome-langs input { position: absolute; opacity: 0; pointer-events: none; }
-.welcome-langs span {
-  display: block; padding: 5px 12px; border: 1px solid rgb(252 251 247 / 0.25); border-radius: 999px;
-  font-size: 14px; line-height: 1.4; color: var(--white);
-}
-.welcome-langs input:checked + span { border-color: var(--gold); background: var(--gold); color: var(--blue-deep); font-weight: 650; }
-.welcome-langs input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
-.welcome:focus { outline: none; } /* it takes the focus on opening (autofocus), so no language looks picked */
+.welcome:focus { outline: none; } /* it takes the focus on opening (autofocus), so no card looks picked */
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
 /* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
 .welcome-view { overflow: hidden; }
@@ -611,14 +602,30 @@ details.settings-card:not([open]) { gap: 0; }
 }
 .welcome .welcome-slide h2 { font-size: 24px; line-height: 1.6; font-weight: 700; color: var(--gold); }
 .welcome-slide p { font-size: 17px; line-height: 1.7; }
-.welcome-choice { display: grid; gap: 10px; }
-.welcome-wait { margin-top: 12px; color: var(--gold); font-size: 14px; }
-.welcome-choice label.check {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.5;
-  border: 1px solid rgb(252 251 247 / 0.2); border-radius: 12px; cursor: pointer;
+.welcome-wait { margin: 0 24px 18px; color: var(--gold); font-size: 14px; text-align: center; }
+/* The language and the mushaf: one card each, the one in use outlined in gold. */
+.welcome-step[data-step="lang"], .welcome-step[data-step="mushaf"] { padding: 22px 20px 22px; }
+.welcome .welcome-step-title { max-width: none; margin: 0 0 16px; font-size: 18px; line-height: 1.6; font-weight: 600; color: var(--gold); text-align: center; }
+.welcome-lang-title span { display: block; }
+.welcome-lang-title span + span { font-size: 15px; font-weight: 500; opacity: 0.85; }
+.welcome-cards { display: grid; gap: 12px; }
+.welcome-card {
+  position: relative; display: grid; justify-items: center; gap: 2px; width: 100%; padding: 16px 18px;
+  border: 1px solid rgb(252 251 247 / 0.22); border-radius: 16px; background: rgb(255 255 255 / 0.04);
+  color: var(--white); text-align: center; cursor: pointer; transition: border-color .15s, background .15s, transform .15s;
 }
-.welcome-choice label.check:has(input:checked) { border-color: var(--gold); background: rgb(227 194 122 / 0.08); }
-.welcome-choice input { flex: none; width: 20px; height: 20px; accent-color: var(--gold); }
+.welcome-card:active { transform: scale(0.98); }
+.welcome-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(227 194 122 / 0.1); }
+.lang-card .card-title { font-size: 21px; font-weight: 600; line-height: 1.5; }
+.mushaf-card .card-title { font: 400 34px/1.5 var(--quran); color: var(--gold); }
+.mushaf-card .card-chain { font: 400 20px/1.6 var(--quran); }
+.mushaf-card .card-tr { font-size: 13px; opacity: 0.75; }
+.mushaf-card .card-tr:empty { display: none; }
+.card-badge {
+  position: absolute; inset-block-start: 10px; inset-inline-end: 12px; padding: 1px 9px; border-radius: 999px;
+  border: 1px solid rgb(227 194 122 / 0.6); color: var(--gold); font-size: 12px; line-height: 1.6;
+}
 .welcome-dots { display: flex; justify-content: center; gap: 8px; padding: 6px 0 2px; }
 .welcome-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .3); transition: background .2s, transform .2s; }
 .welcome-dots span.current { background: var(--gold); transform: scale(1.25); }
