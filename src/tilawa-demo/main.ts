@@ -358,7 +358,7 @@ function audioState(s: Sound, beepCtx: AudioContext | null): string {
 }
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
-let lastStart: { passage?: MemorizationPassage; sessionId: string | null } = { sessionId: null };
+let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null } = { sessionId: null };
 let starting = false;
 
 /** `at`: a place chosen in the index (mushaf order): the new session's page, held there until Tilawa finds the reciter. */
@@ -369,7 +369,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     return;
   }
   starting = true;
-  lastStart = { passage, sessionId };
+  lastStart = { passage, sessionId, at };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
@@ -536,6 +536,7 @@ let switching = false;
  * under way is saved and ended first: start() alone would refuse, and the old take would keep listening.
  */
 function startFresh(sessionId: string | null = null, at: number | null = null) {
+  closeIndex();
   closePages();
   if (take) void newTakeNow(sessionId, at);
   else void start(undefined, undefined, sessionId, at); // inside the tap: iOS opens the microphone
@@ -823,6 +824,9 @@ function meter(db: number) {
 const HELD_BEEP_MS = 4000;
 
 class RecitationView {
+  /** The notes list outlives a take (a pause keeps it), but the engine numbers its notes from 1 again in each take. */
+  private static takes = 0;
+  private readonly tag = `t${++RecitationView.takes}:`;
   /** Tilawati: the take is over: what is still found is listed and saved, with no beep and no hold. */
   quiet = false;
   private shown: string | null = null;
@@ -1124,14 +1128,14 @@ class RecitationView {
         this.beeped.add(e.id);
         if (!this.quiet) mistakeBeep();
       }
-      if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)) this.addNote(e);
+      if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)) this.addNote(e);
       this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
       this.log.unsure(e.id);
       this.unmark(this.marks.get(e.id)!);
       this.marks.delete(e.id);
-      document.querySelector(`[data-note="${CSS.escape(e.id)}"]`)?.remove();
+      document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)?.remove();
       refreshNotes(document);
     }
   }
@@ -1224,7 +1228,7 @@ class RecitationView {
   private addNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }) {
     const x = EXPLAIN[e.errorClass];
     const rule = ruleOf(e);
-    this.listNote(e.id, e.errorClass, rule ? `${x.label} · ${ruleLabel(rule)}` : x.label, e.location, x.text, { expected: sounds(e.expected), heard: sounds(e.observed) });
+    this.listNote(this.tag + e.id, e.errorClass, rule ? `${x.label} · ${ruleLabel(rule)}` : x.label, e.location, x.text, { expected: sounds(e.expected), heard: sounds(e.observed) });
   }
 
   /**
@@ -1295,13 +1299,13 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
-$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId));
+$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
+$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
 // Pause, then ▶ continues the same session from where it stopped (inside the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
   if (switching) return;
   if (take) void stop();
-  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null);
+  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at);
 });
 $("btn-notes").addEventListener("click", () => toggleNotes(document));
 // Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the More menu. A place chosen
@@ -1331,7 +1335,8 @@ $("btn-close").addEventListener("click", () => {
   if (!take && document.body.dataset.view === "paused") goHome();
 });
 $("btn-replay").addEventListener("click", () => void replay());
-$("btn-new-take").addEventListener("click", () => void newTakeNow());
+// Paused: no take to save first, «+» starts the new session itself.
+$("btn-new-take").addEventListener("click", () => (take ? void newTakeNow() : startFresh()));
 
 /** Tilawati: erases a session's saved mistakes, and the running take's if it is that session. */
 function eraseSession(id: string) {
@@ -1674,6 +1679,7 @@ function openPage(p: Page) {
 
 /** Back to what's under the pages: the recitation views. Sessions may have changed (renamed, deleted). */
 function closePages() {
+  closeIndex();
   if (!page) return;
   page = null;
   for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;
@@ -1685,6 +1691,7 @@ function closePages() {
 
 /** Home: reading mode (or the first-launch page), with any page closed. Never interrupts a recitation. */
 function goHome() {
+  closeIndex();
   const view = document.body.dataset.view as View;
   page = null;
   for (const x of ["sessions", "settings", "about"] as const) $(`${x}-page`).hidden = true;

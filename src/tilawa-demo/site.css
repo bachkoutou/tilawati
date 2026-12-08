@@ -398,7 +398,7 @@ body.sessions-open { overflow: hidden; }
 }
 .index-btn:active { background: rgb(255 255 255 / 0.12); }
 .index-page {
-  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 12px;
+  position: fixed; inset: 0; z-index: 75; display: flex; flex-direction: column; gap: 12px;
   background: var(--blue-deep); color: var(--white);
   padding: max(14px, env(safe-area-inset-top)) var(--pad) 0;
 }
