@@ -249,5 +249,7 @@ describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, fr
   it("undoes a naql between two words whole, and only it: «قُلْ أَرَءَيْتُمْ», «كُفُوًا أَحَدٌۢ» (the reviews, 2026-12-08)", () => {
     expect(shipped.words["10:50:1"].slice(0, 2)).toEqual(["قuلaرAيتuمU", "قuلءaرAيتuمU"]);
     expect(shipped.words["112:4:5"].slice(0, 2)).toEqual(["كuفuءaنaحaد", "كuفuءaنءaحaد"]);
+    expect(shipped.words["6:15:13"][1]).toBe("يuطعaمuقuلءiنiيa"); // إِنِّيَ keeps its nun and its ya
+    expect(shipped.words["2:32:12"][1]).toBe("لaكuمUءiنIءaعلaمu"); // لَكُمُۥٓ keeps its silat al-mim
   });
 });
