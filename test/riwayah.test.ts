@@ -65,7 +65,10 @@ describe("the riwayah", () => {
     expect(forFont("يَسْتَهْزِۓُ")).toBe("يَسْتَهْزِئُ");
     expect(forFont("غِشَٰوَةٞ هُدىٗ")).toBe("غِشَٰوَةࣱ هُدىࣰ"); // the tanwin of idgham and ikhfa: open dammatan, fathatan
     expect(forFont("أَبْصٰ۪رِهِمْ")).toBe("أَبْصٰٜرِهِمْ"); // the imala: a filled dot under the letter, not a hollow diamond
-    expect(forFont("اَ۬لنَّبِيٓـِٕۧنَ")).toBe("اَ۬لنَّبِيٓـِٕۧنَ"); // the tasheel dot, which it draws
+    // The wasl alif (its vowel and the Maghribi hand's dot above it, which crowds a damma) as the Hafs mushaf's ٱ.
+    expect(forFont("يَتَذَكَّرُ اُ۬لِانسَٰنُ")).toBe("يَتَذَكَّرُ ٱلِانسَٰنُ");
+    expect(forFont("اَ۬لذِّكْر۪ىٰ اِ۬للَّهِ")).toBe("ٱلذِّكْرٜىٰ ٱللَّهِ");
+    expect(forFont("اِ۪رْجِعِيٓ اُ۟عْبُدُواْ ا۟وْلَٰٓئِكَ")).toBe("ٱرْجِعِيٓ ٱعْبُدُواْ ا۟وْلَٰٓئِكَ"); // the same alif, its dot below or its zero; an unread alif keeps its zero
     localStorage.setItem("tilawati-riwayah", "hafs");
     vi.resetModules();
     expect((await import("../src/riwayah")).forFont("هُدىٗ")).toBe("هُدىٗ");

@@ -50,6 +50,7 @@ describe("the Warsh mushaf", () => {
     expect(page.FONT).toBe('"Amiri Quran"');
     expect(page.FONT_FILE).toBeNull(); // the app's own (@fontsource), nothing more to download
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
+    expect(readFileSync(path.join(__dirname, "../src/tilawa-demo/mushaf/page.ts"), "utf8")).toContain("g.fillText(forFont(BASMALA),"); // its wasl alifs as ٱ, as the text's
   });
 
   it("ends an ayah with ۝ and its number, the header and the page number in the same font, as Hafs", async () => {
