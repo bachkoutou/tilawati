@@ -16,6 +16,9 @@
   --pad: clamp(20px, 5vw, 72px);
   --sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --quran: "Amiri Quran", "Amiri", serif;
+  /* The interface's titles: Amiri always. --quran turns into the KFGQPC font on Warsh and Qalun (src/riwayah.ts), whose
+     ف and ق are the Maghribi ones: right in the mushaf, not in «حفص» or «قالون». */
+  --display: "Amiri Quran", "Amiri", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -471,7 +474,7 @@ body.index-open { overflow: hidden; }
 .install-steps li { display: flex; align-items: center; gap: 12px; font-size: 15px; background: rgb(252 251 247 / 0.07); border-radius: 14px; padding: 10px 12px; }
 .install-steps b { color: var(--gold); font-weight: 650; }
 .install-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--white); color: #0a7aff; }
-.install-app { background: var(--blue-deep); color: var(--gold); font: 400 20px/1 var(--quran); border: 1px solid var(--gold); }
+.install-app { background: var(--blue-deep); color: var(--gold); font: 400 20px/1 var(--display); border: 1px solid var(--gold); }
 .install-text { font-size: 15px; }
 .install-text b { color: var(--gold); }
 .install-actions { display: grid; gap: 8px; width: 100%; padding-top: 4px; }
@@ -501,7 +504,7 @@ body[data-view="idle"] .top { display: flex; flex-direction: column; align-items
 .brand { display: flex; align-items: center; gap: 14px; color: var(--gold); }
 .brand img { width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
 /* Amiri Quran sits high in its line box: a tall line and a nudge put the word on the icon's middle. */
-.brand span { display: block; font: 400 46px/1.5 var(--quran); transform: translateY(-8px); }
+.brand span { display: block; font: 400 46px/1.5 var(--display); transform: translateY(-8px); }
 
 /* Tilawati: green edge to edge. No near-black page showing above or below the app. */
 html, body { background: var(--blue-deep); }
@@ -582,7 +585,7 @@ details.settings-card:not([open]) { gap: 0; }
 /* Tilawati: the About page. */
 .about-hero { display: grid; justify-items: center; gap: 4px; padding-top: 10px; text-align: center; }
 .about-hero img { border-radius: 22px; box-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.5); }
-.about-page .about-hero h2 { margin-top: 6px; font: 400 48px/1.9 var(--quran); letter-spacing: 0; color: var(--gold); }
+.about-page .about-hero h2 { margin-top: 6px; font: 400 48px/1.9 var(--display); letter-spacing: 0; color: var(--gold); }
 .about-tagline { font-size: 22px; font-weight: 650; margin-top: -4px; }
 #btn-share { background: var(--gold); color: var(--blue-deep); }
 .share-note { text-align: center; font-size: 14px; color: var(--gold); }
@@ -627,7 +630,7 @@ details.settings-card:not([open]) { gap: 0; }
 /* The logo and the name on one row, then the languages, well apart. */
 .welcome-head { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 24px 20px 0; }
 .welcome-logo { flex: none; width: 56px; height: 56px; border-radius: 14px; }
-.welcome-name { font: 400 38px/1.6 var(--quran); color: var(--gold); transform: translateY(-4px); }
+.welcome-name { font: 400 38px/1.6 var(--display); color: var(--gold); transform: translateY(-4px); }
 .welcome:focus { outline: none; } /* it takes the focus on opening (autofocus), so no card looks picked */
 .welcome::backdrop { background: rgb(0 0 0 / .65); }
 /* The view clips the track's scrollbar (some browsers draw it whatever scrollbar-width says). */
@@ -656,8 +659,8 @@ details.settings-card:not([open]) { gap: 0; }
 .welcome-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(227 194 122 / 0.1); }
 .lang-card .card-title { font-size: 21px; font-weight: 600; line-height: 1.5; }
-.mushaf-card .card-title { font: 400 34px/1.5 var(--quran); color: var(--gold); }
-.mushaf-card .card-chain { font: 400 20px/1.6 var(--quran); }
+.mushaf-card .card-title { font: 400 34px/1.5 var(--display); color: var(--gold); }
+.mushaf-card .card-chain { font: 400 20px/1.6 var(--display); }
 .mushaf-card .card-tr { font-size: 13px; opacity: 0.75; }
 .mushaf-card .card-tr:empty { display: none; }
 .card-badge {
