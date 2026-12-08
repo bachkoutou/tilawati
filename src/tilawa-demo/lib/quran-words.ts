@@ -4,7 +4,7 @@
  * quran.json writes بَعْدَمَا as one word and the reference splits it in two.
  */
 
-import { KFGQPC } from "../../riwayah";
+import { forFont, KFGQPC } from "../../riwayah";
 
 export interface QuranVerse {
   surah: number;
@@ -30,7 +30,7 @@ const BISMILLAH_WORDS = 4;
 /** Uthmani words as the reference counts them for this ayah. */
 export function splitDisplayWords(text: string, surah: number, ayah: number): string[] {
   const out: string[] = [];
-  for (const token of text.replace(/\uFEFF/g, "").split(/\s+/)) {
+  for (const token of forFont(text).replace(/\uFEFF/g, "").split(/\s+/)) {
     if (!token || token === RUB_EL_HIZB) continue;
     if (ATTACHED.test(token) && out.length) out[out.length - 1] += ` ${token}`;
     else out.push(token);

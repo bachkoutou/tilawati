@@ -45,6 +45,7 @@ import { openWelcome, shouldWelcome } from "../welcome";
 import { applyHtmlTexts } from "../i18n-html";
 import { isLang } from "../lang";
 import { ayahNumber, chooseRiwayah, dataUrl, isRiwayah, KFGQPC, keepForOffline, markPage, RIWAYAH, shownAyah, WARSH } from "../riwayah";
+import { ayahEnd } from "./mushaf/page";
 
 // Tilawati: the page's own texts in the interface's language, before any code sets texts of its own.
 applyHtmlTexts(LANG);
@@ -1078,7 +1079,7 @@ class RecitationView {
       const marker = document.createElement("span");
       marker.className = "ayah-number";
       const shown = shownAyah(w.surah, w.ayah);
-      marker.textContent = `\u06DD${toArabicDigits(shown)}`;
+      marker.textContent = ayahEnd(shown);
       if (shown) this.ayah.append(marker);
       this.ayah.dataset.ref = key;
       $("place").textContent = `${surahLabel(ayah, ayah.surah)} ${ayahKey(w.surah, ayahNumber(w.surah, w.ayah))}`;

@@ -41,14 +41,15 @@ describe("the Warsh mushaf", () => {
     const text = indexQuran(data("quran.json"));
     const ref = data("reference-warsh.json") as { ayahs: { s: number; a: number; w: string[] }[] };
     expect(text.size).toBe(ref.ayahs.length);
-    for (const a of ref.ayahs) expect(text.get(`${a.s}:${a.a}`)?.words, `${a.s}:${a.a}`).toEqual(a.w);
+    const { forFont } = await import("../src/riwayah");
+    for (const a of ref.ayahs) expect(text.get(`${a.s}:${a.a}`)?.words, `${a.s}:${a.a}`).toEqual(a.w.map(forFont));
   });
 
-  it("draws the mushaf in the King Fahd Complex's Warsh font (its classic marks: the imala dot under the letter) with Warsh's basmala", async () => {
+  it("draws the mushaf in the King Fahd Complex's Hafs font (the Madinah naskh everyone reads, with the marks: the imala and tasheel dots, iqlab, the tanwin forms) with Warsh's basmala", async () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
-    expect(page.FONT).toBe('"KFGQPC Warsh"');
+    expect(page.FONT).toBe('"KFGQPC Hafs"');
     // The pages worker loads this file under FONT's name: the font the main thread measures and lights words with.
-    expect(page.FONT_FILE).toBe("/warsh/fonts/kfgqpc-warsh-10.woff2");
+    expect(page.FONT_FILE).toBe("/warsh/fonts/kfgqpc-hafs-18.woff2");
     expect(readFileSync(path.join(__dirname, "../warsh/data", page.FONT_FILE!.replace(/^\/warsh/, ""))).length).toBeGreaterThan(80_000);
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
   });

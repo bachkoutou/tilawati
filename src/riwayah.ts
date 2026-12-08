@@ -46,11 +46,19 @@ export function chooseRiwayah(r: Riwayah): void {
 /** Where the chosen riwayah's copy of a fixed-name file is: Warsh's under /warsh/, Qalun's under /qalun/. */
 export const dataUrl = (file: string): string => (KFGQPC ? `/${RIWAYAH}${file}` : file);
 
-/** The KFGQPC text's own font, the King Fahd Complex's for that riwayah (the user's request, 2026-12-07: the mushaf's
- * classic marks, such as the imala dot under the letter, which Scheherazade New barely draws), for the mushaf and the
- * text outside it; published with credit to KFGQPC (the user's decision, 2026-12-03). */
-export const KFGQPC_FAMILY = RIWAYAH === "qalun" ? "KFGQPC Qaloon" : "KFGQPC Warsh";
-export const KFGQPC_FONT = RIWAYAH === "qalun" ? "/qalun/fonts/kfgqpc-qaloon-10.woff2" : "/warsh/fonts/kfgqpc-warsh-10.woff2";
+/** The KFGQPC text's font: the King Fahd Complex's Hafs font (v18), the Madinah naskh everyone reads, for the mushaf and
+ * the text outside it. Its encoding is the Warsh and Qalun texts' own, so it draws their marks: the imala and tasheel
+ * dots, iqlab's meem, the tanwin forms, the ayah rosettes (the user's request, 2026-12-08: the Complex's Warsh and
+ * Qalun fonts are in the Maghribi hand, hard for most to read). Published with credit to KFGQPC (the user's decision,
+ * 2026-12-03). Kept once, with Warsh's files. */
+export const KFGQPC_FAMILY = "KFGQPC Hafs";
+export const KFGQPC_FONT = "/warsh/fonts/kfgqpc-hafs-18.woff2";
+
+/** The three characters of the Warsh and Qalun texts that are the Maghribi hand's own, which the Hafs font lacks, in
+ * their Mashreqi form: the undotted final ya (ے → ي), with its hamza (ۓ → ئ), and the wasl alif's mark after a damma
+ * (the round zero ۟ → the zero the Hafs font draws on an alif, ۠). For display only: the engine reads its own reference. */
+export const forFont = (text: string): string =>
+  KFGQPC ? text.replace(/\u06D2/g, "\u064A").replace(/\u06D3/g, "\u0626").replace(/\u06DF/g, "\u06E0") : text;
 /** Scheherazade New, for what the KFGQPC fonts would turn into rosettes: plain numbers (the mushaf page's header). */
 export const KFGQPC_HEAD_FONT = "/warsh/fonts/scheherazade-new-regular.woff2";
 

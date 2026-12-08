@@ -1,7 +1,8 @@
 import type { Field } from "./field";
 import type { Mushaf } from "./mushaf";
 import { AR, LANG, t } from "./i18n";
-import { RIWAYAH } from "../riwayah";
+import { forFont, RIWAYAH } from "../riwayah";
+import { ayahEnd } from "./mushaf/page";
 
 /**
  * The example recitation on the idle page: a scripted loop that searches, locks and follows three passages, with one
@@ -41,7 +42,7 @@ export function createExample(field: Field, el: { layer: HTMLElement; verse: HTM
     el.verse.textContent = "";
     words = [];
     p.ayahs.forEach((text, a) => {
-      for (const w of text.split(" ")) {
+      for (const w of forFont(text).split(" ")) {
         const span = document.createElement("span");
         span.className = "word";
         span.textContent = w;
@@ -51,7 +52,7 @@ export function createExample(field: Field, el: { layer: HTMLElement; verse: HTM
       }
       const end = document.createElement("span");
       end.className = "ayah-number";
-      end.textContent = `۝${arabicDigits(p.from + a)}`;
+      end.textContent = ayahEnd(p.from + a);
       el.verse.append(end);
     });
     order = words.map((_, i) => i).filter((i) => i !== p.miss);
