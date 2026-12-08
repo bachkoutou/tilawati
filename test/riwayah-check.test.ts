@@ -240,10 +240,14 @@ describe("windowScore", () => {
 describe("the list shipped with the Warsh mushaf (warsh/data/hafs-forms.json, from riwayat)", () => {
   const shipped = JSON.parse(readFileSync("warsh/data/hafs-forms.json", "utf8")) as { version: string; words: Record<string, [string, string]> };
   it("has the words tried here, the same both ways", () => {
-    expect(shipped.version).toBe("hafs-forms-v1");
+    expect(shipped.version).toBe("hafs-forms-v2");
     for (const [k, v] of Object.entries(FORMS)) expect(shipped.words[k].slice(0, 2)).toEqual(v);
   });
   it("puts back only the word's own hamza: «لَلَاخِرَةَ وَالُاولَىٰ» read with only والأولى the Hafs way is caught (2026-12-08)", () => {
     expect(shipped.words["92:13:4"].slice(0, 2)).toEqual(["لaلAخiرaتaوaلUلA", "لaلAخiرaتaوaلءUلA"]);
+  });
+  it("undoes a naql between two words whole: «قُلْ أَرَءَيْتُمْ», «كُفُوًا أَحَدٌۢ» (the review, 2026-12-08)", () => {
+    expect(shipped.words["10:50:1"].slice(0, 2)).toEqual(["قuلaرAيتuمU", "قuلءaرaءaيتuم"]);
+    expect(shipped.words["112:4:5"].slice(0, 2)).toEqual(["كuفuءaنaحaد", "كuفuوaنءaحaد"]);
   });
 });
