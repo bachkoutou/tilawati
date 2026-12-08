@@ -60,7 +60,17 @@ describe("the riwayah", () => {
   it("the Warsh font is one of Warsh's files", async () => {
     localStorage.setItem("tilawati-riwayah", "warsh");
     vi.resetModules();
-    expect((await import("../src/tilawa-demo/mushaf/page")).FONT_FILE).toBe("/warsh/fonts/kfgqpc-warsh-10.woff2");
+    expect((await import("../src/tilawa-demo/mushaf/page")).FONT_FILE).toBe("/warsh/fonts/kfgqpc-hafs-18.woff2");
+  });
+
+  it("writes the three Maghribi-only characters the Hafs font lacks in their Mashreqi form, only for that font", async () => {
+    localStorage.setItem("tilawati-riwayah", "warsh");
+    vi.resetModules();
+    const { forFont } = await import("../src/riwayah");
+    expect(forFont("شَےْءٖ")).toBe("شَيْءٖ"); // the final ya, undotted in the Maghribi hand
+    expect(forFont("يَسْتَهْزِۓُ")).toBe("يَسْتَهْزِئُ");
+    expect(forFont("اُ۟عْبُدُواْ")).toBe("اُ۠عْبُدُواْ"); // the wasl alif after a damma: the zero the Hafs font draws
+    expect(forFont("اِ۬للَّهِ أَبْصٰ۪رِهِمْ")).toBe("اِ۬للَّهِ أَبْصٰ۪رِهِمْ"); // the marks it draws stay
   });
 });
 
@@ -87,8 +97,8 @@ describe("the page, for the chosen mushaf", () => {
     expect(shown('[data-only="warsh"]')).toBe(document.querySelectorAll('[data-only="warsh"]').length);
     expect(document.body.textContent).toContain("من طريق الأزرق");
     expect(document.body.textContent).toContain("مجمع الملك فهد");
-    expect(document.documentElement.style.getPropertyValue("--quran")).toContain("KFGQPC Warsh");
-    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/kfgqpc-warsh-10.woff2"))).toBe(true);
+    expect(document.documentElement.style.getPropertyValue("--quran")).toContain("KFGQPC Hafs");
+    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/kfgqpc-hafs-18.woff2"))).toBe(true);
     expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/scheherazade-new-regular.woff2"))).toBe(true); // the page's header
   });
 });
@@ -177,5 +187,15 @@ describe("the interface's titles (the user's feedback, 2026-12-08)", () => {
     for (const sel of [".welcome-name", ".mushaf-card .card-title", ".mushaf-card .card-chain", ".brand span", ".about-page .about-hero h2", ".install-app"])
       expect(css).toMatch(new RegExp(`${sel.replace(/\./g, "\\.")} \\{[^}]*var\\(--display\\)`));
     expect(readFileSync("src/riwayah.ts", "utf8")).not.toContain("--display");
+  });
+});
+
+describe("the text outside the mushaf in the KFGQPC font (2026-12-08)", () => {
+  it("the example's words go through forFont, and an ayah ends with one rosette (the font draws the digits as one)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ex = readFileSync("src/tilawa-demo/example.ts", "utf8");
+    expect(ex).toContain('for (const w of forFont(text).split(" ")) {');
+    expect(ex).toContain("end.textContent = ayahEnd(p.from + a);");
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toContain("marker.textContent = ayahEnd(shown);");
   });
 });

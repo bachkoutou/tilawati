@@ -10,7 +10,7 @@ Qalun from Nafi‘, by way of Abu Nashit, from al-Shatibiyya: chosen in the app 
   Madani numbering, its pages and juz; al-Fatiha carries the basmala as 1:1 for the engine.
 - `reference-qalun.json`: the sounds of a Qalun recitation for today's Tilawa v2 model, phonemized by the riwayat
   project (`rules/qaloon.toml`). **Every rule is a draft** awaiting the Qalun reciter.
-- `fonts/kfgqpc-qaloon-10.woff2`: the King Fahd Complex's Qalun font (v10), the mushaf's own marks and rosettes;
-  published with credit to KFGQPC. The page header uses Warsh's Scheherazade New (`warsh/data/fonts/`).
+- The font: the King Fahd Complex's Hafs font and Scheherazade New for the page header, both kept with Warsh's files
+  (`warsh/data/fonts/`).
 
 Credits: KFGQPC (the Qalun text), Tilawa (engine and model: MIT, CC BY 4.0), quran-transcript (MIT), SIL.
