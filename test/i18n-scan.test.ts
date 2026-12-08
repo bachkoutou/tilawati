@@ -32,7 +32,7 @@ const ALLOWED: Record<string, string[]> = {
     "يحتاج تلاوة الميكروفون ليسمعك. اسمح به من الأيقونة بجانب شريط العنوان (أو من إعدادات الموقع في متصفحك)، ثم حاول مرة أخرى. على الآيفون: الإعدادات › Safari › الميكروفون.",
     "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح التطبيق من عنوانه الآمن (https).",
   ],
-  "src/tilawa-demo/mushaf.ts": ["بسم", "سورة ", "الجزء "], // the mushaf page's header
+  "src/tilawa-demo/mushaf.ts": ["بسم", "١", "سورة ", "الجزء "], // the mushaf page's header (and a digit for its font)
 };
 
 describe("Arabic texts outside t()", () => {

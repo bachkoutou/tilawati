@@ -12,12 +12,12 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "tagline-warsh": { en: "In the riwayah of Warsh from Nafi‘, by way of al-Azraq", fr: "Selon la riwaya de Warsh d'après Nafi‘, par la voie d'al-Azraq" },
   "tagline-qalun": { en: "In the riwayah of Qalun from Nafi‘, by way of Abu Nashit", fr: "Selon la riwaya de Qalun d'après Nafi‘, par la voie d'Abu Nashit" },
   "credits-qalun": {
-    en: 'The Qalun text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font is by SIL (OFL).',
-    fr: 'Le texte de Qalun est celui du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New est de SIL (OFL).',
+    en: 'The Qalun text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font (the page header) is by SIL (OFL).',
+    fr: 'Le texte de Qalun et sa police sont ceux du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New (en-tête des pages) est de SIL (OFL).',
   },
   "credits-warsh": {
-    en: 'The Warsh text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font is by SIL (OFL).',
-    fr: 'Le texte de Warsh est celui du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New est de SIL (OFL).',
+    en: 'The Warsh text is the King Fahd Complex\'s (KFGQPC); its sounds come from the <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> project (drafts the reciters are reviewing). The Scheherazade New font (the page header) is by SIL (OFL).',
+    fr: 'Le texte de Warsh et sa police sont ceux du Complexe du roi Fahd (KFGQPC) ; sa prononciation vient du projet <a href="https://github.com/bachkoutou/riwayat" target="_blank" rel="noopener">Riwayat</a> (des brouillons que les récitateurs relisent). La police Scheherazade New (en-tête des pages) est de SIL (OFL).',
   },
   "demo-title": { en: "Try a recitation", fr: "Essayez une récitation" },
   "example": { en: "Example", fr: "Exemple" },

@@ -46,10 +46,11 @@ describe("the Qalun mushaf", () => {
     expect(displayIndex(2, 181, 5)).toBe(4);
   });
 
-  it("is drawn in Scheherazade New (the Warsh font file, shared), with the KFGQPC basmala", async () => {
+  it("is drawn in the King Fahd Complex's Qalun font, with the KFGQPC basmala", async () => {
     const page = await qalun<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
-    expect(page.FONT).toBe('"Scheherazade New"');
-    expect(page.FONT_FILE).toBe("/warsh/fonts/scheherazade-new-regular.woff2");
+    expect(page.FONT).toBe('"KFGQPC Qaloon"');
+    expect(page.FONT_FILE).toBe("/qalun/fonts/kfgqpc-qaloon-10.woff2");
+    expect(readFileSync(path.join(__dirname, "../qalun/data/fonts/kfgqpc-qaloon-10.woff2")).length).toBeGreaterThan(80_000);
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
   });
 
@@ -90,7 +91,7 @@ describe("the Qalun mushaf", () => {
     const { keepForOffline } = await qalun<typeof import("../src/riwayah")>("../src/riwayah");
     const fetched: string[] = [];
     await keepForOffline((u) => (fetched.push(String(u)), Promise.resolve(new Response(""))));
-    expect(fetched.sort()).toEqual(["/qalun/field.json", "/qalun/mushaf.json", "/qalun/phonemes.txt", "/qalun/quran-text.txt", "/qalun/quran.json", "/qalun/reference-qalun.json", "/warsh/fonts/scheherazade-new-regular.woff2"]);
+    expect(fetched.sort()).toEqual(["/qalun/field.json", "/qalun/fonts/kfgqpc-qaloon-10.woff2", "/qalun/mushaf.json", "/qalun/phonemes.txt", "/qalun/quran-text.txt", "/qalun/quran.json", "/qalun/reference-qalun.json", "/warsh/fonts/scheherazade-new-regular.woff2"]);
     for (const f of fetched.filter((f) => f.startsWith("/qalun/"))) expect(existsSync(path.join(__dirname, "../qalun/data", f.slice(7))) || f.endsWith("phonemes.txt"), f).toBe(true);
     localStorage.setItem("tilawati-riwayah", "hafs");
     vi.resetModules();

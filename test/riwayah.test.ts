@@ -60,7 +60,7 @@ describe("the riwayah", () => {
   it("the Warsh font is one of Warsh's files", async () => {
     localStorage.setItem("tilawati-riwayah", "warsh");
     vi.resetModules();
-    expect((await import("../src/tilawa-demo/mushaf/page")).FONT_FILE).toBe("/warsh/fonts/scheherazade-new-regular.woff2");
+    expect((await import("../src/tilawa-demo/mushaf/page")).FONT_FILE).toBe("/warsh/fonts/kfgqpc-warsh-10.woff2");
   });
 });
 
@@ -87,8 +87,9 @@ describe("the page, for the chosen mushaf", () => {
     expect(shown('[data-only="warsh"]')).toBe(document.querySelectorAll('[data-only="warsh"]').length);
     expect(document.body.textContent).toContain("من طريق الأزرق");
     expect(document.body.textContent).toContain("مجمع الملك فهد");
-    expect(document.documentElement.style.getPropertyValue("--quran")).toContain("Scheherazade New");
-    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/scheherazade-new-regular.woff2"))).toBe(true);
+    expect(document.documentElement.style.getPropertyValue("--quran")).toContain("KFGQPC Warsh");
+    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/kfgqpc-warsh-10.woff2"))).toBe(true);
+    expect([...document.querySelectorAll("style")].some((s) => s.textContent!.includes("/warsh/fonts/scheherazade-new-regular.woff2"))).toBe(true); // the page's header
   });
 });
 
