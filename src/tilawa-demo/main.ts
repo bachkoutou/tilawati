@@ -1309,7 +1309,7 @@ $("btn-stop").addEventListener("click", () => {
   else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at);
 });
 $("btn-notes").addEventListener("click", () => toggleNotes(document));
-// Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the More menu. A place chosen
+// Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the bar (it covers the bar, so no tab is marked). A place chosen
 // starts a new session there (a recitation under way is saved first).
 let indexPromise: Promise<MushafIndex> | null = null;
 function openIndex() {
@@ -1702,7 +1702,7 @@ function goHome() {
   show(homeView());
 }
 
-/** The bar's current tab (the sessions, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
+/** The bar's current tab (the sessions, mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
   const current = page === "sessions" || page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
@@ -1726,7 +1726,7 @@ $("tab-play").addEventListener("click", () => {
 $("tab-new").addEventListener("click", () => { closeMenu(); startFresh(); });
 $("menu-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
 
-// "More": a small menu above the bar, with reading mode and the settings.
+// "More": a small menu above the bar, with the sessions, the mushafs, reading mode and the settings.
 function closeMenu() {
   $("more-menu").hidden = true;
   $("tab-more").setAttribute("aria-expanded", "false");
