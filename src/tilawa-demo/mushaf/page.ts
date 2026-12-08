@@ -7,7 +7,7 @@
  */
 
 import { hidden } from "../../hifz";
-import { KFGQPC, shownAyah } from "../../riwayah";
+import { forFont, KFGQPC, shownAyah } from "../../riwayah";
 
 export const PW = 1000;
 export const PH = 1470;
@@ -430,7 +430,7 @@ function paintBase(lay: Layout, scale: number): Canvas {
     if (line.kind === "sura") cartouche(g, line, L, R, lay.f);
     else if (line.kind === "basmala") {
       g.fillStyle = INK; g.font = `${lay.f}px ${FONT}`; g.textAlign = "center";
-      g.fillText(BASMALA, PW / 2, line.y); g.textAlign = "right";
+      g.fillText(forFont(BASMALA), PW / 2, line.y); g.textAlign = "right";
     } else if (line.kind === "ghost") {
       g.fillStyle = "rgba(35, 28, 18, 0.24)";
       let x = R, n = 0;
