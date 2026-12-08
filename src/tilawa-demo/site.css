@@ -335,6 +335,7 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
    pocket mode wait for the recitation to go on. The notes open from their button, with their count on it. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
 body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; }
+body:not([data-view="paused"]) #btn-close { display: none; }
 body[data-view="paused"] .live-mic { opacity: 0.35; }
 .notes-btn { position: relative; }
 .notes-btn:disabled { opacity: 0.45; }
@@ -349,8 +350,8 @@ body[data-view="paused"] .live-mic { opacity: 0.35; }
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .top,
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) #status { display: none; }
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 24px); } /* clear of the status bar's fade (iPhone) */
-body[data-view="listening"] .hero { height: 100svh; }
-body[data-view="listening"] :is(.strip, footer) { display: none; }
+body:is([data-view="listening"], [data-view="paused"]) .hero { height: 100svh; }
+body:is([data-view="listening"], [data-view="paused"]) :is(.strip, footer) { display: none; }
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .stage { min-height: 0; flex: 1; }
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .dock { padding-top: 4px; }
 body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .hero { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
@@ -492,10 +493,11 @@ main { min-height: 100svh; }
 }
 .tab[aria-current="page"] { color: var(--gold); background: rgb(227 194 122 / 0.14); }
 .tab:active { transform: scale(0.96); }
-body:is([data-view="listening"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
+/* Paused stays in reading mode, like listening: the bar comes back with the player's ✕ (src/player.ts). */
+body:is([data-view="listening"], [data-view="paused"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }
 
 /* Room for the bar under the player, and under the pages. */
-body:not([data-view="listening"]) .hero { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 10px); }
+body:not([data-view="listening"], [data-view="paused"]) .hero { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 10px); }
 body[data-view="ready"] .hero { height: 100svh; }
 .sessions-page { padding-bottom: calc(var(--tabbar) + max(10px, env(safe-area-inset-bottom)) + 24px); z-index: 60; }
 body[data-view="ready"] .hint { display: none; }

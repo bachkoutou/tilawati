@@ -75,3 +75,23 @@ describe("the session's notes", () => {
     expect(css).not.toContain('body[data-view="listening"] #notes-wrap { display: none; }');
   });
 });
+
+describe("paused (the user's feedback, 2026-12-07)", () => {
+  const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+  it("stays in reading mode like listening: no bottom bar, the page as tall", () => {
+    expect(css).toContain('body:is([data-view="listening"], [data-view="paused"], [data-view="loading"], [data-view="mic-pending"]):not(.sessions-open) .tabbar { display: none; }');
+    expect(css).toContain('body:is([data-view="listening"], [data-view="paused"]) .hero { height: 100svh; }');
+  });
+
+  it("has a close button, only once paused, back to the screen with the bar", () => {
+    expect($("btn-close").getAttribute("aria-label")).toBe("إغلاق");
+    expect(css).toMatch(/body:not\(\[data-view="paused"\]\) #btn-close \{ display: none; \}/);
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-close"\)\.addEventListener\("click", \(\) => \{[^}]*goHome\(\)/);
+  });
+
+  it("never puts a long message on the place line: a take that found nothing says it is paused", () => {
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).not.toContain('$("place").textContent = summary(');
+    expect(main).toContain('t("Paused", "متوقّف مؤقتًا", "En pause")');
+  });
+});

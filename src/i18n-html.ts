@@ -38,6 +38,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "listening-detail": { en: "Recite from anywhere. The sound stays on your device.", fr: "Récitez depuis n'importe quel passage. Le son reste sur votre appareil." },
   "replay": { en: "Start over", fr: "Recommencer" },
   "pause": { en: "Pause", fr: "Pause" },
+  "close": { en: "Close", fr: "Fermer" },
   "new-take": { en: "Save and start a new session", fr: "Enregistrer et commencer une nouvelle séance" },
   "erase": { en: "Clear this session's mistakes", fr: "Effacer les erreurs de la séance" },
   "hifz-label": { en: "Hifz mode: hide the words until you recite them", fr: "Mode hifz : masquer les mots jusqu'à ce que vous les récitiez" },

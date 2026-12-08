@@ -711,6 +711,9 @@ function reportTake(t: Take) {
   renderDiagnostics();
 }
 
+/** The place line once paused, when the take never found the reciter. */
+const PAUSED = t("Paused", "متوقّف مؤقتًا", "En pause");
+
 /** Ends the take. Resolves with whether its session was saved. */
 async function stop(quiet = false, save = true, micFree?: () => void): Promise<boolean> {
   const t = take;
@@ -755,39 +758,13 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   t.session.dispose();
   meter(-100);
   if (quiet) return saved; // replay, «+»: start() follows at once
-  // Paused on the same screen: the page as it was, its notes behind their button. Only a take that never found the
-  // reciter says so, on the place line.
+  // Paused on the same screen, still in reading mode: the page as it was, its notes behind their button. A take that
+  // never found the reciter just says it is paused (no long message over the page).
   show("paused");
   refreshNotes(document);
-  if (!recited.length) $("place").textContent = summary(t.view.quran, recited, 0);
+  if (!recited.length) $("place").textContent = PAUSED;
   field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
   return saved;
-}
-
-function summary(quran: QuranText, recited: { surah: number; ayah: number }[], mistakes: number): string {
-  if (!recited.length)
-    return t("Tilawa didn't find your place this time. Try a little longer, a little louder, or closer to the microphone.", "لم يتعرّف تلاوة على موضعك هذه المرة. جرّب قراءة أطول، أو بصوت أعلى، أو اقترب من الميكروفون.", "Tilawa n'a pas trouvé votre passage cette fois. Récitez un peu plus longtemps, un peu plus fort, ou plus près du micro.");
-  const runs: string[] = [];
-  let i = 0;
-  while (i < recited.length) {
-    const first = recited[i];
-    let last = first;
-    while (i + 1 < recited.length && recited[i + 1].surah === first.surah && recited[i + 1].ayah === last.ayah + 1) last = recited[++i];
-    i++;
-    const name = surahLabel(quran.get(ayahKey(first.surah, first.ayah)), first.surah);
-    const [from, to] = [ayahNumber(first.surah, first.ayah), ayahNumber(last.surah, last.ayah)];
-    runs.push(`${name} ${num(first.surah)}:${num(from)}${to !== from ? `–${num(to)}` : ""}`);
-  }
-  if (AR) {
-    const notes = mistakes === 0 ? "لا شيء يحتاج مراجعة." : mistakes === 1 ? "كلمة واحدة تستحق المراجعة." : mistakes === 2 ? "كلمتان تستحقان المراجعة." : `${num(mistakes)} ${mistakes <= 10 ? "كلمات" : "كلمة"} تستحق المراجعة.`;
-    return `قرأتَ ${runs.join("، ")}. ${notes}`;
-  }
-  if (LANG === "fr") {
-    const notes = mistakes === 0 ? "Rien à revoir." : mistakes === 1 ? "Un mot est à revoir." : `${mistakes} mots sont à revoir.`;
-    return `Vous avez récité ${runs.join(", ")}. ${notes}`;
-  }
-  const notes = mistakes === 0 ? "Nothing to look at again." : mistakes === 1 ? "One word is worth a second look." : `${mistakes} words are worth a second look.`;
-  return `You recited ${runs.join(", ")}. ${notes}`;
 }
 
 /** A surah's name in the page's language (the Arabic name drops the leading "سورة"). */
@@ -1320,6 +1297,10 @@ $("btn-stop").addEventListener("click", () => {
   else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null);
 });
 $("btn-notes").addEventListener("click", () => toggleNotes(document));
+// Paused: ✕ leaves reading mode for the screen with the bar.
+$("btn-close").addEventListener("click", () => {
+  if (!take && document.body.dataset.view === "paused") goHome();
+});
 $("btn-replay").addEventListener("click", () => void replay());
 $("btn-new-take").addEventListener("click", () => void newTakeNow());
 

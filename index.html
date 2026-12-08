@@ -189,6 +189,8 @@
               </div>
               <!-- Tilawati: a small player under the mushaf. -->
               <div class="listen-actions">
+                <!-- Paused only: back to the screen with the bar (src/player.ts). -->
+                <button id="btn-close" class="round-btn" type="button" aria-label="إغلاق" data-i18n-label="close" title="إغلاق" data-i18n-title="close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
                 <button id="btn-replay" class="round-btn" type="button" aria-label="أعد من البداية" data-i18n-label="replay" title="أعد من البداية" data-i18n-title="replay"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg></button>
                 <!-- Pauses and continues on the same screen (src/player.ts): ❚❚ while listening, ▶ once paused. -->
                 <button id="btn-stop" class="round-btn round-main" type="button" data-state="listening" aria-label="إيقاف مؤقت" data-i18n-label="pause" title="إيقاف مؤقت" data-i18n-title="pause"><svg class="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2" /><rect x="14" y="4" width="4.5" height="16" rx="1.2" /></svg><svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg></button>
