@@ -62,7 +62,7 @@ describe("the Qalun mushaf", () => {
   });
 
   it("keeps a Hafs reader's harakat choice when a setting is saved on Qalun (off only while on Qalun)", async () => {
-    localStorage.setItem("tilawati-settings", JSON.stringify({ harakat: true, v: 2 }));
+    localStorage.setItem("tilawati-settings", JSON.stringify({ harakat: true, v: 3 }));
     const q = await qalun<typeof import("../src/settings")>("../src/settings");
     expect(q.loadSettings().harakat).toBe(false);
     q.saveSettings({ ...q.loadSettings(), beepOn: false });
