@@ -94,6 +94,8 @@ export const PARAMS: Param[] = [
     help: "الكلمات التي يقرؤها حفص بغير قراءة ورش: إن سُمعت بقراءة حفص تُعدّ خطأ." },
   { key: "riwayah.MARGIN", group: "riwayah", name: "وضوح قراءة حفص", def: 4, min: 0, max: 15, step: 0.5,
     help: "بكم يجب أن تغلب قراءة حفص قراءة ورش في السماع لتُعدّ خطأ. أقل = أشد (وأحمر كاذب أكثر)." },
+  { key: "riwayah.warsh", group: "riwayah", name: "كشف قراءة ورش (مصحف حفص)", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF,
+    help: "في مصحف حفص: الكلمات التي يقرؤها ورش بغير قراءة حفص (مِنَ ٱلْأَمْرِ قُرئت «مِنَ لَمْرِ»): إن سُمعت بقراءة ورش تُعدّ خطأ." },
   { key: "riwayah.ya", group: "riwayah", name: "ياء الإضافة", def: 0, min: 0, max: 1, step: 1, choices: ON_OFF,
     help: "فتح ياء الإضافة أو إسكانها (فَطَرَنِيَ، عِندِيَ، مَعِي). متوقّف حتى يؤكّد القرّاء قاعدتنا: قارئ متقن قرأ كثيرًا منها بخلافها." },
   { key: "madd.on", group: "madd", name: "توقيت مدود ورش", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF,
