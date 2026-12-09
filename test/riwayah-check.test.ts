@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOKENS } from "../src/harakat";
 import { EXPLAIN } from "../src/tilawa-demo/lib/explain";
-import { hamzaOnly, isHamzaRule, RiwayahWatch, windowScore, type Form, type Found } from "../src/riwayah-check";
+import { hamzaOnly, isHamzaRule, riwayahCheckWanted, RiwayahWatch, windowScore, type Form, type Found } from "../src/riwayah-check";
 
 // What the fine-tuned Warsh model heard (its top 5 per 40 ms frame, as the engine's evidence carries them): Husary
 // reading Hafs (مَالِكِ, وَلَا) and two Warsh reciters reading the same ayahs (مَلِكِ, فَلَا).
@@ -260,6 +260,24 @@ describe("the mirror list shipped with the Hafs mushaf (public/warsh-forms.json,
   const shipped = JSON.parse(readFileSync("public/warsh-forms.json", "utf8")) as { version: string; words: Record<string, [string, string, string, string, string]> };
   it("is keyed by Hafs's numbering, the Hafs stretch (right there) first and the Warsh one second", () => {
     expect(shipped.words["45:18:6"]).toEqual(["مiنaلءaمرiفaتaبiعهA", "مiنaلaمرiفaتaبiعهA", "لءaمرi", "لaمرi", "naql"]);
+  });
+  it("numbers words as the engine counts them: 15:7 تَأْتِينَا is its third word (لَّوْ مَا are two), and every key is a word", () => {
+    expect(shipped.words["15:7:3"].slice(2, 4)).toEqual(["تaءتIنA", "تAتIنA"]);
+    expect(shipped.words["15:7:2"]).toBeUndefined();
+    const ref = JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")) as { ayahs: { s: number; a: number; w: string[] }[] };
+    const count = new Map(ref.ayahs.map((x) => [`${x.s}:${x.a}`, x.w.length]));
+    const out = Object.keys(shipped.words).filter((k) => {
+      const [s, a, w] = k.split(":").map(Number);
+      return !(w >= 1 && w <= (count.get(`${s}:${a}`) ?? 0));
+    });
+    expect(out).toEqual([]);
+  });
+  it("runs on the Hafs mushaf, public too, and on Warsh; not on Qalun", () => {
+    const on = () => 1;
+    expect(riwayahCheckWanted("hafs", on)).toBe(true);
+    expect(riwayahCheckWanted("warsh", on)).toBe(true);
+    expect(riwayahCheckWanted("qalun", on)).toBe(false);
+    expect(riwayahCheckWanted("hafs", (k) => (k === "riwayah.warsh" ? 0 : 1))).toBe(false);
   });
   it("names its mistake «قراءة ورش»", () => {
     expect(EXPLAIN.warsh_reading.label).toBe("قراءة ورش");

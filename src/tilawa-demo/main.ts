@@ -31,7 +31,7 @@ import { clearNotes, refreshNotes, setPaused, toggleNotes } from "../player";
 import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
-import { RiwayahWatch, type Form } from "../riwayah-check";
+import { riwayahCheckWanted, RiwayahWatch, type Form } from "../riwayah-check";
 import { MaddWatch, type MaddAyahs } from "../madd-check";
 import { said } from "../readable";
 import { passed, type At } from "../hifz";
@@ -192,10 +192,9 @@ let ortVersion = "";
 /** Tilawati: whether the loaded engine keeps what the model heard (diagnostics, harakat warnings). */
 let evidenceOn = false;
 const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted() || maddWanted();
-/** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting); on the Hafs
- * mushaf, the mirror: a Hafs word read the Warsh way, public too (measured: al-Jazaery's Warsh readings 71% flagged,
- * al-Minshawy's Hafs 0.1% falsely; the user's yes, 2026-12-08). */
-const riwayahWanted = () => (WARSH && tuned("riwayah.on") === 1) || (RIWAYAH === "hafs" && tuned("riwayah.warsh") === 1);
+/** Tilawati: a Warsh word read the Hafs way is a mistake; on the Hafs mushaf, a Hafs word read the Warsh way
+ * (riwayah-check.ts's riwayahCheckWanted). */
+const riwayahWanted = () => riwayahCheckWanted(RIWAYAH);
 /** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
 const maddWanted = () => WARSH && tuned("madd.on") === 1;
 
@@ -664,9 +663,10 @@ function shortMadds(t: Take, found: ReturnType<MaddWatch["lock"]>) {
 function hafsReadings(t: Take, found: ReturnType<RiwayahWatch["lock"]>, timeMs: number) {
   for (const f of found) {
     const { surah, ayah, word } = f.location;
-    const e = { type: "checker", v: 1, id: `hafs-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: WARSH ? "hafs_reading" : "warsh_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard, ...(f.rule ? { rule: f.rule } : {}) } as unknown as CheckerEvent;
-    debugLog(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
-    t.diag?.checker.push(`hafs ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
+    const e = { type: "checker", v: 1, id: `${WARSH ? "hafs" : "warsh"}-${surah}:${ayah}:${word}`, timeMs, state: "confirmed", errorClass: WARSH ? "hafs_reading" : "warsh_reading", location: f.location, confidence: 1, expected: f.expected, observed: f.heard, ...(f.rule ? { rule: f.rule } : {}) } as unknown as CheckerEvent;
+    const what = WARSH ? "hafs" : "warsh"; // the reading heard
+    debugLog(`${what} ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
+    t.diag?.checker.push(`${what} ${surah}:${ayah}:${word} by ${f.margin.toFixed(1)}`);
     if (t.view.handle(e)) t.events.push(e);
   }
 }

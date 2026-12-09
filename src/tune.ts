@@ -1,7 +1,8 @@
 /**
  * The test bench's sensitivity panel: every number that decides when a word turns green, red or orange, for the user
  * to try on the phone and send back the values that feel right (they then become the public app's defaults, with a
- * yes). On the test bench only (VITE_RIWAYAH=warsh): the public app never reads them.
+ * yes). On the test bench only (VITE_RIWAYAH=warsh): the public app never reads the saved values, but runs on the
+ * defaults (riwayah.on, riwayah.warsh: changing a default changes the public app).
  *
  * Three kinds: the app's own (when the red shows, the green, the jumps: PlaceGuard), the orange warnings' (harakat.ts),
  * and the engine's (strictness), which our patch of @tilawa/core (patches/) reads from `globalThis.__tilawaTune` when
@@ -95,6 +96,7 @@ export const PARAMS: Param[] = [
   { key: "riwayah.MARGIN", group: "riwayah", name: "وضوح قراءة حفص", def: 4, min: 0, max: 15, step: 0.5,
     help: "بكم يجب أن تغلب قراءة حفص قراءة ورش في السماع لتُعدّ خطأ. أقل = أشد (وأحمر كاذب أكثر)." },
   { key: "riwayah.warsh", group: "riwayah", name: "كشف قراءة ورش (مصحف حفص)", def: 1, min: 0, max: 1, step: 1, choices: ON_OFF,
+    // Its default is the public Hafs app's too (riwayahCheckWanted): off the bench `tuned` gives the defaults.
     help: "في مصحف حفص: الكلمات التي يقرؤها ورش بغير قراءة حفص (مِنَ ٱلْأَمْرِ قُرئت «مِنَ لَمْرِ»): إن سُمعت بقراءة ورش تُعدّ خطأ." },
   { key: "riwayah.ya", group: "riwayah", name: "ياء الإضافة", def: 0, min: 0, max: 1, step: 1, choices: ON_OFF,
     help: "فتح ياء الإضافة أو إسكانها (فَطَرَنِيَ، عِندِيَ، مَعِي). متوقّف حتى يؤكّد القرّاء قاعدتنا: قارئ متقن قرأ كثيرًا منها بخلافها." },
