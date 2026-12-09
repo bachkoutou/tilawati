@@ -193,8 +193,9 @@ let ortVersion = "";
 let evidenceOn = false;
 const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayahWanted() || maddWanted();
 /** Tilawati: a Warsh word read the Hafs way is a mistake (riwayah-check.ts; the test bench's setting); on the Hafs
- * mushaf, the mirror: a Hafs word read the Warsh way (the test bench only, until measured on reciters). */
-const riwayahWanted = () => (WARSH && tuned("riwayah.on") === 1) || (RIWAYAH === "hafs" && TUNABLE && tuned("riwayah.warsh") === 1);
+ * mushaf, the mirror: a Hafs word read the Warsh way, public too (measured: al-Jazaery's Warsh readings 71% flagged,
+ * al-Minshawy's Hafs 0.1% falsely; the user's yes, 2026-12-08). */
+const riwayahWanted = () => (WARSH && tuned("riwayah.on") === 1) || (RIWAYAH === "hafs" && tuned("riwayah.warsh") === 1);
 /** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
 const maddWanted = () => WARSH && tuned("madd.on") === 1;
 
