@@ -109,6 +109,15 @@ export const HAMZA_RULES = new Set(["naql", "ibdal", "hamza"]);
  * reciter, reads many of them otherwise than our draft rule; until the reciters confirm it, it would only make red.
  */
 export const SKIP_RULES: Set<string> = new Set(tuned("riwayah.ya") ? [] : ["ya-idafa"]);
+/**
+ * Where the check runs: on Warsh, a Warsh word read the Hafs way (setting riwayah.on); on Hafs, the mirror, a Hafs word
+ * read the Warsh way (riwayah.warsh, public: off the bench `tuned` gives the defaults; measured on al-Jazaery's Warsh,
+ * 71% flagged, and al-Minshawy's Hafs, 0.1% falsely; the user's yes, 2026-12-08). Not on Qalun yet.
+ */
+export function riwayahCheckWanted(riwayah: "hafs" | "warsh" | "qalun", value: (key: string) => number = tuned): boolean {
+  if (riwayah === "warsh") return value("riwayah.on") === 1;
+  return riwayah === "hafs" && value("riwayah.warsh") === 1;
+}
 export const isHamzaRule = (rule: string | undefined): boolean => !!rule && HAMZA_RULES.has(rule);
 
 type Pending = { at: WordAt; start: number };

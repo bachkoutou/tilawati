@@ -8,6 +8,7 @@
  *   "tilawati-runtime-<its version>" (best effort: also kept the first time the app loads it).
  * - The page and the app's fixed-name files (quran.json, mushaf.json, fonts…): the network first (a few seconds), so
  *   a deploy's page never runs with the previous build's data; the kept copy offline or when slow.
+ * - public/warsh-forms.json (826 KB, the Hafs mushaf's check) is one of the app's files: every reader keeps it.
  * - Hashed build files (/assets/…): the kept copy, else the network (their name changes with their content).
  * - Warsh's and Qalun's files (/warsh/…, /qalun/…, ~15 MB each): not kept at install, so Hafs readers never download
  *   them. The network first, each answer kept in "tilawati-warsh" (kept across versions), so each works offline once
