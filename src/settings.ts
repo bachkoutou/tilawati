@@ -19,7 +19,8 @@ export interface Settings {
 
 const KEY = "tilawati-settings";
 /** 2: the orange warnings became on by default. 3: off by default again (the user's decision, 2026-12-09: they do not
- * work well enough yet); settings saved before (any change saved them all, the warnings on) turn them off once. */
+ * work well enough yet); settings saved before version 3 fall back to the new default (off) once, a choice to keep them
+ * on included (a stored true cannot tell it from the old default). */
 const VERSION = 3;
 const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, lang: null };
 
