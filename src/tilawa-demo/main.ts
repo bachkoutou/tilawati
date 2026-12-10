@@ -827,6 +827,22 @@ function meter(db: number) {
 /** Tilawati: while held at a mistake and the reciter carries on, the beep repeats this often. */
 const HELD_BEEP_MS = 4000;
 
+/** Tilawati: an ayah's words by its mushaf index, for the place guard's look-alikes (built on first use). */
+function ayahWords(quran: QuranText): (index: number) => string[] | null {
+  let byIndex: Map<number, string[]> | null = null;
+  return (index) => {
+    if (!mushaf) return null;
+    if (!byIndex) {
+      byIndex = new Map();
+      for (const [key, verse] of quran) {
+        const [s, a] = key.split(":").map(Number);
+        byIndex.set(mushaf.index(s, a), verse.words);
+      }
+    }
+    return byIndex.get(index) ?? null;
+  };
+}
+
 class RecitationView {
   /** The notes list outlives a take (a pause keeps it), but the engine numbers its notes from 1 again in each take. */
   private static takes = 0;
@@ -860,7 +876,7 @@ class RecitationView {
     this.stays = this.resuming || stays;
     // Where the reciter stopped: a jump away from it says where to go back to.
     if (this.resuming) this.last = resumeWord;
-    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt);
+    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt, ayahWords(quran));
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
