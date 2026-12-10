@@ -12,9 +12,10 @@
  * follows the shared words in the ayah being read, and relocates at the first word that differs. That word is the
  * other ayah's, in its middle: a slip, not a move (the user's decision, 2026-12-10: the ayah being read comes before
  * the page, the page before the rest of the Quran). So landing in the middle of another ayah on the page is not
- * followed, back or ahead, nor by words going on over there: only an ayah's opening, or ADOPT_AYAHS ayahs, move the
- * place. Three exceptions keep ordinary reading free: any word of the ayah just before (waqf and ibtida), the ayah
- * being repeated (on through it), and another page (Tilawa finding the reciter again there).
+ * followed, back or ahead, nor by words going on over there (even from its opening: those are the shared words). Only
+ * going back to an ayah's opening (repeating), or ADOPT_AYAHS ayahs, move the place on the page. Ordinary reading stays
+ * free: any word of the ayah just before (waqf and ibtida), on through the ayah being repeated, another page (Tilawa
+ * finding the reciter again there), and the shared words handed back to the ayah being read (handedBack).
  *
  * Two safety nets keep it from getting in the way:
  * - A lock far away must hold for LEAVE_MS before it counts: Tilawa sometimes locks for a moment on a look-alike ayah
@@ -76,6 +77,8 @@ export class PlaceGuard {
   private at: Pos | null = null;
   private peak: Pos | null = null;
   private away = false;
+  /** The earlier ayah being repeated (gone back to at its opening), and how far in: on through it stays near. */
+  private repeat: Pos | null = null;
   private far: { since: number; ayahs: Set<number>; run: number; at: Pos; from: Pos } | null = null;
 
   /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
@@ -92,8 +95,9 @@ export class PlaceGuard {
     const d = index - this.peak.i;
     if (d === 0) return word < 0 || this.peak.w < 0 || word <= this.peak.w;
     if (d >= 0) return false;
-    // Repeating an earlier ayah: on through it, even past a word Tilawa skipped.
-    if (this.at.i < this.peak.i && index === this.at.i && (word < 0 || this.at.w < 0 || word > this.at.w)) return true;
+    // Repeating an earlier ayah: on through it, even past a word Tilawa skipped or a stray lock elsewhere.
+    const r = this.repeat;
+    if (r && index === r.i && (word < 0 || r.w < 0 || word > r.w)) return true;
     // Any word of the ayah just before (waqf and ibtida); further back, an ayah's opening only (look-alikes, above).
     return (d === -1 || opening(to)) && (d >= -BACK || this.pageOf(index) === this.pageOf(this.peak.i));
   }
@@ -104,7 +108,7 @@ export class PlaceGuard {
    * passed over itself, before the jump is called.)
    */
   accepts(index: number): boolean {
-    if (this.away) return false;
+    if (this.away || this.far?.ayahs.has(index)) return false; // over there for now: maybe a look-alike
     if (this.near(index) || this.anchor === null) return true;
     const d = index - this.anchor;
     return d > 0 && (d <= AHEAD_AYAHS || this.pageOf(index) <= this.pageOf(this.anchor) + 1);
@@ -113,7 +117,7 @@ export class PlaceGuard {
   /** A locked position at this ayah and word (`words`: the ayah's word count), at this time. */
   check(index: number, timeMs: number, word = -1, words = -1): Verdict {
     const to = { i: index, w: word, n: words };
-    if (this.near(index, word, words)) {
+    if (this.near(index, word, words) || this.handedBack(to)) {
       this.follow(to);
       this.far = null;
       if (!this.away) return "follow";
@@ -128,12 +132,12 @@ export class PlaceGuard {
     this.far.run = onward ? this.far.run + 1 : 1;
     if (!onward) this.far.from = to;
     this.far.at = to;
-    // Words going on count from an ayah's first word, in the ayah being read (or the next: Tilawa found the reciter
-    // late), or on another page (Tilawa found them again there); from the middle of another ayah on this page, they
-    // are a look-alike read by mistake.
-    const from = this.far.from, homeOf = (p: Pos | null) => (p ? from.i - p.i : 0);
-    const mayMove = from.w === 0 || [homeOf(this.peak), homeOf(this.at)].some((h) => h === 0 || h === 1)
-      || !this.peak || this.pageOf(from.i) !== this.pageOf(this.peak.i);
+    // Words going on move the place in the ayah being read or the next (Tilawa found the reciter late), or on another
+    // page (Tilawa found them again there). Elsewhere on this page they are a look-alike read by mistake, even from
+    // its opening (the shared words): only ADOPT_AYAHS ayahs move the place there.
+    const from = this.far.from, peak = this.peak!, at = this.at!; // near() is true until the first lock
+    const mayMove = [from.i - peak.i, from.i - at.i].some((h) => h === 0 || h === 1)
+      || this.pageOf(from.i) !== this.pageOf(peak.i);
     const run = this.far.run >= ADOPT_WORDS && mayMove;
     if (this.far.ayahs.size >= ADOPT_AYAHS || run) {
       const wasAway = this.away;
@@ -151,10 +155,22 @@ export class PlaceGuard {
     return "left";
   }
 
+  /**
+   * Tilawa followed the shared opening of a look-alike ayah (words from its first one, in order) and now finds the
+   * reciter in the ayah being read, or the next, at the word right after them: the shared words were the reciter's own.
+   */
+  private handedBack(to: Pos): boolean {
+    const f = this.far, p = this.peak;
+    if (!f || !p || f.from.w !== 0 || f.at.i !== f.from.i || f.at.w + 1 !== to.w) return false;
+    return to.i === p.i + 1 || (to.i === p.i && p.w < 0);
+  }
+
   private follow(to: Pos) {
     this.anchor = to.i;
     this.at = to;
     const p = this.peak;
+    if (p && to.i < p.i && (opening(to) || this.repeat?.i === to.i)) this.repeat = to;
+    else if (!p || to.i > p.i || (to.i === p.i && to.w > p.w)) this.repeat = null; // past the furthest reached
     if (!p || to.i > p.i || (to.i === p.i && (to.w > p.w || p.w < 0))) this.peak = to;
   }
 

@@ -88,8 +88,10 @@ describe("PlaceGuard", () => {
   it("measures forward from the furthest place reached: a stray lock back doesn't make the next word a jump", () => {
     const g = new PlaceGuard(page);
     g.check(12, 0, 9, 17);
-    expect(g.check(10, 100, 0, 10)).toBe("follow"); // back to an earlier ayah's opening, to repeat
+    expect(g.check(11, 100, 3, 10)).toBe("follow"); // any word of the ayah just before (waqf and ibtida)
     expect(g.check(12, 200, 10, 17)).toBe("follow");
+    expect(g.check(10, 300, 0, 10)).toBe("follow"); // an earlier ayah's opening, to repeat
+    expect(g.check(12, 400, 11, 17)).toBe("follow");
   });
 
   it("follows the reciter back to repeat words, then on from there", () => {
@@ -145,6 +147,28 @@ describe("PlaceGuard", () => {
       expect(g.check(45, 1500, 3, 14)).toBe("pending");
       expect(g.check(45, 1700, 4, 14)).toBe("pending");
       expect(g.check(45, 1900, 5, 14)).toBe("follow");
+    });
+
+    it("does not move ahead to the later one's shared opening when starting the earlier one", () => {
+      const g = new PlaceGuard(page);
+      g.check(14, 0, 0, 6); g.check(14, 300, 5, 6);
+      for (let w = 0; w < ADOPT_WORDS; w++) expect(g.check(17, 600 + w * 200, w, 12)).toBe("pending");
+      expect(g.anchor).toBe(14);
+      expect(g.check(15, 1400, 3, 14)).toBe("follow"); // «كفروا»: Tilawa back on the ayah being read
+    });
+
+    it("drops the checker's mistakes in the look-alike while Tilawa is over there", () => {
+      const g = in180();
+      g.check(15, 1500, 3, 14);
+      expect(g.accepts(15)).toBe(false);
+      expect(g.accepts(17)).toBe(true);
+    });
+
+    it("keeps a repeat going after a stray lock elsewhere", () => {
+      const g = in180();
+      g.check(15, 1500, 0, 14); g.check(15, 1700, 1, 14);
+      expect(g.check(17, 1800, 1, 12)).toBe("follow"); // a stray lock on the place reached
+      expect(g.check(15, 1900, 3, 14)).toBe("follow");
     });
 
     it("still follows a real repeat: back to an earlier ayah's opening", () => {
