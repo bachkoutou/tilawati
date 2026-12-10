@@ -88,7 +88,7 @@ describe("PlaceGuard", () => {
   it("measures forward from the furthest place reached: a stray lock back doesn't make the next word a jump", () => {
     const g = new PlaceGuard(page);
     g.check(12, 0, 9, 17);
-    expect(g.check(11, 100, 3, 10)).toBe("follow");
+    expect(g.check(11, 100, 3, 10)).toBe("pending"); // the middle of an earlier ayah: not a repeat (see the look-alikes)
     expect(g.check(12, 200, 10, 17)).toBe("follow");
   });
 
@@ -98,6 +98,42 @@ describe("PlaceGuard", () => {
     expect(g.check(12, 100, 2, 17)).toBe("follow");
     for (let w = 3; w <= 11; w++) expect(g.check(12, 100 * w, w, 17)).toBe("follow");
     expect(g.check(12, 2000, 16, 17)).toBe("pending"); // past the furthest reached by more than AHEAD_WORDS
+  });
+
+  // Look-alikes on one page (the user's case, 2026-12-10): Al Imran 178 and 180 both open «ولا يحسبن الذين», here
+  // ayahs 15 and 17. Tilawa follows the shared words in the ayah being read, and relocates at the first word that
+  // differs: that word belongs to the other ayah, so the reciter slipped. The page stays, and it is a mistake.
+  describe("look-alike openings on the same page", () => {
+    /** The reciter past the shared opening of ayah 17 (word 2 of 12). */
+    const in180 = () => { const g = new PlaceGuard(page); g.check(16, 0, 0, 9); g.check(16, 500, 8, 9); g.check(17, 900, 0, 12); g.check(17, 1100, 1, 12); g.check(17, 1300, 2, 12); return g; };
+
+    it("does not go back to the earlier one: a word of it, read here, is a mistake", () => {
+      const g = in180();
+      expect(g.check(15, 1500, 3, 14)).toBe("pending"); // «كفروا»: 178's, not 180's «يبخلون»
+      expect(g.check(15, 1500 + LEAVE_MS, 3, 14)).toBe("left");
+      expect(g.anchor).toBe(17);
+    });
+
+    it("does not follow it either when the reciter goes on reading the other one", () => {
+      const g = in180();
+      for (let w = 3; w <= 3 + ADOPT_WORDS; w++) expect(g.check(15, 1500 + w * 100, w, 14)).toBe("pending");
+      expect(g.check(15, 1800 + LEAVE_MS, 7, 14)).toBe("left"); // read on in order, still called LEAVE_MS after the first
+      expect(g.check(15, 1800 + LEAVE_MS + 300, 8, 14)).toBe("away");
+      expect(g.check(17, 9000, 3, 12)).toBe("back"); // the right word of 180: on again
+    });
+
+    it("does not jump ahead to the later one", () => {
+      const g = new PlaceGuard(page);
+      g.check(15, 0, 0, 14); g.check(15, 200, 1, 14); g.check(15, 400, 2, 14);
+      for (let w = 3; w <= 3 + ADOPT_WORDS; w++) expect(g.check(17, 600 + w * 200, w, 12)).toBe("pending");
+      expect(g.anchor).toBe(15);
+    });
+
+    it("still follows a real repeat: back to an earlier ayah's opening", () => {
+      const g = in180();
+      expect(g.check(15, 1500, 0, 14)).toBe("follow");
+      expect(g.check(15, 1700, 1, 14)).toBe("follow");
+    });
   });
 
   it("calls a jump to another page or surah a mistake, once it holds, and stays put", () => {
