@@ -2,16 +2,23 @@
  * Keeps a take on the reciter's place. Once Tilawa has found where the reciter is, reciting far from there (another
  * page, another surah) is a mistake, not a move: the mushaf stays, the reciter hears a beep and goes back.
  *
- * Going back, near means a few ayahs back or anywhere earlier on the same page (repeating). Going forward, near means
+ * Going back, near means the opening of an ayah a few ayahs back or anywhere earlier on the same page (repeating: a
+ * reciter goes back to an ayah's start, or a few words in the ayah being read). Going forward, near means
  * the next few words only: a lock further ahead (in this ayah, the next one, or later on the page) is a jump, like
  * any other, so the page never shows the reciter a place they haven't reached. Positions are ayah indexes in mushaf
  * order, words are display indexes in their ayah, times are session ms.
  *
+ * Look-alikes (mutashabihat: «ولا يحسبن الذين كفروا» and «ولا يحسبن الذين يبخلون», Al Imran 178 and 180): Tilawa
+ * follows the shared words in the ayah being read, and relocates at the first word that differs. That word is the
+ * other ayah's, in its middle: a slip, not a move (the user's decision, 2026-12-10: the ayah being read comes before
+ * the page, the page before the rest of the Quran). So landing in the middle of another ayah is never followed, back
+ * or ahead on the page, nor by words going on over there: only an ayah's opening, or ADOPT_AYAHS ayahs, move the place.
+ *
  * Two safety nets keep it from getting in the way:
  * - A lock far away must hold for LEAVE_MS before it counts: Tilawa sometimes locks for a moment on a look-alike ayah
  *   (mutashabihat) elsewhere and comes straight back.
- * - Reciting ADOPT_AYAHS different ayahs, or ADOPT_WORDS words one after another, over there means the reciter really
- *   moved on (or the lock was wrong, or Tilawa lost the place for a few words): the take follows them there. While
+ * - Reciting ADOPT_AYAHS different ayahs, or ADOPT_WORDS words one after another from an ayah's opening (or in the
+ *   ayah being read, or the next), over there means the reciter really moved on (or the lock was wrong, or Tilawa lost the place for a few words): the take follows them there. While
  *   the locks go on word after word, the jump isn't called yet; one already called stays recorded as a mistake.
  * - Forward is measured from the furthest place reached, so a stray lock back for a moment doesn't make the
  *   reciter's next word a jump. Without a word to measure from (a resumed take before its first lock), a couple of
@@ -47,6 +54,9 @@ export type Verdict =
 /** A place: ayah index, display word (-1: not known), the ayah's word count (-1: not known). */
 type Pos = { i: number; w: number; n: number };
 
+/** At an ayah's opening (or the word is not known): Tilawa may lock a word late, so the second word counts too. */
+const opening = (p: Pos) => p.w <= 1;
+
 /** Whether `to` is a short step forward from `from` (at most AHEAD_WORDS words passed over), or the same word. */
 function stepAhead(from: Pos, to: Pos): boolean {
   if (to.i === from.i) return from.w < 0 || to.w < 0 || (to.w >= from.w && to.w - from.w - 1 <= AHEAD_WORDS);
@@ -64,7 +74,7 @@ export class PlaceGuard {
   private at: Pos | null = null;
   private peak: Pos | null = null;
   private away = false;
-  private far: { since: number; ayahs: Set<number>; run: number; at: Pos } | null = null;
+  private far: { since: number; ayahs: Set<number>; run: number; at: Pos; from: Pos } | null = null;
 
   /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
   constructor(private readonly pageOf: (index: number) => number, start: number | null = null) {
@@ -79,7 +89,7 @@ export class PlaceGuard {
     // Back, to repeat: up to the furthest place reached, a few ayahs back, or anywhere earlier on the page.
     const d = index - this.peak.i;
     if (d === 0) return word < 0 || this.peak.w < 0 || word <= this.peak.w;
-    return d < 0 && (d >= -BACK || this.pageOf(index) === this.pageOf(this.peak.i));
+    return d < 0 && opening(to) && (d >= -BACK || this.pageOf(index) === this.pageOf(this.peak.i));
   }
 
   /**
@@ -104,14 +114,20 @@ export class PlaceGuard {
       this.away = false;
       return "back";
     }
-    if (!this.far) this.far = { since: timeMs, ayahs: new Set(), run: 0, at: { i: -1, w: -1, n: -1 } };
+    if (!this.far) this.far = { since: timeMs, ayahs: new Set(), run: 0, at: { i: -1, w: -1, n: -1 }, from: to };
     this.far.ayahs.add(index);
     // Words recited one after another over there: each lock a short step on from the one before.
     const prev = this.far.at;
     const onward = word >= 0 && prev.w >= 0 && (prev.i !== index || word > prev.w) && stepAhead(prev, to);
     this.far.run = onward ? this.far.run + 1 : 1;
+    if (!onward) this.far.from = to;
     this.far.at = to;
-    if (this.far.ayahs.size >= ADOPT_AYAHS || this.far.run >= ADOPT_WORDS) {
+    // Words going on count from an ayah's opening, or in the ayah being read (or the next: Tilawa found the reciter
+    // late); from the middle of another ayah, they are a look-alike read by mistake.
+    const home = this.peak ? this.far.from.i - this.peak.i : 0;
+    const mayMove = opening(this.far.from) || home === 0 || home === 1;
+    const run = this.far.run >= ADOPT_WORDS && mayMove;
+    if (this.far.ayahs.size >= ADOPT_AYAHS || run) {
       const wasAway = this.away;
       this.peak = null; // the place starts over there
       this.follow(to);
@@ -122,7 +138,7 @@ export class PlaceGuard {
     }
     if (this.away) return "away";
     // Going on word after word over there: wait and see if it holds (Tilawa found the reciter again).
-    if (timeMs - this.far.since < LEAVE_MS || this.far.run > 1) return "pending";
+    if (timeMs - this.far.since < LEAVE_MS || (this.far.run > 1 && mayMove)) return "pending";
     this.away = true;
     return "left";
   }
