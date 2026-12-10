@@ -88,7 +88,7 @@ describe("PlaceGuard", () => {
   it("measures forward from the furthest place reached: a stray lock back doesn't make the next word a jump", () => {
     const g = new PlaceGuard(page);
     g.check(12, 0, 9, 17);
-    expect(g.check(11, 100, 3, 10)).toBe("pending"); // the middle of an earlier ayah: not a repeat (see the look-alikes)
+    expect(g.check(10, 100, 0, 10)).toBe("follow"); // back to an earlier ayah's opening, to repeat
     expect(g.check(12, 200, 10, 17)).toBe("follow");
   });
 
@@ -127,6 +127,24 @@ describe("PlaceGuard", () => {
       g.check(15, 0, 0, 14); g.check(15, 200, 1, 14); g.check(15, 400, 2, 14);
       for (let w = 3; w <= 3 + ADOPT_WORDS; w++) expect(g.check(17, 600 + w * 200, w, 12)).toBe("pending");
       expect(g.anchor).toBe(15);
+    });
+
+    it("follows a restart a few words back in the ayah just before (waqf and ibtida)", () => {
+      const g = in180();
+      expect(g.check(16, 1500, 6, 9)).toBe("follow");
+    });
+
+    it("follows a repeat of an earlier ayah on, even past a word Tilawa skipped", () => {
+      const g = in180();
+      g.check(15, 1500, 0, 14); g.check(15, 1700, 1, 14);
+      expect(g.check(15, 1900, 3, 14)).toBe("follow");
+    });
+
+    it("still follows Tilawa finding the reciter again mid-ayah on another page, after a few words", () => {
+      const g = in180();
+      expect(g.check(45, 1500, 3, 14)).toBe("pending");
+      expect(g.check(45, 1700, 4, 14)).toBe("pending");
+      expect(g.check(45, 1900, 5, 14)).toBe("follow");
     });
 
     it("still follows a real repeat: back to an earlier ayah's opening", () => {

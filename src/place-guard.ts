@@ -11,8 +11,10 @@
  * Look-alikes (mutashabihat: «ولا يحسبن الذين كفروا» and «ولا يحسبن الذين يبخلون», Al Imran 178 and 180): Tilawa
  * follows the shared words in the ayah being read, and relocates at the first word that differs. That word is the
  * other ayah's, in its middle: a slip, not a move (the user's decision, 2026-12-10: the ayah being read comes before
- * the page, the page before the rest of the Quran). So landing in the middle of another ayah is never followed, back
- * or ahead on the page, nor by words going on over there: only an ayah's opening, or ADOPT_AYAHS ayahs, move the place.
+ * the page, the page before the rest of the Quran). So landing in the middle of another ayah on the page is not
+ * followed, back or ahead, nor by words going on over there: only an ayah's opening, or ADOPT_AYAHS ayahs, move the
+ * place. Three exceptions keep ordinary reading free: any word of the ayah just before (waqf and ibtida), the ayah
+ * being repeated (on through it), and another page (Tilawa finding the reciter again there).
  *
  * Two safety nets keep it from getting in the way:
  * - A lock far away must hold for LEAVE_MS before it counts: Tilawa sometimes locks for a moment on a look-alike ayah
@@ -89,7 +91,11 @@ export class PlaceGuard {
     // Back, to repeat: up to the furthest place reached, a few ayahs back, or anywhere earlier on the page.
     const d = index - this.peak.i;
     if (d === 0) return word < 0 || this.peak.w < 0 || word <= this.peak.w;
-    return d < 0 && opening(to) && (d >= -BACK || this.pageOf(index) === this.pageOf(this.peak.i));
+    if (d >= 0) return false;
+    // Repeating an earlier ayah: on through it, even past a word Tilawa skipped.
+    if (this.at.i < this.peak.i && index === this.at.i && (word < 0 || this.at.w < 0 || word > this.at.w)) return true;
+    // Any word of the ayah just before (waqf and ibtida); further back, an ayah's opening only (look-alikes, above).
+    return (d === -1 || opening(to)) && (d >= -BACK || this.pageOf(index) === this.pageOf(this.peak.i));
   }
 
   /**
@@ -122,10 +128,12 @@ export class PlaceGuard {
     this.far.run = onward ? this.far.run + 1 : 1;
     if (!onward) this.far.from = to;
     this.far.at = to;
-    // Words going on count from an ayah's opening, or in the ayah being read (or the next: Tilawa found the reciter
-    // late); from the middle of another ayah, they are a look-alike read by mistake.
-    const home = this.peak ? this.far.from.i - this.peak.i : 0;
-    const mayMove = opening(this.far.from) || home === 0 || home === 1;
+    // Words going on count from an ayah's first word, in the ayah being read (or the next: Tilawa found the reciter
+    // late), or on another page (Tilawa found them again there); from the middle of another ayah on this page, they
+    // are a look-alike read by mistake.
+    const from = this.far.from, homeOf = (p: Pos | null) => (p ? from.i - p.i : 0);
+    const mayMove = from.w === 0 || [homeOf(this.peak), homeOf(this.at)].some((h) => h === 0 || h === 1)
+      || !this.peak || this.pageOf(from.i) !== this.pageOf(this.peak.i);
     const run = this.far.run >= ADOPT_WORDS && mayMove;
     if (this.far.ayahs.size >= ADOPT_AYAHS || run) {
       const wasAway = this.away;
