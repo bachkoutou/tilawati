@@ -139,8 +139,8 @@ describe("PlaceGuard", () => {
       15: "وَلَا يَحْسَبَنَّ الَّذِينَ كَفَرُوا أَنَّمَا نُمْلِي لَهُمْ خَيْرٌ لِأَنْفُسِهِمْ",
       16: "مَا كَانَ اللَّهُ لِيَذَرَ الْمُؤْمِنِينَ عَلَى مَا أَنْتُمْ عَلَيْهِ",
       17: "وَلَا يَحْسَبَنَّ الَّذِينَ يَبْخَلُونَ بِمَا آتَاهُمُ اللَّهُ مِنْ فَضْلِهِ",
-      30: "فَمَنْ يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُ وَاللَّهُ بِمَا تَعْمَلُونَ خَبِيرٌ",
-      31: "قُلْ هُوَ اللَّهُ أَحَدٌ",
+      26: "فَمَنْ يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُ وَاللَّهُ بِمَا تَعْمَلُونَ خَبِيرٌ",
+      27: "قُلْ هُوَ اللَّهُ أَحَدٌ",
       18: "لَقَدْ سَمِعَ اللَّهُ قَوْلَ الَّذِينَ قَالُوا وَاللَّهُ بِمَا تَعْمَلُونَ خَبِيرٌ",
     };
     const words = (i: number) => text[i]?.split(" ") ?? [`w${i}a`, `w${i}b`, `w${i}c`];
@@ -149,7 +149,7 @@ describe("PlaceGuard", () => {
 
     it("tells look-alike openings and endings apart, ignoring the harakat", () => {
       expect(lookAlike(words(15), words(17))).toEqual({ opening: true, ending: false });
-      expect(lookAlike(words(30), words(18))).toEqual({ opening: false, ending: true });
+      expect(lookAlike(words(26), words(18))).toEqual({ opening: false, ending: true });
       expect(lookAlike(words(15), words(16))).toEqual({ opening: false, ending: false });
       expect(lookAlike("ولا يحسبن".split(" "), words(17)).opening).toBe(true);
     });
@@ -177,7 +177,7 @@ describe("PlaceGuard", () => {
 
     it("hands the shared words back when Tilawa followed them in the look-alike", () => {
       const g = new PlaceGuard(page, null, words);
-      g.check(14, 0, 0, 3); g.check(14, 200, 2, 3);
+      g.check(14, 0, 0, 3); g.check(14, 100, 1, 3); g.check(14, 200, 2, 3);
       for (let w = 0; w < 3; w++) expect(g.check(17, 400 + w * 200, w, 9)).toBe("pending");
       expect(g.check(15, 1000 + LEAVE_MS, 3, 9)).toBe("follow"); // «كفروا»: Tilawa back on the ayah being read
     });
@@ -185,13 +185,57 @@ describe("PlaceGuard", () => {
     it("does not follow the ayah after a look-alike ending", () => {
       const g = new PlaceGuard(page, null, words);
       g.check(18, 500, 8, 9); // the end of 18: «…بما تعملون خبير»
-      for (let w = 0; w < ADOPT_WORDS; w++) expect(g.check(31, 700 + w * 100, w, 4)).toBe("pending"); // after 30, alike
+      for (let w = 0; w < ADOPT_WORDS; w++) expect(g.check(27, 700 + w * 100, w, 4)).toBe("pending"); // after 26, alike
       expect(g.anchor).toBe(18);
       const mid = new PlaceGuard(page, null, words);
-      mid.check(18, 0, 3, 9); // in the middle of 18: its ending isn't reached, so 31 is only far
-      expect(mid.accepts(31)).toBe(false); // another page anyway
-      for (let w = 0; w < ADOPT_WORDS - 1; w++) mid.check(31, 100 + w * 100, w, 4);
-      expect(mid.check(31, 400, ADOPT_WORDS - 1, 4)).toBe("follow"); // words going on there: followed, as before
+      mid.check(18, 0, 3, 9); // in the middle of 18: its ending isn't reached, so 27 is only far
+      for (let w = 0; w < ADOPT_WORDS - 1; w++) mid.check(27, 100 + w * 100, w, 4);
+      expect(mid.check(27, 400, ADOPT_WORDS - 1, 4)).toBe("follow"); // words going on there: followed, as before
+    });
+
+    it("takes its time over the shared words read slowly (tarteel)", () => {
+      const g = new PlaceGuard(page, null, words);
+      g.check(14, 0, 0, 3); g.check(14, 100, 1, 3); g.check(14, 200, 2, 3);
+      for (let w = 0; w < 3; w++) expect(g.check(17, 400 + w * 900, w, 9)).toBe("pending");
+      expect(g.check(15, 400 + 3 * 900, 3, 9)).toBe("follow");
+    });
+
+    it("hands back only the shared words, read from the look-alike's first", () => {
+      const g = new PlaceGuard(page, null, words);
+      g.check(15, 0, 0, 9);
+      g.check(17, 200, 5, 9); // one stray lock deep in the look-alike
+      expect(g.check(15, 400, 6, 9)).not.toBe("follow"); // words 1-5 of 15 were passed over: a jump
+    });
+
+    it("never moves the place by look-alikes alone, however many", () => {
+      const g = new PlaceGuard(page, null, (i: number) => (i === 19 ? text[17].split(" ") : words(i))); // 19 opens like 15 too
+      g.check(14, 0, 0, 3); g.check(14, 100, 1, 3); g.check(14, 200, 2, 3);
+      expect(g.check(17, 400, 0, 9)).toBe("pending");
+      expect(g.check(19, 600, 1, 9)).toBe("pending");
+      expect(g.check(17, 800, 2, 9)).toBe("pending");
+      expect(g.check(19, 1000, 2, 9)).toBe("pending");
+      expect(g.anchor).toBe(14);
+    });
+
+    it("measures from where the reciter is: a repeat reads on past an ayah like the furthest reached", () => {
+      const g = new PlaceGuard(page, null, (i: number) => (i === 16 || i === 19 ? text[17].split(" ") : words(i)));
+      g.check(18, 0, 0, 9); g.check(18, 200, 8, 9); // furthest: 18; its next, 19, opens like 16
+      expect(g.check(14, 400, 0, 3)).toBe("follow"); // back to repeat
+      g.check(14, 600, 2, 3); g.check(15, 800, 0, 9); g.check(15, 1000, 8, 9);
+      expect(g.check(16, 1200, 0, 9)).toBe("follow");
+    });
+
+    it("leaves look-alikes off the page and its neighbours to the usual rules", () => {
+      const far = (i: number) => (i === 55 ? text[17].split(" ").map((w, k) => (k < 2 ? w : `x${k}`)) : words(i));
+      const h = new PlaceGuard(page, null, far);
+      h.check(16, 0, 7, 8); h.check(17, 300, 0, 9); h.check(17, 500, 1, 9); h.check(17, 700, 2, 9);
+      expect(h.accepts(55)).toBe(false); // far away anyway
+      h.check(55, 900, 2, 9); h.check(55, 1100, 3, 9);
+      expect(h.check(55, 1300, 4, 9)).toBe("follow"); // three words going on there: followed, as before
+    });
+
+    it("compares the words without the Warsh tanween marks or an attached pause mark", () => {
+      expect(lookAlike(["عَلِيمٌ", "حَكِيمٌ ۖ"], ["عَلِيمࣱ", "حَكِيمࣱ"]).opening).toBe(true);
     });
 
     it("drops the checker's mistakes in the look-alike", () => {
