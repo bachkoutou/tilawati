@@ -24,6 +24,7 @@ import { beep } from "../feedback/beep";
 import { bindCheckMenu, closeCheckMenu, heedsChecker, renderCheck } from "../check-menu";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
+import { BeepGate } from "../beep-gate";
 import { BASMALA, PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
@@ -797,6 +798,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
     if (m) debugLog(`munfasil ${m.count} median ${m.median.toFixed(1)}`);
     if (m?.short) t.view.remark("munfasil", WARNING_LABELS.munfasil, WARNING_TEXTS.munfasil);
   }
+  t.view.beeps.clear(); // the take is over: a beep still waiting for a mistake to be sure doesn't come
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
@@ -1195,9 +1197,9 @@ class RecitationView {
   }
 
   // Tilawati: live. A word turns red as soon as a mistake is *suspected* (omissions are only confirmed two ayahs
-  // later or at the end), with one beep. It stays red for the session, corrected or not; only an unclear call
-  // (uncertain) takes it back. Confirmed mistakes are listed under the mushaf.
-  private readonly beeped = new Set<string>();
+  // later or at the end); its one beep waits until it is sure (BeepGate). It stays red for the session, corrected or
+  // not; only an unclear call (uncertain) takes it back, and then it never beeps. Confirmed mistakes are listed.
+  readonly beeps = new BeepGate(() => { if (!this.quiet) mistakeBeep(); });
   private checker(e: CheckerEvent) {
     debugLog(`checker ${e.state} ${e.errorClass} ${e.location.surah}:${e.location.ayah}:${e.location.word + 1}`);
     if (!isShown(e)) return;
@@ -1206,15 +1208,14 @@ class RecitationView {
       if (prev && prev.location.word !== e.location.word) this.unmark(prev);
       this.marks.set(e.id, e);
       this.applyMark(e);
-      if (!this.beeped.has(e.id)) {
-        this.beeped.add(e.id);
-        if (!this.quiet) mistakeBeep();
-      }
+      if (e.state === "confirmed") this.beeps.confirmed(e.id);
+      else this.beeps.suspected(e.id);
       if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)) this.addNote(e);
       this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
       this.log.unsure(e.id);
+      this.beeps.takenBack(e.id);
       this.unmark(this.marks.get(e.id)!);
       this.marks.delete(e.id);
       document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)?.remove();
@@ -1224,6 +1225,7 @@ class RecitationView {
 
   /** Tilawati: erases the take's mistakes: no more red, no notes, no hold. Later news about them is ignored. */
   erase() {
+    this.beeps.clear();
     for (const m of this.log.clear()) this.droppedIds.add(m.id);
     for (const id of this.marks.keys()) this.droppedIds.add(id);
     this.marks.clear();
