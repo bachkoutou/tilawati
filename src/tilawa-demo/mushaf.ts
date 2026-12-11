@@ -710,6 +710,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       mode = "rest"; overview = false;
       lights.said.clear(); lights.marks.clear(); lights.warns.clear(); lights.glows.clear();
       lights.current = lights.from = null;
+      // A turn ahead from before the pause is forgotten: lock(still) looks at the page framed now (turned by hand or not).
+      ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
       bump();
     },
     search(candidates) {
