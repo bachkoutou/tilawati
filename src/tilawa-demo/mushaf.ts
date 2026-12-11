@@ -35,12 +35,13 @@ export interface Mushaf {
   survey(): void;
   /** Searching: turns toward the first (best) candidate. Call as candidates arrive. */
   search(candidates: number[]): void;
-  /** Found: turns to this ayah's page and lights it. Resolves on arrival. */
-  lock(index: number): Promise<void>;
+  /** Found: turns to this ayah's page and lights it. Resolves on arrival. `still` (▶ after a pause): no glow, and the
+   * page already shown stays when it is this ayah's or the next one (turned ahead at the end of the page). */
+  lock(index: number, still?: boolean): Promise<void>;
   /** Loading the engine. */
   progress(fraction: number): void;
-  /** After a take: these ayahs stay lit. */
-  lit(indexes: number[]): void;
+  /** After a take: these ayahs stay lit; `move` false (a pause): the page stays where it is. */
+  lit(indexes: number[], move?: boolean): void;
   /** The reciter is on this word (0-based display word); the words before it in the take are said. */
   follow(surah: number, ayah: number, word: number): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
@@ -709,11 +710,14 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       wake();
       if (candidates.length) void seek(pageOf(candidates[0]));
     },
-    lock(i) {
+    lock(i, still = false) {
       const first = mode !== "lock";
       mode = "lock";
+      // The page in front of the reader (the right-hand page of the spread is odd): left on the next page, it stays.
+      const framed = focus === "r" ? at : at + 1;
+      if (still && i + 1 < total && pageOf(i + 1) !== pageOf(i) && pageOf(i + 1) === framed) return Promise.resolve();
       const arrived = show(i);
-      if (first) void arrived.then(() => {
+      if (first && !still) void arrived.then(() => {
         if (mode !== "lock") return;
         overview = false;
         const [s, a] = ref(i);
@@ -723,12 +727,12 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       return arrived;
     },
     progress() { wake(); },
-    lit(indexes) {
+    lit(indexes, move = true) {
       mode = "rest"; overview = false;
       lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
-      if (indexes.length) void show(indexes[0]);
+      if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
