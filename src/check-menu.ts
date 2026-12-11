@@ -1,5 +1,5 @@
 /**
- * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens two
+ * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens three
  * switches above it: checking the mistakes, the beep, and stopping at a mistake. Checking off, Tilawati only follows the reciter (no red, no
  * beep, no stop); the beep off, it still checks, in silence. The button's icon says which of the three is on.
  */
@@ -22,6 +22,15 @@ const LABELS: Record<CheckMode, () => string> = {
   silent: () => t("Checking mistakes, without a beep", "تصحيح الأخطاء دون صفّارة", "Correction des erreurs, sans bip"),
   off: () => t("Mistakes not checked: only following", "لا تصحيح للأخطاء: متابعة فقط", "Erreurs non corrigées : suivi seulement"),
 };
+
+/**
+ * Whether the take heeds a checker event. Checking off, nothing new: no new mistake, and no new state (confirmed) of
+ * one already shown; only taking one back goes through. Nothing is turned away for good, so checking on again later
+ * hears the mistakes still being judged.
+ */
+export function heedsChecker(checkOn: boolean, kept: boolean, state: string): boolean {
+  return checkOn || (kept && state !== "suspected" && state !== "confirmed");
+}
 
 /** The button's icon and name, and the switches, as the choice stands. */
 export function renderCheck(doc: Document, s: CheckChoice): void {
@@ -54,12 +63,19 @@ export function bindCheckMenu(doc: Document, s: CheckChoice, onChange: () => voi
     e.stopPropagation();
     const open = menu.hidden;
     menu.hidden = !open;
+    // One pop-up at a time: the bar's More menu closes.
+    if (open) {
+      const more = doc.getElementById("more-menu");
+      if (more) more.hidden = true;
+      doc.getElementById("tab-more")?.setAttribute("aria-expanded", "false");
+    }
     b.setAttribute("aria-expanded", String(open));
     // Open, the player comes in front of the page's hint, which steps aside (it covered the switches on the iPhone).
     doc.body.classList.toggle("check-open", open);
   });
   menu.addEventListener("click", (e) => e.stopPropagation());
   doc.addEventListener("click", () => closeCheckMenu(doc));
+  doc.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCheckMenu(doc); });
   const on = doc.getElementById("check-on") as HTMLInputElement, beep = doc.getElementById("check-beep") as HTMLInputElement;
   on.addEventListener("change", () => {
     s.checkOn = on.checked;
