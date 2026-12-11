@@ -24,7 +24,7 @@ describe("the page's texts", () => {
 
   it("puts French in place: texts, labels, titles, markup, the page title", () => {
     applyHtmlTexts("fr");
-    expect(document.querySelector("#tab-new span")!.textContent).toBe("Nouvelle séance");
+    expect(document.querySelector("#btn-new-session span")!.textContent).toBe("Nouvelle séance");
     expect(document.querySelector("#btn-stop")!.getAttribute("aria-label")).toBe("Pause");
     expect(document.querySelector("#btn-stop")!.getAttribute("title")).toBe("Pause");
     expect(document.querySelector(".credit a")!.textContent).toBe("Tilawa");

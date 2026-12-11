@@ -454,6 +454,11 @@ body.index-open { overflow: hidden; }
 .index-group { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--gold); }
 .sessions-head { display: flex; align-items: center; justify-content: space-between; }
 .sessions-head h2 { font-size: 26px; }
+.new-session-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 0; border-radius: 20px;
+  background: var(--gold); color: var(--blue-deep); font-size: 15px; font-weight: 700;
+}
+.new-session-btn:active { transform: scale(0.96); }
 .sessions-list { list-style: none; display: grid; gap: 12px; }
 .sessions-empty { opacity: 0.8; text-align: center; padding: 30px 0; }
 .session { background: rgb(252 251 247 / 0.08); border: 1px solid rgb(252 251 247 / 0.16); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }

@@ -1731,9 +1731,9 @@ function goHome() {
 
 /** The bar's current tab (the sessions, mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
-  const current = page === "sessions" || page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
+  const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
-  for (const t of ["more"]) {
+  for (const t of ["sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
     if (t === current) b.setAttribute("aria-current", "page");
@@ -1750,8 +1750,8 @@ $("tab-play").addEventListener("click", () => {
 });
 // «+» starts a new session at once, straight on the mushaf: Tilawa finds the place from the recitation. During a
 // recitation, the one under way is saved first.
-$("tab-new").addEventListener("click", () => { closeMenu(); startFresh(); });
-$("menu-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
+$("btn-new-session").addEventListener("click", () => startFresh());
+$("tab-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
 
 // "More": a small menu above the bar, with the sessions, the mushafs, reading mode and the settings.
 function closeMenu() {
