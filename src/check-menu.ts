@@ -46,6 +46,11 @@ export function renderCheck(doc: Document, s: CheckChoice): void {
   const stop = doc.getElementById("check-stop") as HTMLInputElement;
   stop.checked = s.onMistake === "stop";
   stop.disabled = !s.checkOn;
+  // Settings: the same two choices, greyed out the same way, with a line saying why.
+  const settingsBeep = doc.getElementById("beep-on") as HTMLInputElement | null;
+  if (settingsBeep) settingsBeep.disabled = !s.checkOn;
+  for (const r of doc.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) r.disabled = !s.checkOn;
+  for (const n of doc.querySelectorAll<HTMLElement>(".check-off-note")) n.hidden = s.checkOn;
 }
 
 export function closeCheckMenu(doc: Document): void {
