@@ -1729,7 +1729,7 @@ function goHome() {
   show(homeView());
 }
 
-/** The bar's current tab (the sessions, mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
+/** The bar's current tab (the sessions have their own; the mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
   const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
@@ -1748,12 +1748,12 @@ $("tab-play").addEventListener("click", () => {
   const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
   void start(undefined, undefined, id); // inside the tap: iOS opens the microphone
 });
-// «+» starts a new session at once, straight on the mushaf: Tilawa finds the place from the recitation. During a
-// recitation, the one under way is saved first.
+// «جلسة جديدة», at the top of the sessions page, starts a new session at once, straight on the mushaf: Tilawa finds
+// the place from the recitation.
 $("btn-new-session").addEventListener("click", () => startFresh());
 $("tab-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
 
-// "More": a small menu above the bar, with the sessions, the mushafs, reading mode and the settings.
+// "More": a small menu above the bar, with the mushafs, reading mode, the settings and about.
 function closeMenu() {
   $("more-menu").hidden = true;
   $("tab-more").setAttribute("aria-expanded", "false");
