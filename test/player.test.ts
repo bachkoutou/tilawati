@@ -114,8 +114,8 @@ describe("the code review's points (2026-12-08)", () => {
   });
 
   it("keeps the place chosen in the index for a retry and for continuing after a pause", () => {
-    expect(main).toContain("lastStart = { passage, sessionId, at };");
-    expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));');
+    expect(main).toContain("lastStart = { passage, sessionId, at, afterPause };");
+    expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));');
     expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true)"); // true: ▶ after a pause, nothing moves
   });
 });
