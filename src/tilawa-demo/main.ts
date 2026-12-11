@@ -177,7 +177,7 @@ function render(next: View) {
   // ▶ after a pause: loading and the microphone's wait keep the paused screen (see shownView), its buttons resting.
   const view = shownView(next, standIn);
   const resting = view !== next;
-  for (const el of document.querySelectorAll<HTMLElement>(".listen-actions, .place-row")) el.inert = resting;
+  for (const el of document.querySelectorAll<HTMLElement>("#recitation, .listen-actions, #notes-wrap")) el.inert = resting;
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
@@ -520,7 +520,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     starting = false;
     continuing = standIn = false;
     clearTimeout(stillTimer);
-    for (const el of document.querySelectorAll<HTMLElement>(".listen-actions, .place-row")) el.inert = false;
+    for (const el of document.querySelectorAll<HTMLElement>("#recitation, .listen-actions, #notes-wrap")) el.inert = false;
   }
 }
 
@@ -1799,7 +1799,9 @@ $("tab-play").addEventListener("click", () => {
   closeMenu();
   closePages();
   const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
-  void start(undefined, undefined, id); // inside the tap: iOS opens the microphone
+  // Paused on this session: continuing it, as the player's ▶ does (nothing moves).
+  const afterPause = document.body.dataset.view === "paused" && id !== null && id === activeSessionId;
+  void start(undefined, undefined, id, null, afterPause); // inside the tap: iOS opens the microphone
 });
 // «جلسة جديدة», at the top of the sessions page, starts a new session at once, straight on the mushaf: Tilawa finds
 // the place from the recitation.
