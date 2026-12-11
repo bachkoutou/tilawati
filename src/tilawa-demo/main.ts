@@ -134,13 +134,12 @@ function applyHifz() {
   $("btn-hifz").setAttribute("aria-pressed", String(settings.hideWords));
 }
 
-/** Tilawati: whether the mushaf is in reading mode (see readingMode). */
-let inReading = false;
+/** Tilawati: ▶ after a pause is starting the next take (set by start() for that start only): nothing on screen moves. */
+let continuing = false;
 
 function syncStage(view: View) {
   // Tilawati: reading mode (one page, in focus) while reciting, and around it; ▶ after a pause keeps it throughout.
-  inReading = readingMode(view, inReading);
-  mushaf?.reading(inReading);
+  mushaf?.reading(readingMode(view, continuing));
   if (view === "ready") {
     example?.stop();
     return previewSession();
@@ -153,7 +152,6 @@ function syncStage(view: View) {
   if (view === "loading") field?.progress(0);
   // Tilawati: a resumed take stays on its page (locked there) until Tilawa finds the reciter.
   else if (view === "listening") { if (!take?.view.stays) field?.search([]); }
-  else if (view === "mic-pending" && inReading) { /* ▶ after a pause: the page stays as it is until the take locks */ }
   else if (view !== "paused") field?.survey(); // stop() lights where the take went
 }
 
@@ -370,13 +368,14 @@ let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: n
 let starting = false;
 
 /** `at`: a place chosen in the index (mushaf order): the new session's page, held there until Tilawa finds the reciter. */
-async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: string | null = null, at: number | null = null) {
+async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: string | null = null, at: number | null = null, afterPause = false) {
   if (starting || take) {
     ready?.prepared?.release();
     closeLater(ready?.audio ?? null);
     return;
   }
   starting = true;
+  continuing = afterPause && !passage && !!sessionId;
   lastStart = { passage, sessionId, at };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
@@ -408,7 +407,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
     const shownAt = resumeAt ?? at;
     // ▶ after a pause: no turn and no glow; the page stays as the reciter left it.
-    if (shownAt !== null && mushaf) void mushaf.lock(shownAt, inReading);
+    if (shownAt !== null && mushaf) void mushaf.lock(shownAt, continuing && resumeAt !== null);
     // When a word is judged: after the next word starts (tuned on the test bench, src/tune.ts).
     const confirmMs = tuned("app.confirmMs");
     const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
@@ -491,6 +490,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     show("load-error");
   } finally {
     starting = false;
+    continuing = false;
   }
 }
 
@@ -874,9 +874,11 @@ class RecitationView {
     delete this.ayah.dataset.ref;
     delete this.ayah.dataset.word;
     // ▶ after a pause (still in reading mode): the place line keeps the reciter's place, and no hint comes over the page.
-    const still = this.resuming && inReading && !passage;
-    if (!still || $("place").textContent === PAUSED)
-      $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
+    const still = continuing && !!resumeWord;
+    const was = resumeWord && quran.get(ayahKey(resumeWord.surah, resumeWord.ayah));
+    $("place").textContent = still && resumeWord && was
+      ? `${surahLabel(was, was.surah)} ${ayahKey(resumeWord.surah, ayahNumber(resumeWord.surah, resumeWord.ayah))}` // as showWord writes it
+      : passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = still;
     delete $("hint").dataset.tone; // a new take starts calm
@@ -1340,7 +1342,7 @@ $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage,
 $("btn-stop").addEventListener("click", () => {
   if (switching) return;
   if (take) void stop();
-  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at);
+  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true);
 });
 $("btn-notes").addEventListener("click", () => toggleNotes(document));
 // Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the bar (it covers the bar, so no tab is marked). A place chosen

@@ -43,12 +43,12 @@ export function clearNotes(doc: Document): void {
 }
 
 /**
- * Whether the mushaf is in reading mode (one page, in focus) for a view, given whether it was just before. Reciting,
- * paused and ready, it is; on the way into a take (loading, the microphone's wait, or their errors) it stays as it
- * was, so ▶ after a pause neither zooms out to two pages nor back in (the user's request, 2026-12-11).
+ * Whether the mushaf is in reading mode (one page, in focus) for a view. Reciting, paused and ready, it is. On the way
+ * into a take (loading, the microphone's wait) only when ▶ continues after a pause, so that neither zooms out to two
+ * pages nor back in (the user's request, 2026-12-11); any other start is as before, and a failure never is.
  */
-export function readingMode(view: string, was: boolean): boolean {
+export function readingMode(view: string, continuing: boolean): boolean {
   if (view === "listening" || view === "ready" || view === "paused") return true;
-  if (view === "loading" || view === "mic-pending" || view === "load-error" || view === "mic-error") return was;
+  if (view === "loading" || view === "mic-pending") return continuing;
   return false;
 }

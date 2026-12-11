@@ -116,7 +116,7 @@ describe("the code review's points (2026-12-08)", () => {
   it("keeps the place chosen in the index for a retry and for continuing after a pause", () => {
     expect(main).toContain("lastStart = { passage, sessionId, at };");
     expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));');
-    expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at)");
+    expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true)"); // true: ▶ after a pause, nothing moves
   });
 });
 
@@ -143,15 +143,18 @@ describe("the mushafs, a page of their own (the user's request, 2026-12-08)", ()
 });
 
 describe("pause and ▶ stay still (the user's request, 2026-12-11)", () => {
-  it("reading mode holds through loading and the microphone's wait when ▶ continues", () => {
+  it("reading mode holds through loading and the microphone's wait only when ▶ continues after a pause", () => {
     expect(readingMode("paused", false)).toBe(true);
     // ▶ after a pause: loading, then the microphone, then listening, all in reading mode (no zoom out and in).
     expect(readingMode("loading", true)).toBe(true);
     expect(readingMode("mic-pending", true)).toBe(true);
     expect(readingMode("listening", true)).toBe(true);
-    // From the home screen, the mushaf only goes to reading mode once listening.
+    // Any other start (replay, the index, ▶ from home): as before, reading mode once listening.
     expect(readingMode("loading", false)).toBe(false);
     expect(readingMode("mic-pending", false)).toBe(false);
+    // A failure shows its panel over the whole mushaf, whatever the start.
+    expect(readingMode("mic-error", true)).toBe(false);
+    expect(readingMode("load-error", true)).toBe(false);
     expect(readingMode("idle", true)).toBe(false);
   });
 });

@@ -732,6 +732,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
+      // A pause: the page stays, and a turn the last word of the page had set off (follow) doesn't come after it.
+      if (!move) { clearTimeout(aheadTimer); aheadKey = ""; }
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
