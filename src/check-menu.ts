@@ -1,6 +1,6 @@
 /**
  * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens two
- * switches above it: checking the mistakes, and the beep. Checking off, Tilawati only follows the reciter (no red, no
+ * switches above it: checking the mistakes, the beep, and stopping at a mistake. Checking off, Tilawati only follows the reciter (no red, no
  * beep, no stop); the beep off, it still checks, in silence. The button's icon says which of the three is on.
  */
 import { t } from "./tilawa-demo/i18n";
@@ -8,10 +8,12 @@ import { t } from "./tilawa-demo/i18n";
 export interface CheckChoice {
   checkOn: boolean;
   beepOn: boolean;
+  /** After a mistake: hold on its word until recited again ("stop"), or carry on (the same setting as in Settings). */
+  onMistake: "stop" | "continue";
 }
 export type CheckMode = "beep" | "silent" | "off";
 
-export function checkMode(s: CheckChoice): CheckMode {
+export function checkMode(s: Pick<CheckChoice, "checkOn" | "beepOn">): CheckMode {
   return !s.checkOn ? "off" : s.beepOn ? "beep" : "silent";
 }
 
@@ -31,7 +33,10 @@ export function renderCheck(doc: Document, s: CheckChoice): void {
   (doc.getElementById("check-on") as HTMLInputElement).checked = s.checkOn;
   const beep = doc.getElementById("check-beep") as HTMLInputElement;
   beep.checked = s.beepOn;
-  beep.disabled = !s.checkOn; // no mistakes, no beep
+  beep.disabled = !s.checkOn; // no mistakes, no beep and no stop
+  const stop = doc.getElementById("check-stop") as HTMLInputElement;
+  stop.checked = s.onMistake === "stop";
+  stop.disabled = !s.checkOn;
 }
 
 export function closeCheckMenu(doc: Document): void {
@@ -63,6 +68,12 @@ export function bindCheckMenu(doc: Document, s: CheckChoice, onChange: () => voi
   });
   beep.addEventListener("change", () => {
     s.beepOn = beep.checked;
+    renderCheck(doc, s);
+    onChange();
+  });
+  const stop = doc.getElementById("check-stop") as HTMLInputElement;
+  stop.addEventListener("change", () => {
+    s.onMistake = stop.checked ? "stop" : "continue";
     renderCheck(doc, s);
     onChange();
   });

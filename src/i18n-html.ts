@@ -50,6 +50,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "check": { en: "Checking mistakes", fr: "Correction des erreurs" },
   "check-on": { en: "Check mistakes", fr: "Corriger les erreurs" },
   "check-beep": { en: "Beep on a mistake", fr: "Bip à chaque erreur" },
+  "check-stop": { en: "Stop at a mistake", fr: "S'arrêter à l'erreur" },
   "sessions": { en: "Sessions", fr: "Séances" },
   "new-session": { en: "New session", fr: "Nouvelle séance" },
   "about-1": { en: "Recite the Quran from memory, and تلاوتي Tilawati follows you word by word on the mushaf. If a word is dropped or different, it lights up in red with a beep: you correct it and go on.", fr: "Récitez le Coran de mémoire, et تلاوتي Tilawati vous suit mot à mot sur le mushaf. Si un mot manque ou diffère, il s'allume en rouge avec un bip : vous corrigez et continuez." },

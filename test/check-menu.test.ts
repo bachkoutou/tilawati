@@ -22,14 +22,14 @@ describe("the checking button", () => {
     expect(checkMode({ checkOn: true, beepOn: true })).toBe("beep");
     expect(checkMode({ checkOn: true, beepOn: false })).toBe("silent");
     expect(checkMode({ checkOn: false, beepOn: true })).toBe("off");
-    renderCheck(document, { checkOn: true, beepOn: false });
+    renderCheck(document, { checkOn: true, beepOn: false, onMistake: "continue" });
     expect($("btn-check").dataset.mode).toBe("silent");
     expect($("btn-check").getAttribute("aria-label")).toBe("تصحيح الأخطاء دون صفّارة");
-    expect([sw("check-on").checked, sw("check-beep").checked]).toEqual([true, false]);
+    expect([sw("check-on").checked, sw("check-beep").checked, sw("check-stop").checked]).toEqual([true, false, false]);
   });
 
   it("opens its two switches on a tap, and closes on a tap elsewhere", () => {
-    const s = { checkOn: true, beepOn: true };
+    const s = { checkOn: true, beepOn: true, onMistake: "stop" as "stop" | "continue" };
     bindCheckMenu(document, s, () => {});
     expect($("check-menu").hidden).toBe(true);
     $("btn-check").click();
@@ -48,7 +48,7 @@ describe("the checking button", () => {
   });
 
   it("turns checking off and on, saying so, and the beep can't be chosen while checking is off", () => {
-    const s = { checkOn: true, beepOn: true };
+    const s = { checkOn: true, beepOn: true, onMistake: "stop" as "stop" | "continue" };
     const seen: string[] = [];
     bindCheckMenu(document, s, () => seen.push(checkMode(s)));
     sw("check-on").checked = false;
@@ -56,6 +56,7 @@ describe("the checking button", () => {
     expect(s.checkOn).toBe(false);
     expect($("btn-check").dataset.mode).toBe("off");
     expect(sw("check-beep").disabled).toBe(true);
+    expect(sw("check-stop").disabled).toBe(true);
     sw("check-on").checked = true;
     sw("check-on").dispatchEvent(new Event("change"));
     expect(sw("check-beep").disabled).toBe(false);
@@ -63,11 +64,25 @@ describe("the checking button", () => {
   });
 
   it("turns the beep off while still checking", () => {
-    const s = { checkOn: true, beepOn: true };
+    const s = { checkOn: true, beepOn: true, onMistake: "stop" as "stop" | "continue" };
     bindCheckMenu(document, s, () => {});
     sw("check-beep").checked = false;
     sw("check-beep").dispatchEvent(new Event("change"));
-    expect(s).toEqual({ checkOn: true, beepOn: false });
+    expect(s).toEqual({ checkOn: true, beepOn: false, onMistake: "stop" });
     expect($("btn-check").dataset.mode).toBe("silent");
+  });
+
+  it("chooses whether to stop at a mistake or carry on", () => {
+    const s = { checkOn: true, beepOn: true, onMistake: "stop" as "stop" | "continue" };
+    let changed = 0;
+    bindCheckMenu(document, s, () => changed++);
+    expect(sw("check-stop").checked).toBe(true);
+    sw("check-stop").checked = false;
+    sw("check-stop").dispatchEvent(new Event("change"));
+    expect(s.onMistake).toBe("continue");
+    sw("check-stop").checked = true;
+    sw("check-stop").dispatchEvent(new Event("change"));
+    expect(s.onMistake).toBe("stop");
+    expect(changed).toBe(2);
   });
 });

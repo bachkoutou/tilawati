@@ -914,9 +914,9 @@ class RecitationView {
     return settings.onMistake === "stop" && settings.checkOn;
   }
 
-  /** Tilawati: checking turned off mid-take: a stop on a mistake lets go. The red already shown stays. */
+  /** Tilawati: checking, or stopping, turned off mid-take: a stop on a mistake lets go. The red already shown stays. */
   checkingChanged() {
-    if (settings.checkOn) return;
+    if (this.stopping) return;
     this.hold.clear();
     this.unhold();
   }
@@ -1525,6 +1525,7 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mist
     if (!r.checked) return;
     settings.onMistake = r.value === "stop" ? "stop" : "continue";
     saveSettings(settings);
+    renderCheck(document, settings);
   });
 }
 $("beep-on").addEventListener("change", () => {
@@ -1607,10 +1608,11 @@ $("btn-hifz").addEventListener("click", () => {
     : t("All the words are shown.", "الكلمات كلها ظاهرة.", "Tous les mots sont affichés.");
 });
 
-// The checking button: checking the mistakes, and the beep (the same beep as in Settings).
+// The checking button: checking the mistakes, the beep, and stopping at a mistake (the same as in Settings).
 bindCheckMenu(document, settings, () => {
   saveSettings(settings);
   $<HTMLInputElement>("beep-on").checked = settings.beepOn;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) r.checked = r.value === settings.onMistake;
   take?.view.checkingChanged();
 });
 
