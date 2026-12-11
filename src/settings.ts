@@ -15,6 +15,8 @@ export interface Settings {
   harakat: boolean;
   /** Hifz mode: while reciting, the words stay hidden until recited (a toggle in the player). */
   hideWords: boolean;
+  /** Warsh: the orange warnings for madds held short (madd-check.ts), from the checking menu. On by default. */
+  maddWarn: boolean;
   /** The interface's language; null: the browser's (see lang.ts). */
   lang: Lang | null;
 }
@@ -24,7 +26,7 @@ const KEY = "tilawati-settings";
  * work well enough yet); settings saved before version 3 fall back to the new default (off) once, a choice to keep them
  * on included (a stored true cannot tell it from the old default). */
 const VERSION = 3;
-const DEFAULTS: Settings = { beepOn: true, checkOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, lang: null };
+const DEFAULTS: Settings = { beepOn: true, checkOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, maddWarn: true, lang: null };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings | "v", unknown>> = {};
@@ -42,6 +44,7 @@ export function loadSettings(): Settings {
     // Warsh and Qalun: off, their sounds being mapped to the nearest Hafs ones (src/riwayah.ts).
     harakat: KFGQPC ? false : raw.v === VERSION && typeof raw.harakat === "boolean" ? raw.harakat : DEFAULTS.harakat,
     hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
+    maddWarn: typeof raw.maddWarn === "boolean" ? raw.maddWarn : DEFAULTS.maddWarn,
     lang: isLang(raw.lang) ? raw.lang : DEFAULTS.lang,
   };
 }

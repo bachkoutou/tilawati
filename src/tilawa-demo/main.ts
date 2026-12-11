@@ -221,7 +221,10 @@ const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayah
  * (riwayah-check.ts's riwayahCheckWanted). */
 const riwayahWanted = () => riwayahCheckWanted(RIWAYAH);
 /** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
-const maddWanted = () => WARSH && tuned("madd.on") === 1;
+const maddWanted = () => WARSH && tuned("madd.on") === 1 && settings.maddWarn;
+/** Tilawati: the orange warnings, as the checking menu switches them: Hafs's harakat, Warsh's madd timing (Qalun has
+ * none). Checked when one is drawn, so turning them off mid-take hides the rest of the take's. */
+const orangeOn = () => (WARSH ? settings.maddWarn : !KFGQPC && settings.harakat);
 
 /** Tilawati: Riwayat's madd sites (madd-sites.json): leen before a hamza and munfasil, with each ayah's sounds. */
 let maddSitesPromise: Promise<MaddAyahs> | null = null;
@@ -1243,7 +1246,7 @@ class RecitationView {
   /** Tilawati: the take's warnings, for the session: once per word, with when they came. */
   readonly warnings: { errorClass: string; location: WordRef; expected?: string; heard?: string; at: number }[] = [];
   warn(w: WordRef, kind: string, heard: { expected?: string; heard?: string } = {}) {
-    if (!settings.checkOn) return; // checking off: no orange either
+    if (!settings.checkOn || !orangeOn()) return; // checking off, or the orange warnings: none drawn
     const k = `${w.surah}:${w.ayah}:${w.word}`;
     // Saved once per word and kind; drawn once per word; listed under the mushaf like a mistake.
     if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k)) {
@@ -1258,7 +1261,7 @@ class RecitationView {
 
   /** Tilawati: a remark on the whole recitation (not a word), listed under the mushaf in orange. */
   remark(id: string, label: string, text: string) {
-    if (!settings.checkOn) return;
+    if (!settings.checkOn || !orangeOn()) return;
     if (document.querySelector(`[data-note="remark-${CSS.escape(id)}"]`)) return;
     const li = document.createElement("li");
     li.className = "note note-warn";
@@ -1511,6 +1514,7 @@ if (KFGQPC) $("harakat-on").closest("section")?.setAttribute("hidden", "");
 $("harakat-on").addEventListener("change", () => {
   settings.harakat = $<HTMLInputElement>("harakat-on").checked;
   saveSettings(settings);
+  renderCheck(document, checkChoice);
   if (settings.harakat) void loadReference().catch(() => {}); // ready before the next take
 });
 $<HTMLInputElement>("diag-on").checked = settings.diagnostics;
@@ -1584,14 +1588,14 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mist
     if (!r.checked) return;
     settings.onMistake = r.value === "stop" ? "stop" : "continue";
     saveSettings(settings);
-    renderCheck(document, settings);
+    renderCheck(document, checkChoice);
     take?.view.checkingChanged();
   });
 }
 $("beep-on").addEventListener("change", () => {
   settings.beepOn = $<HTMLInputElement>("beep-on").checked;
   saveSettings(settings);
-  renderCheck(document, settings);
+  renderCheck(document, checkChoice);
 });
 $("beep-volume").addEventListener("change", () => {
   settings.volume = Number($<HTMLInputElement>("beep-volume").value);
@@ -1668,10 +1672,24 @@ $("btn-hifz").addEventListener("click", () => {
     : t("All the words are shown.", "الكلمات كلها ظاهرة.", "Tous les mots sont affichés.");
 });
 
-// The checking button: checking the mistakes, the beep, and stopping at a mistake (the same as in Settings).
-bindCheckMenu(document, settings, () => {
+// The checking button: checking the mistakes, the beep, stopping at a mistake (the same as in Settings), and the
+// orange warnings (Hafs: Settings' harakat choice; Warsh: the madd timing; Qalun has none, so no switch).
+const checkChoice = {
+  get checkOn() { return settings.checkOn; }, set checkOn(v: boolean) { settings.checkOn = v; },
+  get beepOn() { return settings.beepOn; }, set beepOn(v: boolean) { settings.beepOn = v; },
+  get onMistake() { return settings.onMistake; }, set onMistake(v: "stop" | "continue") { settings.onMistake = v; },
+  get orangeOn() { return orangeOn(); },
+  set orangeOn(v: boolean) {
+    if (WARSH) settings.maddWarn = v;
+    else settings.harakat = v;
+    if (!WARSH && v) void loadReference().catch(() => {}); // ready before the next take
+  },
+};
+if (KFGQPC && !WARSH) $("check-orange").closest("label")?.setAttribute("hidden", "");
+bindCheckMenu(document, checkChoice, () => {
   saveSettings(settings);
   $<HTMLInputElement>("beep-on").checked = settings.beepOn;
+  $<HTMLInputElement>("harakat-on").checked = settings.harakat;
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) r.checked = r.value === settings.onMistake;
   take?.view.checkingChanged();
 });
