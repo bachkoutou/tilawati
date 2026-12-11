@@ -281,6 +281,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let TL = 0, TR = 0; // displayed block thickness
   const cam = { x: 0, y: 0, zoom: 1, tilt: 0.14, yaw: 0 };
   let readingOn = false;
+  /** Tilawati: settle() ran (▶ after a pause) and the take hasn't followed a word yet. */
+  let settled = false;
   let ahead = -1; // Tilawati: see show()
   let aheadKey = "", aheadTimer = 0;
   /** Tilawati: how long the page's last word is current before the page turns: time to say it. */
@@ -705,10 +707,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     index,
     page: pageOf,
     // Tilawati: at rest (between takes), hifz mode's revealed words start over. A search mid-take keeps them.
-    survey() { mode = "rest"; overview = false; clear(); lights.revealed.clear(); followedAt = null; },
+    survey() { mode = "rest"; overview = false; settled = false; clear(); lights.revealed.clear(); followedAt = null; },
     settle() {
       mode = "rest"; overview = false;
-      lights.said.clear(); lights.marks.clear(); lights.warns.clear(); lights.glows.clear();
+      settled = true; // the paused take's red and orange stay until recitation goes on (follow)
+      lights.said.clear(); lights.glows.clear();
       lights.current = lights.from = null;
       // A turn ahead from before the pause is forgotten: lock(still) looks at the page framed now (turned by hand or not).
       ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
@@ -758,8 +761,10 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
-      // A take under way: the ayahs lit at a pause (kept through ▶, see settle) give way to what is recited now.
+      // A take under way: the ayahs lit at a pause, and its own red and orange (kept through ▶, see settle), give way
+      // to what is recited now; its mistakes stay in the softer red of earlier sittings (past).
       if (lights.lits.size) lights.lits.clear();
+      if (settled) { settled = false; lights.marks.clear(); lights.warns.clear(); }
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
       const last = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0);
       const key = `${s}:${a}:${w}`;

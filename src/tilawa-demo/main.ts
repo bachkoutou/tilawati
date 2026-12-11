@@ -520,7 +520,10 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     starting = false;
     continuing = standIn = false;
     clearTimeout(stillTimer);
+    const wasResting = $("recitation").inert;
     for (const el of document.querySelectorAll<HTMLElement>("#recitation, .listen-actions, #notes-wrap")) el.inert = false;
+    // Inert dropped the focus from ▶: back on the player's main button (keyboard, VoiceOver).
+    if (wasResting && document.activeElement === document.body) $("btn-stop").focus({ preventScroll: true });
   }
 }
 
@@ -809,7 +812,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   // The recited ayahs lit, on the page where the reciter paused: the mushaf doesn't turn back to where the take began.
   const f = field;
   if (f) {
-    const lit = ayahsRecited(t.events).map((a) => f.index(a.surah, a.ayah));
+    const lit = recited.map((a) => f.index(a.surah, a.ayah));
     if (mushaf) mushaf.lit(lit, false);
     else f.lit(lit);
   }
@@ -909,11 +912,11 @@ class RecitationView {
     delete this.ayah.dataset.ref;
     delete this.ayah.dataset.word;
     // ▶ after a pause (still in reading mode): the place line keeps the reciter's place, and no hint comes over the page.
-    const still = continuing && resumeAt !== null; // the mushaf holds the reciter's page
+    // The paused screen may still be standing in: nothing on it is rewritten but the place, rebuilt from the last word.
+    const still = continuing;
     const was = resumeWord && quran.get(ayahKey(resumeWord.surah, resumeWord.ayah));
-    $("place").textContent = still && resumeWord && was
-      ? `${surahLabel(was, was.surah)} ${ayahKey(resumeWord.surah, ayahNumber(resumeWord.surah, resumeWord.ayah))}` // as showWord writes it
-      : passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
+    if (still && resumeWord && was) $("place").textContent = `${surahLabel(was, was.surah)} ${ayahKey(resumeWord.surah, ayahNumber(resumeWord.surah, resumeWord.ayah))}`; // as showWord writes it
+    else if (!still) $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = still;
     this.startedStill = still;
@@ -1127,6 +1130,7 @@ class RecitationView {
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
     delete $("hint").dataset.tone;
+    this.startedStill = false; // found: from here on, as any take
     this.last = top.word;
     this.showWord(top.word);
     return true;
@@ -1801,7 +1805,7 @@ $("tab-play").addEventListener("click", () => {
   const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
   // Paused on this session: continuing it, as the player's ▶ does (nothing moves).
   const afterPause = document.body.dataset.view === "paused" && id !== null && id === activeSessionId;
-  void start(undefined, undefined, id, null, afterPause); // inside the tap: iOS opens the microphone
+  void start(undefined, undefined, id, afterPause ? lastStart.at ?? null : null, afterPause); // inside the tap: iOS opens the microphone
 });
 // «جلسة جديدة», at the top of the sessions page, starts a new session at once, straight on the mushaf: Tilawa finds
 // the place from the recitation.
