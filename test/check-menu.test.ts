@@ -1,8 +1,8 @@
-// The player's checking button (the user's request, 2026-12-10), in place of pocket mode: one tap opens two switches,
-// checking the mistakes and the beep. Checking off, Tilawati only follows; the beep off, it still checks, in silence.
+// The player's checking button (the user's request, 2026-12-10), in place of pocket mode: one tap opens three switches,
+// checking the mistakes, the beep, and stopping at a mistake. Checking off, Tilawati only follows; the beep off, it still checks, in silence.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bindCheckMenu, checkMode, closeCheckMenu, renderCheck } from "../src/check-menu";
+import { bindCheckMenu, checkMode, closeCheckMenu, heedsChecker, renderCheck } from "../src/check-menu";
 
 const html = readFileSync("index.html", "utf8");
 const $ = (id: string) => document.getElementById(id)!;
@@ -84,5 +84,36 @@ describe("the checking button", () => {
     sw("check-stop").dispatchEvent(new Event("change"));
     expect(s.onMistake).toBe("stop");
     expect(changed).toBe(2);
+  });
+
+  it("closes on Escape", () => {
+    bindCheckMenu(document, { checkOn: true, beepOn: true, onMistake: "stop" }, () => {});
+    $("btn-check").click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect($("check-menu").hidden).toBe(true);
+  });
+
+  it("and the More menu never stay open together", () => {
+    bindCheckMenu(document, { checkOn: true, beepOn: true, onMistake: "stop" }, () => {});
+    $("more-menu").hidden = false;
+    $("btn-check").click();
+    expect($("more-menu").hidden).toBe(true);
+  });
+});
+
+describe("what the take heeds from the checker", () => {
+  it("checking on: everything", () => {
+    for (const state of ["suspected", "confirmed", "resolved", "uncertain"]) {
+      expect(heedsChecker(true, false, state)).toBe(true);
+      expect(heedsChecker(true, true, state)).toBe(true);
+    }
+  });
+  it("checking off: no new mistake, nor a new state of one already shown; only taking one back", () => {
+    expect(heedsChecker(false, false, "suspected")).toBe(false);
+    expect(heedsChecker(false, false, "confirmed")).toBe(false);
+    expect(heedsChecker(false, true, "confirmed")).toBe(false); // shown before, confirmed after: no note, not saved
+    expect(heedsChecker(false, true, "uncertain")).toBe(true);
+    expect(heedsChecker(false, true, "resolved")).toBe(true);
+    expect(heedsChecker(false, false, "uncertain")).toBe(false);
   });
 });

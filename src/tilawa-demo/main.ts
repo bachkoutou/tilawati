@@ -21,7 +21,7 @@ import { prepareMic } from "./lib/mic";
 import { cleanupOldClient } from "./migrate";
 // Tilawati additions: beep on mistakes, screen kept awake while listening, checking on or off.
 import { beep } from "../feedback/beep";
-import { bindCheckMenu, closeCheckMenu, renderCheck } from "../check-menu";
+import { bindCheckMenu, closeCheckMenu, heedsChecker, renderCheck } from "../check-menu";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
@@ -879,11 +879,8 @@ class RecitationView {
       // mistake back (resolved, uncertain) always goes through, wherever the reciter is by then.
       // Decided once per id: an id turned away stays turned away, whatever the checker says about it later.
       if (this.droppedIds.has(e.id)) return false;
-      // Checking off (the player's checking button): a new mistake is turned away for good, as if never heard.
-      if (!settings.checkOn && !this.keptIds.has(e.id)) {
-        this.droppedIds.add(e.id);
-        return false;
-      }
+      // Checking off (the player's checking button): nothing new, only taking back a mistake already shown.
+      if (!heedsChecker(settings.checkOn, this.keptIds.has(e.id), e.state)) return false;
       // Test bench: red only once the engine is sure (src/tune.ts).
       if (e.state === "suspected" && tuned("app.redOn") === 1) return true;
       const at = this.placeOf(e.location);
@@ -914,8 +911,12 @@ class RecitationView {
     return settings.onMistake === "stop" && settings.checkOn;
   }
 
-  /** Tilawati: checking, or stopping, turned off mid-take: a stop on a mistake lets go. The red already shown stays. */
+  /**
+   * Tilawati: checking, or stopping, turned off mid-take: a stop on a mistake lets go, and checking off, the "another
+   * place" hint turns calm. The red already shown stays, and so do the mistakes already counted.
+   */
   checkingChanged() {
+    if (!settings.checkOn) delete $("hint").dataset.tone;
     if (this.stopping) return;
     this.hold.clear();
     this.unhold();
@@ -1526,6 +1527,7 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mist
     settings.onMistake = r.value === "stop" ? "stop" : "continue";
     saveSettings(settings);
     renderCheck(document, settings);
+    take?.view.checkingChanged();
   });
 }
 $("beep-on").addEventListener("change", () => {
@@ -1758,6 +1760,7 @@ function closeMenu() {
 }
 $("tab-more").addEventListener("click", (e) => {
   e.stopPropagation();
+  closeCheckMenu(document); // one pop-up at a time
   const open = $("more-menu").hidden;
   $("more-menu").hidden = !open;
   $("tab-more").setAttribute("aria-expanded", String(open));

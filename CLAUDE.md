@@ -1,7 +1,7 @@
 # Tilawati
 
 Personal Arabic-first PWA for one user: recite the Quran from memory on an iPhone, get word-level
-mistake detection with a beep, and keep listening in a black "pocket mode". Built on Tilawa
+mistake detection with a beep (checking, the beep and stopping at a mistake switched from the player). Built on Tilawa
 (`@tilawa/core`, github.com/yazinsai/tilawa, MIT code / CC BY 4.0 weights); the mushaf UI is forked
 from Tilawa's `web/frontend`.
 
