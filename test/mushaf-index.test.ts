@@ -70,12 +70,14 @@ describe("the index page", () => {
     document.documentElement.innerHTML = html.slice(html.indexOf("<head"), html.lastIndexOf("</html>")).replace(/<script[\s\S]*?<\/script>/g, "");
   });
 
-  it("opens from a button at the top of reading mode and from the bar, second after ▶; the sessions move to More", () => {
+  it("opens from a button at the top of reading mode and from the bar, second after ▶; the sessions in the bar, a new session from their page (the user's request, 2026-12-11)", () => {
     expect(document.querySelector(".place-row #btn-index")).not.toBeNull();
     const bar = [...document.querySelectorAll("#tabbar > ul > li > button")].map((b) => b.id);
-    expect(bar).toEqual(["tab-play", "tab-index", "tab-new", "tab-more"]);
+    expect(bar).toEqual(["tab-play", "tab-index", "tab-sessions", "tab-more"]);
     expect(document.querySelector("#more-menu #menu-index")).toBeNull();
-    expect(document.querySelector("#more-menu #menu-sessions")).not.toBeNull();
+    expect(document.querySelector("#more-menu #menu-sessions")).toBeNull();
+    expect(document.querySelector("#more-menu #menu-new")).toBeNull(); // More stays short
+    expect(document.querySelector("#sessions-page .sessions-head #btn-new-session")).not.toBeNull();
   });
 
   it("shows its tabs, the athman only where there are some, and a choice calls back with its place", async () => {
