@@ -751,6 +751,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
+      // A take under way: the ayahs lit at a pause (kept through ▶, see settle) give way to what is recited now.
+      if (lights.lits.size) lights.lits.clear();
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
       const last = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0);
       const key = `${s}:${a}:${w}`;

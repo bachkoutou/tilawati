@@ -338,8 +338,6 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
    start over waits for the recitation to go on. The notes open from their button, with their count on it. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
 body[data-view="paused"] #btn-replay { display: none; }
-/* ▶ after a pause, the moment before the recitation goes on: the paused screen's buttons rest (main.ts, shownView). */
-body.continuing :is(.listen-actions, .place-row) { pointer-events: none; }
 body[data-view="paused"] .live-mic { opacity: 0.35; }
 .notes-btn { position: relative; }
 .notes-btn:disabled { opacity: 0.45; }

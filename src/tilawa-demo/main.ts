@@ -103,7 +103,7 @@ if (params.get("hero") !== "field") {
       if (document.body.dataset.view === "idle") ex.pause();
       void loadQuran().then((q) => m.setText(q), () => {});
     };
-    syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+    syncStage(realView);
     applyHifz();
   }, (e) => {
     // No WebGL2: the field instead.
@@ -117,7 +117,7 @@ function showField() {
   void createField($<HTMLCanvasElement>("field"), $("field-tip")).then((f) => {
     field = f;
     example = createExample(f, { layer: $("example"), verse: $("example-verse"), status: $("example-status"), note: $("example-note") });
-    syncStage((document.body.dataset.view as View | undefined) ?? "idle");
+    syncStage(realView);
     applyHifz();
   }, console.error);
 }
@@ -127,7 +127,7 @@ function showField() {
  * word appears as it is recited (see hifz.ts). Off, or outside a recitation, the page is whole.
  */
 function applyHifz() {
-  const view = document.body.dataset.view;
+  const view = realView; // the real view, also while the paused screen stands in
   const on = settings.hideWords && (view === "listening" || view === "mic-pending");
   mushaf?.hide(on);
   document.body.classList.toggle("hifz", on);
@@ -136,7 +136,10 @@ function applyHifz() {
 
 /** Tilawati: ▶ after a pause is starting the next take (set by start() for that start only): nothing on screen moves. */
 let continuing = false;
-/** The view last asked for, behind what shownView shows while continuing. */
+/** While continuing: the paused screen stands in for loading and the microphone's wait (STILL_MS at most). The page
+ * (the stage) stays still for the whole start either way: only the panel changes when a start is slow. */
+let standIn = false;
+/** The view last asked for, behind what shownView shows while the paused screen stands in. */
 let realView: View = "idle";
 /** ▶ after a pause showing the paused screen this long at most: a slower start (a download, the microphone's prompt)
  * gets its own panel, with its progress and its Cancel. */
@@ -166,10 +169,16 @@ function syncStage(view: View) {
 function show(next: View) {
   realView = next;
   syncStage(next);
+  render(next);
+}
+
+/** The screen for a view (panels, player, the body's view); the stage is syncStage's. */
+function render(next: View) {
   // ▶ after a pause: loading and the microphone's wait keep the paused screen (see shownView), its buttons resting.
-  const view = shownView(next, continuing);
-  document.body.classList.toggle("continuing", view !== next);
-  for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, continuing);
+  const view = shownView(next, standIn);
+  const resting = view !== next;
+  for (const el of document.querySelectorAll<HTMLElement>(".listen-actions, .place-row")) el.inert = resting;
+  for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
   document.body.dataset.view = view;
@@ -387,11 +396,13 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     return;
   }
   starting = true;
-  continuing = afterPause && !passage && !!sessionId;
-  if (continuing) stillTimer = window.setTimeout(() => {
-    if (!continuing) return;
-    continuing = false;
-    show(realView); // still loading or waiting for the microphone: its own panel now
+  continuing = standIn = afterPause && !passage && !!sessionId;
+  if (standIn) stillTimer = window.setTimeout(() => {
+    if (!standIn) return;
+    standIn = false;
+    // Still loading or waiting for the microphone: its own panel now (progress, Cancel), the page left as it is.
+    render(realView);
+    $("hint").hidden = false;
   }, STILL_MS);
   lastStart = { passage, sessionId, at };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
@@ -507,9 +518,9 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     show("load-error");
   } finally {
     starting = false;
-    continuing = false;
+    continuing = standIn = false;
     clearTimeout(stillTimer);
-    document.body.classList.remove("continuing");
+    for (const el of document.querySelectorAll<HTMLElement>(".listen-actions, .place-row")) el.inert = false;
   }
 }
 
