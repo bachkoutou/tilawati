@@ -181,7 +181,8 @@ function render(next: View) {
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
-  document.body.dataset.view = view;
+  // The layout (the body's view) stays reading mode's for the whole ▶, the slow panel included: no resize.
+  document.body.dataset.view = shownView(next, continuing);
   closeCheckMenu(document);
   applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
@@ -385,7 +386,7 @@ function audioState(s: Sound, beepCtx: AudioContext | null): string {
 }
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
-let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null } = { sessionId: null };
+let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null; afterPause?: boolean } = { sessionId: null };
 let starting = false;
 
 /** `at`: a place chosen in the index (mushaf order): the new session's page, held there until Tilawa finds the reciter. */
@@ -402,9 +403,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     standIn = false;
     // Still loading or waiting for the microphone: its own panel now (progress, Cancel), the page left as it is.
     render(realView);
-    $("hint").hidden = false;
   }, STILL_MS);
-  lastStart = { passage, sessionId, at };
+  lastStart = { passage, sessionId, at, afterPause };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
@@ -879,6 +879,8 @@ class RecitationView {
   private spans: HTMLSpanElement[] = [];
   private readonly marks = new Map<string, CheckerEvent>();
   private readonly ayah = $("ayah");
+  /** Tilawati: ▶ after a pause began this take with the hint hidden (see the constructor). */
+  private startedStill = false;
   /** Tilawati: the last word Tilawa locked on, where a resumed session picks up. */
   last: WordRef | null = null;
   /** Tilawati: keeps the take on the reciter's place; a jump elsewhere is a mistake (see PlaceGuard). */
@@ -914,6 +916,7 @@ class RecitationView {
       : passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = still;
+    this.startedStill = still;
     delete $("hint").dataset.tone; // a new take starts calm
     $("live-title").textContent = t("Listening", "جارٍ الاستماع", "À l'écoute");
   }
@@ -1077,7 +1080,7 @@ class RecitationView {
     if (this.holding) { /* the "go back" hint stays */ }
     else if (e.state === "lost") {
       $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.", "Passage perdu. Continuez à réciter et Tilawa le retrouvera.");
-      $("hint").hidden = false; // also after ▶, which starts without a hint
+      if (this.startedStill) $("hint").hidden = false; // ▶ started without a hint: a lost place is still said
     }
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…", "Recherche de votre passage…");
     if (e.state === "ambiguous" && !this.holding) {
@@ -1372,8 +1375,9 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
-$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
+// A retry of ▶ after a pause is one too: the page stays still.
+$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
+$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
 // Pause, then ▶ continues the same session from where it stopped (inside the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
   if (switching) return;
