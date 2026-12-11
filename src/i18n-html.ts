@@ -50,7 +50,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "check": { en: "Checking mistakes", fr: "Correction des erreurs" },
   "check-on": { en: "Check mistakes", fr: "Corriger les erreurs" },
   "check-beep": { en: "Beep on a mistake", fr: "Bip à chaque erreur" },
-  "check-off-note": { en: "Checking is off, from its button in the reader: no beep and no stop until you turn it back on.", fr: "La correction est désactivée depuis son bouton dans le lecteur : ni bip ni arrêt tant que vous ne la réactivez pas." },
+  "check-off-note": { en: "Checking is off, from its button in the reader: no beep on a mistake and no stop until you turn it back on.", fr: "La correction est désactivée depuis son bouton dans le lecteur : ni bip à l'erreur ni arrêt tant que vous ne la réactivez pas." },
   "check-stop": { en: "Stop at a mistake", fr: "S'arrêter à l'erreur" },
   "sessions": { en: "Sessions", fr: "Séances" },
   "new-session": { en: "New session", fr: "Nouvelle séance" },
