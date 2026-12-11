@@ -37,6 +37,7 @@ export function renderCheck(doc: Document, s: CheckChoice): void {
 export function closeCheckMenu(doc: Document): void {
   doc.getElementById("check-menu")!.hidden = true;
   doc.getElementById("btn-check")!.setAttribute("aria-expanded", "false");
+  doc.body.classList.remove("check-open");
 }
 
 /** Wires the button and its switches; onChange runs after each switch, the choice already updated. */
@@ -49,6 +50,8 @@ export function bindCheckMenu(doc: Document, s: CheckChoice, onChange: () => voi
     const open = menu.hidden;
     menu.hidden = !open;
     b.setAttribute("aria-expanded", String(open));
+    // Open, the player comes in front of the page's hint, which steps aside (it covered the switches on the iPhone).
+    doc.body.classList.toggle("check-open", open);
   });
   menu.addEventListener("click", (e) => e.stopPropagation());
   doc.addEventListener("click", () => closeCheckMenu(doc));

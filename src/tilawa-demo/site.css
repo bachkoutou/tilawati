@@ -392,6 +392,8 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 .check-menu[hidden] { display: none; }
+body.check-open .dock { z-index: 60; }
+body.check-open .hint { visibility: hidden; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; font-size: 15px; font-weight: 600; }
 .switch input {
   appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px;

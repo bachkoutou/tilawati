@@ -35,10 +35,13 @@ describe("the checking button", () => {
     $("btn-check").click();
     expect($("check-menu").hidden).toBe(false);
     expect($("btn-check").getAttribute("aria-expanded")).toBe("true");
+    // Open, it comes in front of the hint over the page (which covered it on the iPhone).
+    expect(document.body.classList.contains("check-open")).toBe(true);
     $("check-menu").click(); // inside: stays open
     expect($("check-menu").hidden).toBe(false);
     $("stage").click();
     expect($("check-menu").hidden).toBe(true);
+    expect(document.body.classList.contains("check-open")).toBe(false);
     $("btn-check").click();
     closeCheckMenu(document);
     expect($("check-menu").hidden).toBe(true);
