@@ -33,7 +33,8 @@ export interface Mushaf {
   page(index: number): number;
   /** At rest: clears what a take lit. */
   survey(): void;
-  /** Tilawati: ▶ after a pause: at rest without clearing the lit ayahs or hifz's revealed words, nor the page. */
+  /** Tilawati: ▶ after a pause: at rest without clearing the lit ayahs, the red, hifz's revealed words, nor the page:
+   * the whole sitting stays drawn as it was (redrawing it on ▶ flickered, the user's report, 2026-12-11). */
   settle(): void;
   /** Searching: turns toward the first (best) candidate. Call as candidates arrive. */
   search(candidates: number[]): void;
@@ -281,8 +282,6 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let TL = 0, TR = 0; // displayed block thickness
   const cam = { x: 0, y: 0, zoom: 1, tilt: 0.14, yaw: 0 };
   let readingOn = false;
-  /** Tilawati: settle() ran (▶ after a pause) and the take hasn't followed a word yet. */
-  let settled = false;
   let ahead = -1; // Tilawati: see show()
   let aheadKey = "", aheadTimer = 0;
   /** Tilawati: how long the page's last word is current before the page turns: time to say it. */
@@ -707,10 +706,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     index,
     page: pageOf,
     // Tilawati: at rest (between takes), hifz mode's revealed words start over. A search mid-take keeps them.
-    survey() { mode = "rest"; overview = false; settled = false; clear(); lights.revealed.clear(); followedAt = null; },
+    survey() { mode = "rest"; overview = false; clear(); lights.revealed.clear(); followedAt = null; },
     settle() {
       mode = "rest"; overview = false;
-      settled = true; // the paused take's red and orange stay until recitation goes on (follow)
       lights.said.clear(); lights.glows.clear();
       lights.current = lights.from = null;
       // A turn ahead from before the pause is forgotten: lock(still) looks at the page framed now (turned by hand or not).
@@ -744,27 +742,21 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     },
     progress() { wake(); },
     lit(indexes, move = true) {
+      const searching = mode === "search";
       mode = "rest"; overview = false;
       lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
-      // A pause: the page stays, and a turn the last word of the page had set off (follow) doesn't come after it. Only
-      // when it holds the recited ayahs (or the page after the last, turned ahead): paused mid-search elsewhere, it
-      // goes to the last one recited.
+      // A pause: the page stays where it is, and a turn the last word of the page had set off (follow) doesn't come
+      // after it. Only paused mid-search, the page showing a candidate elsewhere, does it go to the last one recited.
       if (!move) {
         clearTimeout(aheadTimer); aheadKey = "";
-        const framed = focus === "r" ? at : at + 1;
-        const here = indexes.some((i) => pageOf(i) === framed || (i + 1 < total && pageOf(i + 1) === framed));
-        if (indexes.length && !here) { ahead = -1; void show(indexes[indexes.length - 1]); }
+        if (searching && indexes.length) { ahead = -1; void show(indexes[indexes.length - 1]); }
       }
       if (move) ahead = -1; // a fresh lighting (the home screen's preview) frames its own ayah's page
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
-      // A take under way: the ayahs lit at a pause, and its own red and orange (kept through ▶, see settle), give way
-      // to what is recited now; its mistakes stay in the softer red of earlier sittings (past).
-      if (lights.lits.size) lights.lits.clear();
-      if (settled) { settled = false; lights.marks.clear(); lights.warns.clear(); }
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
       const last = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0);
       const key = `${s}:${a}:${w}`;

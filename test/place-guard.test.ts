@@ -142,3 +142,35 @@ describe("PlaceGuard", () => {
     expect(g.accepts(13)).toBe(false); // away: nothing counts until the reciter is back
   });
 });
+
+describe("the basmala between surahs (the user's report, 2026-12-11)", () => {
+  // Al-Fatiha's basmala is its first ayah (index 0): a basmala said before a surah can lock there.
+  it("is not a jump: however long it lasts, nothing is said and the place stays", () => {
+    const g = new PlaceGuard(page);
+    g.check(200, 0, 5, 6);
+    for (const t of [500, 1000, 1000 + LEAVE_MS, 4000]) expect(g.check(0, t, 2, 4)).toBe("pending");
+    expect(g.anchor).toBe(200);
+    expect(g.check(201, 5000, 0, 8)).toBe("follow"); // the next surah's opening
+  });
+
+  it("but going on into al-Fatiha after it is a jump as any other", () => {
+    const g = new PlaceGuard(page);
+    g.check(200, 0);
+    g.check(0, 100);
+    expect(g.check(1, 200)).toBe("pending");
+    expect(g.check(1, 200 + LEAVE_MS)).toBe("left");
+  });
+
+  it("also where else the engine finds a basmala (an-Naml 27:30 ends with one), given to the guard", () => {
+    const g = new PlaceGuard(page, null, [0, 3200]);
+    g.check(200, 0);
+    for (const t of [500, 1000 + LEAVE_MS, 4000]) expect(g.check(3200, t)).toBe("pending");
+    expect(g.check(201, 5000)).toBe("follow");
+  });
+
+  it("in al-Fatiha itself, its first ayah is followed as usual", () => {
+    const g = new PlaceGuard(page);
+    expect(g.check(0, 0)).toBe("follow");
+    expect(g.check(1, 1000)).toBe("follow");
+  });
+});
