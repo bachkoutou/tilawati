@@ -27,7 +27,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
-import { clearNotes, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
+import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
 import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
@@ -136,6 +136,12 @@ function applyHifz() {
 
 /** Tilawati: ▶ after a pause is starting the next take (set by start() for that start only): nothing on screen moves. */
 let continuing = false;
+/** The view last asked for, behind what shownView shows while continuing. */
+let realView: View = "idle";
+/** ▶ after a pause showing the paused screen this long at most: a slower start (a download, the microphone's prompt)
+ * gets its own panel, with its progress and its Cancel. */
+const STILL_MS = 1500;
+let stillTimer = 0;
 
 function syncStage(view: View) {
   // Tilawati: reading mode (one page, in focus) while reciting, and around it; ▶ after a pause keeps it throughout.
@@ -158,10 +164,12 @@ function syncStage(view: View) {
 }
 
 function show(next: View) {
+  realView = next;
   syncStage(next);
-  // ▶ after a pause: loading and the microphone's wait keep the paused screen (see shownView).
+  // ▶ after a pause: loading and the microphone's wait keep the paused screen (see shownView), its buttons resting.
   const view = shownView(next, continuing);
-  for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelOf(view);
+  document.body.classList.toggle("continuing", view !== next);
+  for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, continuing);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
   document.body.dataset.view = view;
@@ -380,6 +388,11 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   }
   starting = true;
   continuing = afterPause && !passage && !!sessionId;
+  if (continuing) stillTimer = window.setTimeout(() => {
+    if (!continuing) return;
+    continuing = false;
+    show(realView); // still loading or waiting for the microphone: its own panel now
+  }, STILL_MS);
   lastStart = { passage, sessionId, at };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
@@ -495,6 +508,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
   } finally {
     starting = false;
     continuing = false;
+    clearTimeout(stillTimer);
+    document.body.classList.remove("continuing");
   }
 }
 
@@ -881,7 +896,7 @@ class RecitationView {
     delete this.ayah.dataset.ref;
     delete this.ayah.dataset.word;
     // ▶ after a pause (still in reading mode): the place line keeps the reciter's place, and no hint comes over the page.
-    const still = continuing && !!resumeWord;
+    const still = continuing && resumeAt !== null; // the mushaf holds the reciter's page
     const was = resumeWord && quran.get(ayahKey(resumeWord.surah, resumeWord.ayah));
     $("place").textContent = still && resumeWord && was
       ? `${surahLabel(was, was.surah)} ${ayahKey(resumeWord.surah, ayahNumber(resumeWord.surah, resumeWord.ayah))}` // as showWord writes it
