@@ -335,9 +335,9 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
 }
 
 /* Tilawati: the player (src/player.ts). Its main button: ❚❚ while listening, ▶ once paused; paused, start over and
-   pocket mode wait for the recitation to go on. The notes open from their button, with their count on it. */
+   start over waits for the recitation to go on. The notes open from their button, with their count on it. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
-body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; }
+body[data-view="paused"] #btn-replay { display: none; }
 body[data-view="paused"] .live-mic { opacity: 0.35; }
 .notes-btn { position: relative; }
 .notes-btn:disabled { opacity: 0.45; }
@@ -382,6 +382,31 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: 50px; height: 50px; border: 0; background: var(--white); color: var(--blue); }
 .round-btn svg { width: 20px; height: 20px; }
+/* Tilawati: the checking button (src/check-menu.ts): ✓ and sound (with the beep), ✓ (silent), ✓ crossed out (off). */
+.check-wrap { position: relative; }
+#btn-check:not([data-mode="beep"]) .ic-beep, #btn-check[data-mode="beep"] .ic-check, #btn-check:not([data-mode="off"]) .ic-off { display: none; }
+#btn-check[data-mode="off"] { opacity: 0.6; border-style: dashed; }
+.check-menu {
+  position: absolute; inset-block-end: calc(100% + 10px); inset-inline-end: 0; z-index: 30; min-width: 230px;
+  display: grid; gap: 4px; padding: 8px 12px; border-radius: 16px; background: var(--white); color: var(--blue);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.check-menu[hidden] { display: none; }
+body.check-open .dock { z-index: 60; }
+body.check-open .hint { visibility: hidden; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; font-size: 15px; font-weight: 600; }
+.switch input {
+  appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px;
+  background: rgba(0, 0, 0, 0.2); transition: background 0.2s;
+}
+.switch input::after {
+  content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s;
+}
+.switch input:checked { background: #2e9d5b; }
+.switch input:checked::after { transform: translateX(18px); }
+[dir="rtl"] .switch input:checked::after { transform: translateX(-18px); }
+.switch:has(input:disabled) { opacity: 0.4; }
 #view-ready .summary { font-size: 15px; flex: 1; }
 
 /* Tilawati: sessions. */

@@ -19,9 +19,9 @@ import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } fr
 import { feedbackUrl, systemName } from "../feedback";
 import { prepareMic } from "./lib/mic";
 import { cleanupOldClient } from "./migrate";
-// Tilawati additions: beep on mistakes, screen kept awake while listening, pocket mode.
+// Tilawati additions: beep on mistakes, screen kept awake while listening, checking on or off.
 import { beep } from "../feedback/beep";
-import { enterPocket, type Pocket } from "../pocket";
+import { bindCheckMenu, closeCheckMenu, renderCheck } from "../check-menu";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
@@ -158,6 +158,7 @@ function show(view: View) {
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
   document.body.dataset.view = view;
+  closeCheckMenu(document);
   applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
   markTab();
@@ -319,7 +320,6 @@ interface Take {
   /** The beep's AudioContext, resumed inside the Start tap so iOS lets it play. */
   audio: AudioContext | null;
   awake: Awake | null;
-  pocket: Pocket | null;
   passage: MemorizationPassage | null;
   /** Tilawati: the session as it was when this sitting began (see applySitting), and when the sitting began. */
   base: SessionRecord;
@@ -407,7 +407,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const confirmMs = tuned("app.confirmMs");
     const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
     const session = passage ? tilawa.startMemorization(passage, policy) : tilawa.startFreeRecitation(policy);
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last, shownAt !== null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last, shownAt !== null), audio, awake: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
       sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null } } : null,
       evidenceSeen: 0,
@@ -758,7 +758,6 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
-  t.pocket?.exit();
   t.awake?.release();
   if (!micFree) closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -880,6 +879,11 @@ class RecitationView {
       // mistake back (resolved, uncertain) always goes through, wherever the reciter is by then.
       // Decided once per id: an id turned away stays turned away, whatever the checker says about it later.
       if (this.droppedIds.has(e.id)) return false;
+      // Checking off (the player's checking button): a new mistake is turned away for good, as if never heard.
+      if (!settings.checkOn && !this.keptIds.has(e.id)) {
+        this.droppedIds.add(e.id);
+        return false;
+      }
       // Test bench: red only once the engine is sure (src/tune.ts).
       if (e.state === "suspected" && tuned("app.redOn") === 1) return true;
       const at = this.placeOf(e.location);
@@ -907,7 +911,14 @@ class RecitationView {
 
   /** Tilawati: "stop at a mistake" (setting): the take holds on a mistake's word until it is recited again. */
   private get stopping() {
-    return settings.onMistake === "stop";
+    return settings.onMistake === "stop" && settings.checkOn;
+  }
+
+  /** Tilawati: checking, or stopping, turned off mid-take: a stop on a mistake lets go. The red already shown stays. */
+  checkingChanged() {
+    if (this.stopping) return;
+    this.hold.clear();
+    this.unhold();
   }
   private readonly hold = new MistakeStop();
   private holding = false;
@@ -919,7 +930,7 @@ class RecitationView {
   private followedAt: At | null = null;
   /** The word count of the ayah followedAt is in. */
   private followedWords = 0;
-  /** When the held beep last played: it repeats while the reciter carries on, so pocket mode hears it too. */
+  /** When the held beep last played: it repeats while the reciter carries on, so one not looking hears it too. */
   private heldBeepAt = -Infinity;
   private readonly droppedIds = new Set<string>();
 
@@ -987,13 +998,18 @@ class RecitationView {
   private leftPlace() {
     if (!this.last) return;
     const next = this.nextWord(this.last);
+    // Checking off: no mistake, no beep; the page still waits on the reciter's place, and says so calmly.
+    const checking = settings.checkOn;
     const same = (s: { location: typeof next }) => s.location.surah === next.surah && s.location.ayah === next.ayah && s.location.word === next.word;
-    if (!this.strays.some(same)) this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
-    mushaf?.mark(next.surah, next.ayah, displayIndex(next.surah, next.ayah, next.word), true);
-    mistakeBeep();
+    if (checking) {
+      if (!this.strays.some(same)) this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
+      mushaf?.mark(next.surah, next.ayah, displayIndex(next.surah, next.ayah, next.word), true);
+      mistakeBeep();
+    }
     debugLog(`left place after ${this.last.surah}:${this.last.ayah}:${this.last.word}`);
     $("hint").hidden = false;
-    $("hint").dataset.tone = "error";
+    if (checking) $("hint").dataset.tone = "error";
+    else delete $("hint").dataset.tone;
     $("hint").textContent = t(
       `That's another place. Go back to ${this.surahName(next.surah)} ${Math.max(1, shownAyah(next.surah, next.ayah))}.`,
       `هذا موضع آخر. عُد إلى ${this.surahName(next.surah)}، الآية ${toArabicDigits(Math.max(1, shownAyah(next.surah, next.ayah)))}.`,
@@ -1168,6 +1184,7 @@ class RecitationView {
   /** Tilawati: the take's warnings, for the session: once per word, with when they came. */
   readonly warnings: { errorClass: string; location: WordRef; expected?: string; heard?: string; at: number }[] = [];
   warn(w: WordRef, kind: string, heard: { expected?: string; heard?: string } = {}) {
+    if (!settings.checkOn) return; // checking off: no orange either
     const k = `${w.surah}:${w.ayah}:${w.word}`;
     // Saved once per word and kind; drawn once per word; listed under the mushaf like a mistake.
     if (!this.warnings.some((x) => x.errorClass === kind && `${x.location.surah}:${x.location.ayah}:${x.location.word}` === k)) {
@@ -1182,6 +1199,7 @@ class RecitationView {
 
   /** Tilawati: a remark on the whole recitation (not a word), listed under the mushaf in orange. */
   remark(id: string, label: string, text: string) {
+    if (!settings.checkOn) return;
     if (document.querySelector(`[data-note="remark-${CSS.escape(id)}"]`)) return;
     const li = document.createElement("li");
     li.className = "note note-warn";
@@ -1414,7 +1432,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Tilawati: beep and pocket mode
+// Tilawati: the beep, and the settings around it
 
 const settings = loadSettings();
 $<HTMLInputElement>("beep-on").checked = settings.beepOn;
@@ -1507,11 +1525,13 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mist
     if (!r.checked) return;
     settings.onMistake = r.value === "stop" ? "stop" : "continue";
     saveSettings(settings);
+    renderCheck(document, settings);
   });
 }
 $("beep-on").addEventListener("change", () => {
   settings.beepOn = $<HTMLInputElement>("beep-on").checked;
   saveSettings(settings);
+  renderCheck(document, settings);
 });
 $("beep-volume").addEventListener("change", () => {
   settings.volume = Number($<HTMLInputElement>("beep-volume").value);
@@ -1543,7 +1563,7 @@ function closeLater(ctx: AudioContext | null) {
 function mistakeBeep() {
   const ctx = take?.audio ?? null;
   debugLog(`beep: ${settings.beepOn ? "on" : "off"}, context ${ctx?.state ?? "none"}`);
-  if (settings.beepOn && ctx) beep(ctx, { volume: settings.volume });
+  if (settings.beepOn && settings.checkOn && ctx) beep(ctx, { volume: settings.volume });
 }
 
 // ?debug: a live log of checker events and beeps over the page, also kept in localStorage.
@@ -1588,10 +1608,12 @@ $("btn-hifz").addEventListener("click", () => {
     : t("All the words are shown.", "الكلمات كلها ظاهرة.", "Tous les mots sont affichés.");
 });
 
-$("btn-pocket").addEventListener("click", () => {
-  const t = take;
-  if (!t || t.pocket) return;
-  t.pocket = enterPocket(document.body, { onExit: () => (t.pocket = null) });
+// The checking button: checking the mistakes, the beep, and stopping at a mistake (the same as in Settings).
+bindCheckMenu(document, settings, () => {
+  saveSettings(settings);
+  $<HTMLInputElement>("beep-on").checked = settings.beepOn;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) r.checked = r.value === settings.onMistake;
+  take?.view.checkingChanged();
 });
 
 // ---------------------------------------------------------------------------------------------------------------

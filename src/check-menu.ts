@@ -1,0 +1,80 @@
+/**
+ * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens two
+ * switches above it: checking the mistakes, the beep, and stopping at a mistake. Checking off, Tilawati only follows the reciter (no red, no
+ * beep, no stop); the beep off, it still checks, in silence. The button's icon says which of the three is on.
+ */
+import { t } from "./tilawa-demo/i18n";
+
+export interface CheckChoice {
+  checkOn: boolean;
+  beepOn: boolean;
+  /** After a mistake: hold on its word until recited again ("stop"), or carry on (the same setting as in Settings). */
+  onMistake: "stop" | "continue";
+}
+export type CheckMode = "beep" | "silent" | "off";
+
+export function checkMode(s: Pick<CheckChoice, "checkOn" | "beepOn">): CheckMode {
+  return !s.checkOn ? "off" : s.beepOn ? "beep" : "silent";
+}
+
+const LABELS: Record<CheckMode, () => string> = {
+  beep: () => t("Checking mistakes, with a beep", "تصحيح الأخطاء مع الصفّارة", "Correction des erreurs, avec bip"),
+  silent: () => t("Checking mistakes, without a beep", "تصحيح الأخطاء دون صفّارة", "Correction des erreurs, sans bip"),
+  off: () => t("Mistakes not checked: only following", "لا تصحيح للأخطاء: متابعة فقط", "Erreurs non corrigées : suivi seulement"),
+};
+
+/** The button's icon and name, and the switches, as the choice stands. */
+export function renderCheck(doc: Document, s: CheckChoice): void {
+  const b = doc.getElementById("btn-check")!;
+  const mode = checkMode(s);
+  b.dataset.mode = mode;
+  b.setAttribute("aria-label", LABELS[mode]());
+  b.title = LABELS[mode]();
+  (doc.getElementById("check-on") as HTMLInputElement).checked = s.checkOn;
+  const beep = doc.getElementById("check-beep") as HTMLInputElement;
+  beep.checked = s.beepOn;
+  beep.disabled = !s.checkOn; // no mistakes, no beep and no stop
+  const stop = doc.getElementById("check-stop") as HTMLInputElement;
+  stop.checked = s.onMistake === "stop";
+  stop.disabled = !s.checkOn;
+}
+
+export function closeCheckMenu(doc: Document): void {
+  doc.getElementById("check-menu")!.hidden = true;
+  doc.getElementById("btn-check")!.setAttribute("aria-expanded", "false");
+  doc.body.classList.remove("check-open");
+}
+
+/** Wires the button and its switches; onChange runs after each switch, the choice already updated. */
+export function bindCheckMenu(doc: Document, s: CheckChoice, onChange: () => void): void {
+  const b = doc.getElementById("btn-check")!, menu = doc.getElementById("check-menu")!;
+  renderCheck(doc, s);
+  closeCheckMenu(doc);
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+    // Open, the player comes in front of the page's hint, which steps aside (it covered the switches on the iPhone).
+    doc.body.classList.toggle("check-open", open);
+  });
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  doc.addEventListener("click", () => closeCheckMenu(doc));
+  const on = doc.getElementById("check-on") as HTMLInputElement, beep = doc.getElementById("check-beep") as HTMLInputElement;
+  on.addEventListener("change", () => {
+    s.checkOn = on.checked;
+    renderCheck(doc, s);
+    onChange();
+  });
+  beep.addEventListener("change", () => {
+    s.beepOn = beep.checked;
+    renderCheck(doc, s);
+    onChange();
+  });
+  const stop = doc.getElementById("check-stop") as HTMLInputElement;
+  stop.addEventListener("change", () => {
+    s.onMistake = stop.checked ? "stop" : "continue";
+    renderCheck(doc, s);
+    onChange();
+  });
+}
