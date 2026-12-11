@@ -106,11 +106,13 @@ describe("Settings, with checking off", () => {
     renderCheck(document, { checkOn: false, beepOn: true, onMistake: "stop" });
     expect(sw("beep-on").disabled).toBe(true);
     for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(true);
-    expect($("check-off-note").hidden).toBe(false);
+    const notes = [...document.querySelectorAll<HTMLElement>(".check-off-note")];
+    expect(notes.length).toBe(2); // one in each card
+    for (const n of notes) expect(n.hidden).toBe(false);
     renderCheck(document, { checkOn: true, beepOn: true, onMistake: "stop" });
     expect(sw("beep-on").disabled).toBe(false);
     for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(false);
-    expect($("check-off-note").hidden).toBe(true);
+    for (const n of notes) expect(n.hidden).toBe(true);
   });
 });
 
