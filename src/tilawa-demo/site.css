@@ -516,6 +516,8 @@ body.index-open { overflow: hidden; }
 .settings-card .passage-form { padding: 0; max-width: none; }
 .settings-card label.check { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .settings-card label.check input { width: 20px; height: 20px; accent-color: var(--gold); }
+.settings-card label.check:has(input:disabled) { opacity: 0.45; }
+.check-off-note { color: var(--gold); font-size: 14px; }
 .settings-card input[type="range"] { accent-color: var(--gold); height: 32px; border: 0; background: none; padding: 0; }
 .settings-card.tech dl { padding: 0; }
 

@@ -101,6 +101,19 @@ describe("the checking button", () => {
   });
 });
 
+describe("Settings, with checking off", () => {
+  it("greys out the beep and «on a mistake», and says why", () => {
+    renderCheck(document, { checkOn: false, beepOn: true, onMistake: "stop" });
+    expect(sw("beep-on").disabled).toBe(true);
+    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(true);
+    expect($("check-off-note").hidden).toBe(false);
+    renderCheck(document, { checkOn: true, beepOn: true, onMistake: "stop" });
+    expect(sw("beep-on").disabled).toBe(false);
+    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(false);
+    expect($("check-off-note").hidden).toBe(true);
+  });
+});
+
 describe("what the take heeds from the checker", () => {
   it("checking on: everything", () => {
     for (const state of ["suspected", "confirmed", "resolved", "uncertain"]) {
