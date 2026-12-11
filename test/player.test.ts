@@ -2,7 +2,7 @@
 // the same screen; the session's notes wait behind their own button instead of opening when the recitation stops.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearNotes, refreshNotes, setPaused, toggleNotes } from "../src/player";
+import { clearNotes, readingMode, refreshNotes, setPaused, toggleNotes } from "../src/player";
 
 const html = readFileSync("index.html", "utf8");
 const $ = (id: string) => document.getElementById(id)!;
@@ -139,5 +139,19 @@ describe("the mushafs, a page of their own (the user's request, 2026-12-08)", ()
     expect($("settings-page").querySelector('input[name="riwayah"]')).toBeNull();
     expect(main).toContain('$("menu-mushafs").addEventListener("click", () => { closeMenu(); openPage("mushafs"); });');
     expect(main).toContain('type Page = "sessions" | "settings" | "about" | "mushafs";');
+  });
+});
+
+describe("pause and ▶ stay still (the user's request, 2026-12-11)", () => {
+  it("reading mode holds through loading and the microphone's wait when ▶ continues", () => {
+    expect(readingMode("paused", false)).toBe(true);
+    // ▶ after a pause: loading, then the microphone, then listening, all in reading mode (no zoom out and in).
+    expect(readingMode("loading", true)).toBe(true);
+    expect(readingMode("mic-pending", true)).toBe(true);
+    expect(readingMode("listening", true)).toBe(true);
+    // From the home screen, the mushaf only goes to reading mode once listening.
+    expect(readingMode("loading", false)).toBe(false);
+    expect(readingMode("mic-pending", false)).toBe(false);
+    expect(readingMode("idle", true)).toBe(false);
   });
 });

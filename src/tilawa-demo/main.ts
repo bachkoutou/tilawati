@@ -27,7 +27,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
-import { clearNotes, refreshNotes, setPaused, toggleNotes } from "../player";
+import { clearNotes, readingMode, refreshNotes, setPaused, toggleNotes } from "../player";
 import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
@@ -134,9 +134,13 @@ function applyHifz() {
   $("btn-hifz").setAttribute("aria-pressed", String(settings.hideWords));
 }
 
+/** Tilawati: whether the mushaf is in reading mode (see readingMode). */
+let inReading = false;
+
 function syncStage(view: View) {
-  // Tilawati: reading mode (one page, in focus) while reciting, and around it.
-  mushaf?.reading(view === "listening" || view === "ready" || view === "paused");
+  // Tilawati: reading mode (one page, in focus) while reciting, and around it; ▶ after a pause keeps it throughout.
+  inReading = readingMode(view, inReading);
+  mushaf?.reading(inReading);
   if (view === "ready") {
     example?.stop();
     return previewSession();
@@ -149,6 +153,7 @@ function syncStage(view: View) {
   if (view === "loading") field?.progress(0);
   // Tilawati: a resumed take stays on its page (locked there) until Tilawa finds the reciter.
   else if (view === "listening") { if (!take?.view.stays) field?.search([]); }
+  else if (view === "mic-pending" && inReading) { /* ▶ after a pause: the page stays as it is until the take locks */ }
   else if (view !== "paused") field?.survey(); // stop() lights where the take went
 }
 
@@ -402,7 +407,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
     const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
     const shownAt = resumeAt ?? at;
-    if (shownAt !== null && mushaf) void mushaf.lock(shownAt);
+    // ▶ after a pause: no turn and no glow; the page stays as the reciter left it.
+    if (shownAt !== null && mushaf) void mushaf.lock(shownAt, inReading);
     // When a word is judged: after the next word starts (tuned on the test bench, src/tune.ts).
     const confirmMs = tuned("app.confirmMs");
     const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
@@ -770,7 +776,10 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   show("paused");
   refreshNotes(document);
   if (!recited.length) $("place").textContent = PAUSED;
-  field?.lit(ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah)));
+  // The recited ayahs lit, on the page where the reciter paused: the mushaf doesn't turn back to where the take began.
+  const lit = ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah));
+  if (mushaf) mushaf.lit(lit, false);
+  else field?.lit(lit);
   return saved;
 }
 
@@ -864,9 +873,12 @@ class RecitationView {
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;
     delete this.ayah.dataset.word;
-    $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
+    // ▶ after a pause (still in reading mode): the place line keeps the reciter's place, and no hint comes over the page.
+    const still = this.resuming && inReading && !passage;
+    if (!still || $("place").textContent === PAUSED)
+      $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
-    $("hint").hidden = false;
+    $("hint").hidden = still;
     delete $("hint").dataset.tone; // a new take starts calm
     $("live-title").textContent = t("Listening", "جارٍ الاستماع", "À l'écoute");
   }
