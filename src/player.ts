@@ -52,3 +52,17 @@ export function readingMode(view: string, continuing: boolean): boolean {
   if (view === "loading" || view === "mic-pending") return continuing;
   return false;
 }
+
+/**
+ * The view the screen shows for a view: ▶ after a pause (continuing) shows loading and the microphone's wait as the
+ * paused screen, its player in place, so nothing on screen changes until the recitation goes on.
+ */
+export function shownView<V extends string>(view: V, continuing: boolean): V | "paused" {
+  return continuing && (view === "loading" || view === "mic-pending") ? "paused" : view;
+}
+
+/** The dock's panel for a view: paused keeps the listening player. */
+export function panelFor(view: string, continuing: boolean): string {
+  const v = shownView(view, continuing);
+  return v === "paused" ? "listening" : v;
+}

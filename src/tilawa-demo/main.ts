@@ -27,7 +27,7 @@ import { keepAwake, type Awake } from "../wakelock";
 import { PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
-import { clearNotes, readingMode, refreshNotes, setPaused, toggleNotes } from "../player";
+import { clearNotes, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
 import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
@@ -152,11 +152,15 @@ function syncStage(view: View) {
   if (view === "loading") field?.progress(0);
   // Tilawati: a resumed take stays on its page (locked there) until Tilawa finds the reciter.
   else if (view === "listening") { if (!take?.view.stays) field?.search([]); }
+  // ▶ after a pause: the page as the reciter left it, its lit ayahs and hifz words included (see mushaf.settle).
+  else if (view === "mic-pending" && continuing && mushaf) mushaf.settle();
   else if (view !== "paused") field?.survey(); // stop() lights where the take went
 }
 
-function show(view: View) {
-  syncStage(view);
+function show(next: View) {
+  syncStage(next);
+  // ▶ after a pause: loading and the microphone's wait keep the paused screen (see shownView).
+  const view = shownView(next, continuing);
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelOf(view);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
@@ -777,9 +781,12 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   refreshNotes(document);
   if (!recited.length) $("place").textContent = PAUSED;
   // The recited ayahs lit, on the page where the reciter paused: the mushaf doesn't turn back to where the take began.
-  const lit = ayahsRecited(t.events).map((a) => field!.index(a.surah, a.ayah));
-  if (mushaf) mushaf.lit(lit, false);
-  else field?.lit(lit);
+  const f = field;
+  if (f) {
+    const lit = ayahsRecited(t.events).map((a) => f.index(a.surah, a.ayah));
+    if (mushaf) mushaf.lit(lit, false);
+    else f.lit(lit);
+  }
   return saved;
 }
 
@@ -1042,7 +1049,10 @@ class RecitationView {
     // Tilawati: away from the place, the mushaf and the "go back" hint wait there until a lock comes back.
     if (this.guard.isAway && !(top && e.state === "locked")) return false;
     if (this.holding) { /* the "go back" hint stays */ }
-    else if (e.state === "lost") $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.", "Passage perdu. Continuez à réciter et Tilawa le retrouvera.");
+    else if (e.state === "lost") {
+      $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.", "Passage perdu. Continuez à réciter et Tilawa le retrouvera.");
+      $("hint").hidden = false; // also after ▶, which starts without a hint
+    }
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…", "Recherche de votre passage…");
     if (e.state === "ambiguous" && !this.holding) {
       $("hint").hidden = false;
@@ -1400,7 +1410,7 @@ $("btn-erase").addEventListener("click", () => {
   if (switching) return;
   // Paused: the session's saved mistakes, in two taps too.
   if (!tk) {
-    if (document.body.dataset.view !== "paused" || !activeSessionId) return;
+    if (document.body.dataset.view !== "paused" || !activeSessionId || starting) return;
     if (!eraseArmed) {
       $("btn-erase").dataset.armed = "true";
       eraseArmed = window.setTimeout(disarmErase, 4000);
@@ -1739,7 +1749,7 @@ function goHome() {
   page = null;
   for (const x of ["sessions", "settings", "about", "mushafs"] as const) $(`${x}-page`).hidden = true;
   document.body.classList.remove("sessions-open");
-  if (view === "listening" || view === "loading" || view === "mic-pending") return markTab();
+  if (view === "listening" || view === "loading" || view === "mic-pending" || starting) return markTab();
   show(homeView());
 }
 
