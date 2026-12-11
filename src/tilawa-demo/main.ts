@@ -127,7 +127,7 @@ function showField() {
  * word appears as it is recited (see hifz.ts). Off, or outside a recitation, the page is whole.
  */
 function applyHifz() {
-  const view = realView; // the real view, also while the paused screen stands in
+  const view = shownView(realView, standIn); // while the paused screen stands in, the page stays whole
   const on = settings.hideWords && (view === "listening" || view === "mic-pending");
   mushaf?.hide(on);
   document.body.classList.toggle("hifz", on);
@@ -181,8 +181,7 @@ function render(next: View) {
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
-  // The layout (the body's view) stays reading mode's for the whole ▶, the slow panel included: no resize.
-  document.body.dataset.view = shownView(next, continuing);
+  document.body.dataset.view = view;
   closeCheckMenu(document);
   applyHifz();
   document.body.classList.toggle("has-session", loadSessions().length > 0);
@@ -386,7 +385,7 @@ function audioState(s: Sound, beepCtx: AudioContext | null): string {
 }
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
-let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null; afterPause?: boolean } = { sessionId: null };
+let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null } = { sessionId: null };
 let starting = false;
 
 /** `at`: a place chosen in the index (mushaf order): the new session's page, held there until Tilawa finds the reciter. */
@@ -397,6 +396,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     return;
   }
   starting = true;
+  disarmErase(); // an erase armed while paused doesn't carry into the take
   continuing = standIn = afterPause && !passage && !!sessionId;
   if (standIn) stillTimer = window.setTimeout(() => {
     if (!standIn) return;
@@ -404,7 +404,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // Still loading or waiting for the microphone: its own panel now (progress, Cancel), the page left as it is.
     render(realView);
   }, STILL_MS);
-  lastStart = { passage, sessionId, at, afterPause };
+  lastStart = { passage, sessionId, at };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
@@ -1375,9 +1375,8 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-// A retry of ▶ after a pause is one too: the page stays still.
-$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
-$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
+$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
+$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
 // Pause, then ▶ continues the same session from where it stopped (inside the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
   if (switching) return;
