@@ -24,7 +24,7 @@ import { beep } from "../feedback/beep";
 import { bindCheckMenu, closeCheckMenu, heedsChecker, renderCheck } from "../check-menu";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
-import { PlaceGuard } from "../place-guard";
+import { BASMALA, PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
 import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
@@ -906,7 +906,8 @@ class RecitationView {
     this.stays = this.resuming || stays;
     // Where the reciter stopped: a jump away from it says where to go back to.
     if (this.resuming) this.last = resumeWord;
-    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt);
+    // The basmala before a surah can lock on al-Fatiha's first ayah or an-Naml 27:30 (which ends with one): not a jump.
+    this.guard = new PlaceGuard((i) => mushaf?.page(i) ?? i, resumeAt, mushaf ? [BASMALA, mushaf.index(27, 30)] : [BASMALA]);
     this.quran = quran;
     this.ayah.replaceChildren();
     delete this.ayah.dataset.ref;

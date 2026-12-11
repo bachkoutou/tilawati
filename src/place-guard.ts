@@ -30,6 +30,9 @@ export const ADOPT_AYAHS = tuned("guard.ADOPT_AYAHS"); // 3 (test bench: src/tun
 /** Or this many words one after another over there (a wrong lock on a look-alike phrase, corrected further on). */
 export const ADOPT_WORDS = tuned("guard.ADOPT_WORDS"); // 3 (test bench: src/tune.ts)
 
+/** The ayah index of al-Fatiha's first ayah, its basmala (as the engine counts it, src/riwayah.ts). */
+export const BASMALA = 0;
+
 export type Verdict =
   /** On the place, or the first lock of the take: follow it. */
   | "follow"
@@ -67,7 +70,9 @@ export class PlaceGuard {
   private far: { since: number; ayahs: Set<number>; run: number; at: Pos } | null = null;
 
   /** `start`: a resumed session's place, where the take begins anchored. Otherwise the first lock is free. */
-  constructor(private readonly pageOf: (index: number) => number, start: number | null = null) {
+  /** `basmalas`: the ayahs where the engine may lock on a basmala said before a surah (al-Fatiha's first by default;
+   * the app adds an-Naml 27:30, which ends with one). */
+  constructor(private readonly pageOf: (index: number) => number, start: number | null = null, private readonly basmalas: number[] = [BASMALA]) {
     if (start !== null) this.follow({ i: start, w: -1, n: -1 });
   }
 
@@ -104,6 +109,9 @@ export class PlaceGuard {
       this.away = false;
       return "back";
     }
+    // Al-Fatiha's first ayah is the basmala, which reciters may say before any surah (the user's report, 2026-12-11):
+    // a lock there, away from al-Fatiha, is neither a jump nor counted toward one. Going on into al-Fatiha is.
+    if (this.basmalas.includes(index)) return this.away ? "away" : "pending";
     if (!this.far) this.far = { since: timeMs, ayahs: new Set(), run: 0, at: { i: -1, w: -1, n: -1 } };
     this.far.ayahs.add(index);
     // Words recited one after another over there: each lock a short step on from the one before.
