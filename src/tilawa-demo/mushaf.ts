@@ -745,8 +745,15 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
-      // A pause: the page stays, and a turn the last word of the page had set off (follow) doesn't come after it.
-      if (!move) { clearTimeout(aheadTimer); aheadKey = ""; }
+      // A pause: the page stays, and a turn the last word of the page had set off (follow) doesn't come after it. Only
+      // when it holds the recited ayahs (or the page after the last, turned ahead): paused mid-search elsewhere, it
+      // goes to the last one recited.
+      if (!move) {
+        clearTimeout(aheadTimer); aheadKey = "";
+        const framed = focus === "r" ? at : at + 1;
+        const here = indexes.some((i) => pageOf(i) === framed || (i + 1 < total && pageOf(i + 1) === framed));
+        if (indexes.length && !here) { ahead = -1; void show(indexes[indexes.length - 1]); }
+      }
       if (move) ahead = -1; // a fresh lighting (the home screen's preview) frames its own ayah's page
       if (move && indexes.length) void show(indexes[0]);
     },
