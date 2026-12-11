@@ -33,6 +33,8 @@ export interface Mushaf {
   page(index: number): number;
   /** At rest: clears what a take lit. */
   survey(): void;
+  /** Tilawati: ▶ after a pause: at rest without clearing the lit ayahs or hifz's revealed words, nor the page. */
+  settle(): void;
   /** Searching: turns toward the first (best) candidate. Call as candidates arrive. */
   search(candidates: number[]): void;
   /** Found: turns to this ayah's page and lights it. Resolves on arrival. `still` (▶ after a pause): no glow, and the
@@ -704,6 +706,12 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     page: pageOf,
     // Tilawati: at rest (between takes), hifz mode's revealed words start over. A search mid-take keeps them.
     survey() { mode = "rest"; overview = false; clear(); lights.revealed.clear(); followedAt = null; },
+    settle() {
+      mode = "rest"; overview = false;
+      lights.said.clear(); lights.marks.clear(); lights.warns.clear(); lights.glows.clear();
+      lights.current = lights.from = null;
+      bump();
+    },
     search(candidates) {
       if (mode === "lock") clear();
       mode = "search";
@@ -715,7 +723,10 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       mode = "lock";
       // The page in front of the reader (the right-hand page of the spread is odd): left on the next page, it stays.
       const framed = focus === "r" ? at : at + 1;
-      if (still && i + 1 < total && pageOf(i + 1) !== pageOf(i) && pageOf(i + 1) === framed) return Promise.resolve();
+      if (still && i + 1 < total && pageOf(i + 1) !== pageOf(i) && pageOf(i + 1) === framed) {
+        ahead = i; // later locks and words on this ayah keep the next page framed
+        return Promise.resolve();
+      }
       const arrived = show(i);
       if (first && !still) void arrived.then(() => {
         if (mode !== "lock") return;
@@ -734,6 +745,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       bump();
       // A pause: the page stays, and a turn the last word of the page had set off (follow) doesn't come after it.
       if (!move) { clearTimeout(aheadTimer); aheadKey = ""; }
+      if (move) ahead = -1; // a fresh lighting (the home screen's preview) frames its own ayah's page
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {

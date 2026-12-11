@@ -2,7 +2,7 @@
 // the same screen; the session's notes wait behind their own button instead of opening when the recitation stops.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearNotes, readingMode, refreshNotes, setPaused, toggleNotes } from "../src/player";
+import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, toggleNotes } from "../src/player";
 
 const html = readFileSync("index.html", "utf8");
 const $ = (id: string) => document.getElementById(id)!;
@@ -156,5 +156,16 @@ describe("pause and ▶ stay still (the user's request, 2026-12-11)", () => {
     expect(readingMode("mic-error", true)).toBe(false);
     expect(readingMode("load-error", true)).toBe(false);
     expect(readingMode("idle", true)).toBe(false);
+  });
+});
+
+describe("▶ after a pause: the player stays (the code review, 2026-12-11)", () => {
+  it("keeps the listening player through loading and the microphone's wait, only when continuing", () => {
+    expect(panelFor("loading", true)).toBe("listening");
+    expect(panelFor("mic-pending", true)).toBe("listening");
+    expect(panelFor("loading", false)).toBe("loading");
+    expect(panelFor("mic-pending", false)).toBe("mic-pending");
+    expect(panelFor("paused", false)).toBe("listening");
+    expect(panelFor("mic-error", true)).toBe("mic-error");
   });
 });
