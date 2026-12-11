@@ -3,6 +3,8 @@ import { KFGQPC } from "./riwayah";
 
 export interface Settings {
   beepOn: boolean;
+  /** Mistakes checked while reciting (the player's checking button). Off: Tilawati only follows, nothing in red. */
+  checkOn: boolean;
   /** 0.05 to 1. */
   volume: number;
   /** After a mistake: keep following ("continue"), or hold on its word until it is recited again ("stop"). */
@@ -22,7 +24,7 @@ const KEY = "tilawati-settings";
  * work well enough yet); settings saved before version 3 fall back to the new default (off) once, a choice to keep them
  * on included (a stored true cannot tell it from the old default). */
 const VERSION = 3;
-const DEFAULTS: Settings = { beepOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, lang: null };
+const DEFAULTS: Settings = { beepOn: true, checkOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, lang: null };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings | "v", unknown>> = {};
@@ -33,6 +35,7 @@ export function loadSettings(): Settings {
   }
   return {
     beepOn: typeof raw.beepOn === "boolean" ? raw.beepOn : DEFAULTS.beepOn,
+    checkOn: typeof raw.checkOn === "boolean" ? raw.checkOn : DEFAULTS.checkOn,
     volume: typeof raw.volume === "number" && raw.volume > 0 && raw.volume <= 1 ? raw.volume : DEFAULTS.volume,
     onMistake: raw.onMistake === "stop" || raw.onMistake === "continue" ? raw.onMistake : DEFAULTS.onMistake,
     diagnostics: typeof raw.diagnostics === "boolean" ? raw.diagnostics : DEFAULTS.diagnostics,
