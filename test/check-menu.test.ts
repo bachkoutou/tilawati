@@ -148,3 +148,11 @@ describe("the orange warnings, from the checking menu (the user's request, 2026-
     expect(sw("check-orange").disabled).toBe(true);
   });
 });
+
+describe("the orange switch's name (the user's choice, 2026-12-11)", () => {
+  it("says what it is, tajweed notes, not its colour", async () => {
+    const { HTML_TEXTS } = await import("../src/i18n-html");
+    expect(html).toMatch(/data-i18n="check-orange">ملاحظات التجويد</);
+    expect(HTML_TEXTS["check-orange"]).toEqual({ en: "Tajweed notes", fr: "Remarques de tajwid" });
+  });
+});
