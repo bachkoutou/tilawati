@@ -222,7 +222,7 @@ const evidenceWanted = () => settings.diagnostics || settings.harakat || riwayah
  * (riwayah-check.ts's riwayahCheckWanted). */
 const riwayahWanted = () => riwayahCheckWanted(RIWAYAH);
 /** Tilawati: Warsh's madds timed (madd-check.ts; the test bench's setting). */
-const maddWanted = () => WARSH && tuned("madd.on") === 1 && settings.maddWarn;
+const maddWanted = () => WARSH && tuned("madd.on") === 1 && (settings.maddWarn || settings.diagnostics); // diagnostics: the report times them, shown or not
 /** Tilawati: the orange warnings, as the checking menu switches them: Hafs's harakat, Warsh's madd timing (Qalun has
  * none). Checked when one is drawn, so turning them off mid-take hides the rest of the take's. */
 const orangeOn = () => (WARSH ? settings.maddWarn : !KFGQPC && settings.harakat);

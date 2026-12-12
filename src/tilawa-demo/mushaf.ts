@@ -284,6 +284,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   let readingOn = false;
   let ahead = -1; // Tilawati: see show()
   let aheadKey = "", aheadTimer = 0;
+  let keptAhead = -1; // Tilawati: the ayah lock(still) left on the next page, after ▶: its words don't turn back to it
   /** Tilawati: how long the page's last word is current before the page turns: time to say it. */
   const TURN_DELAY = 750; // half of 1500 (the user's request, 2026-12-08: the wait was too long)
   /** On a phone, reading in close: the text block (776 of the page's 1000 wide) fills the screen's width. */
@@ -686,7 +687,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   function clear() {
     lights.said.clear(); lights.marks.clear(); lights.warns.clear(); lights.lits.clear(); lights.glows.clear();
     lights.current = lights.from = null;
-    ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
+    ahead = -1; keptAhead = -1; aheadKey = ""; clearTimeout(aheadTimer);
     bump();
   }
   /** Frames the page an ayah is on (on a phone), turning to it first if it's elsewhere. */
@@ -712,7 +713,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       lights.said.clear(); lights.glows.clear();
       lights.current = lights.from = null;
       // A turn ahead from before the pause is forgotten: lock(still) looks at the page framed now (turned by hand or not).
-      ahead = -1; aheadKey = ""; clearTimeout(aheadTimer);
+      ahead = -1; keptAhead = -1; aheadKey = ""; clearTimeout(aheadTimer);
       bump();
     },
     search(candidates) {
@@ -728,8 +729,10 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       const framed = focus === "r" ? at : at + 1;
       if (still && i + 1 < total && pageOf(i + 1) !== pageOf(i) && pageOf(i + 1) === framed) {
         ahead = i; // later locks and words on this ayah keep the next page framed
+        keptAhead = i;
         return Promise.resolve();
       }
+      keptAhead = -1;
       const arrived = show(i);
       if (first && !still) void arrived.then(() => {
         if (mode !== "lock") return;
@@ -753,14 +756,17 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
         clearTimeout(aheadTimer); aheadKey = "";
         if (searching && indexes.length) { ahead = -1; void show(indexes[indexes.length - 1]); }
       }
-      if (move) ahead = -1; // a fresh lighting (the home screen's preview) frames its own ayah's page
+      if (move) ahead = keptAhead = -1; // a fresh lighting (the home screen's preview) frames its own ayah's page
       if (move && indexes.length) void show(indexes[0]);
     },
     follow(s, a, w) {
       const i0 = index(s, a), words = full?.get(`${s}:${a}`)?.words.length ?? 0;
       const last = readingOn && words && w >= words - 1 && i0 + 1 < total && pageOf(i0 + 1) !== pageOf(i0);
       const key = `${s}:${a}:${w}`;
-      if (!last) { clearTimeout(aheadTimer); aheadKey = ""; ahead = -1; }
+      // An ayah lock(still) kept ahead keeps the next page while its words are followed, even its earlier ones (a
+      // reciter who repeats them after ▶): the page doesn't turn back. Moving on to another ayah ends that.
+      if (i0 !== keptAhead) keptAhead = -1;
+      if (!last && i0 !== keptAhead) { clearTimeout(aheadTimer); aheadKey = ""; ahead = -1; }
       else if (aheadKey !== key) {
         // The last word of the page has just started: turn once it has had time to be said.
         aheadKey = key;

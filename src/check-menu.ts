@@ -1,7 +1,8 @@
 /**
- * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens three
- * switches above it: checking the mistakes, the beep, stopping at a mistake, and the orange warnings. Checking off, Tilawati only follows the reciter (no red, no
- * beep, no stop); the beep off, it still checks, in silence. The button's icon says which of the three is on.
+ * Tilawati: the player's checking button (the user's request, 2026-12-10), in place of pocket mode. A tap opens four
+ * switches above it: checking the mistakes, the beep, stopping at a mistake, and the orange warnings (2026-12-11; hidden
+ * on Qalun). Checking off, Tilawati only follows the reciter (no red, no orange, no beep, no stop); the beep off, it still
+ * checks, in silence. The button's icon says how it checks: with the beep, silently, or not at all (not the orange).
  */
 import { t } from "./tilawa-demo/i18n";
 

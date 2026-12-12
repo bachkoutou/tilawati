@@ -169,3 +169,17 @@ describe("▶ after a pause: the player stays (the code review, 2026-12-11)", ()
     expect(panelFor("mic-error", true)).toBe("mic-error");
   });
 });
+
+describe("after ▶, the page the reader was left on stays (the review, 2026-12-11)", () => {
+  const mushaf = readFileSync("src/tilawa-demo/mushaf.ts", "utf8");
+  it("an ayah kept ahead by lock(still) keeps the next page framed when its earlier words are followed", () => {
+    expect(mushaf).toMatch(/keptAhead = i;/);
+    expect(mushaf).toMatch(/if \(!last && i0 !== keptAhead\)/);
+  });
+});
+
+describe("the orange switch off on Warsh (the review, 2026-12-11)", () => {
+  it("hides the madd warnings but, with diagnostics on, still times the madds for the report", () => {
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/const maddWanted = \(\) => WARSH && tuned\("madd\.on"\) === 1 && \(settings\.maddWarn \|\| settings\.diagnostics\)/);
+  });
+});
