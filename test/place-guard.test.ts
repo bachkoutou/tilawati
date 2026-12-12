@@ -168,9 +168,18 @@ describe("the basmala between surahs (the user's report, 2026-12-11)", () => {
     expect(g.check(201, 5000)).toBe("follow");
   });
 
-  it("in al-Fatiha itself, its first ayah is followed as usual", () => {
+  it("is not taken as the first place either: a new session that opens with it waits for the surah", () => {
     const g = new PlaceGuard(page);
-    expect(g.check(0, 0)).toBe("follow");
+    expect(g.check(0, 0, 2, 4)).toBe("pending");
+    expect(g.anchor).toBeNull();
+    expect(g.check(200, 1000, 0, 8)).toBe("follow"); // al-Baqara 2:1, the reviewer's case
+    expect(g.check(200, 2000, 1, 8)).toBe("follow");
+  });
+
+  it("in al-Fatiha itself, the place is taken from its second ayah on", () => {
+    const g = new PlaceGuard(page);
+    expect(g.check(0, 0)).toBe("pending");
     expect(g.check(1, 1000)).toBe("follow");
+    expect(g.check(2, 2000)).toBe("follow");
   });
 });

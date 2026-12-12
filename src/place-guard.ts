@@ -102,6 +102,9 @@ export class PlaceGuard {
   /** A locked position at this ayah and word (`words`: the ayah's word count), at this time. */
   check(index: number, timeMs: number, word = -1, words = -1): Verdict {
     const to = { i: index, w: word, n: words };
+    // A new session that opens with the basmala: wait for the surah it opens before taking a place (the review,
+    // 2026-12-11). In al-Fatiha the place comes from its second ayah.
+    if (!this.at && this.basmalas.includes(index)) return "pending";
     if (this.near(index, word, words)) {
       this.follow(to);
       this.far = null;
