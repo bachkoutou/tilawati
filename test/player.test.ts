@@ -246,7 +246,7 @@ describe("reading mode fits any phone's width (the user's report, 2026-12-13: a 
 describe("the player's buttons fit a narrow phone (the user's report, 2026-12-13)", () => {
   it("sizes the round buttons from the screen's width, not a fixed 42px", () => {
     const css = readFileSync("src/tilawa-demo/site.css", "utf8");
-    expect(css).toMatch(/\.listen-actions \{\s*--rb: clamp\(30px, calc\(\(100vw/);
+    expect(css).toMatch(/\.listen-actions \{\s*--rb: clamp\(24px, calc\(\(100vw - 2 \* var\(--pad\) - 64px\) \/ 7\.19\)/);
     expect(css).toMatch(/width: var\(--rb, 42px\); height: var\(--rb, 42px\)/);
   });
 });

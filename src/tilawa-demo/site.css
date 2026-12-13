@@ -380,7 +380,7 @@ body:is([data-view="listening"], [data-view="paused"], [data-view="ready"]) .pla
 /* The player's seven buttons share the width left beside the mic, so they fit any phone (the user's report, 2026-12-13:
    on narrower screens the row was wider than the screen, buttons cut off and the page sliding sideways). */
 .listen-actions {
-  --rb: clamp(30px, calc((100vw - 2 * var(--pad) - 44px) / 7.8), 42px);
+  --rb: clamp(24px, calc((100vw - 2 * var(--pad) - 64px) / 7.19), 42px); /* the mic, the gaps, then 6 buttons and a 1.19x one */
   display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: 0 1 calc(7 * var(--rb) + 60px); min-width: 0;
 }
 .round-btn {
@@ -395,6 +395,7 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
 .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 .round-main { width: calc(var(--rb, 42px) * 1.19); height: calc(var(--rb, 42px) * 1.19); border: 0; background: var(--white); color: var(--blue); }
 .round-btn svg { width: 20px; height: 20px; }
+.listen-actions .round-btn svg { width: min(20px, calc(var(--rb) * 0.55)); height: min(20px, calc(var(--rb) * 0.55)); }
 /* Tilawati: the checking button (src/check-menu.ts): ✓ and sound (with the beep), ✓ (silent), ✓ crossed out (off). */
 .check-wrap { position: relative; }
 #btn-check:not([data-mode="beep"]) .ic-beep, #btn-check[data-mode="beep"] .ic-check, #btn-check:not([data-mode="off"]) .ic-off { display: none; }
