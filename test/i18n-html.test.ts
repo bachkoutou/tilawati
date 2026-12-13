@@ -30,7 +30,7 @@ describe("the page's texts", () => {
     expect(document.querySelector(".credit a")!.textContent).toBe("Tilawa");
     expect(document.querySelector(".about-author bdi")!.textContent).toBe("Anis Berejeb");
     expect(document.title).toBe("تلاوتي · Tilawati");
-    expect(document.querySelector("#beep-on")).not.toBeNull(); // a label's input stays
+    expect(document.querySelector("#diag-on")).not.toBeNull(); // a label's input stays
   });
   it("changes the page's title only for the whole page", () => {
     document.title = "x";

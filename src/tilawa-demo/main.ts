@@ -21,7 +21,7 @@ import { prepareMic } from "./lib/mic";
 import { cleanupOldClient } from "./migrate";
 // Tilawati additions: beep on mistakes, screen kept awake while listening, checking on or off.
 import { beep } from "../feedback/beep";
-import { bindCheckMenu, closeCheckMenu, heedsChecker, renderCheck } from "../check-menu";
+import { bindCheckMenu, closeCheckMenu, heedsChecker } from "../check-menu";
 import { loadSettings, saveSettings } from "../settings";
 import { keepAwake, type Awake } from "../wakelock";
 import { BeepGate } from "../beep-gate";
@@ -1533,7 +1533,6 @@ document.addEventListener("visibilitychange", () => {
 // Tilawati: the beep, and the settings around it
 
 const settings = loadSettings();
-$<HTMLInputElement>("beep-on").checked = settings.beepOn;
 $<HTMLInputElement>("beep-volume").value = String(settings.volume);
 // Tilawati: diagnostics: record what the model hears, and copy the report to send it.
 function renderDiagnostics() {
@@ -1544,15 +1543,6 @@ function renderDiagnostics() {
     ? t(`Saved reports: ${n} (the latest recitations)`, `تقارير محفوظة: ${toArabicDigits(n)} (آخر التلاوات)`, `Rapports enregistrés : ${n} (les dernières récitations)`)
     : t("No reports yet.", "لا تقارير بعد.", "Pas encore de rapport.");
 }
-$<HTMLInputElement>("harakat-on").checked = settings.harakat;
-// The Warsh build: the harakat warnings stay off (src/settings.ts), so their setting isn't shown.
-if (KFGQPC) $("harakat-on").closest("section")?.setAttribute("hidden", "");
-$("harakat-on").addEventListener("change", () => {
-  settings.harakat = $<HTMLInputElement>("harakat-on").checked;
-  saveSettings(settings);
-  renderCheck(document, checkChoice);
-  if (settings.harakat) void loadReference().catch(() => {}); // ready before the next take
-});
 $<HTMLInputElement>("diag-on").checked = settings.diagnostics;
 $("diag-on").addEventListener("change", () => {
   settings.diagnostics = $<HTMLInputElement>("diag-on").checked;
@@ -1618,21 +1608,6 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="riwayah
     if (r.value !== RIWAYAH) location.reload();
   });
 }
-for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) {
-  r.checked = r.value === settings.onMistake;
-  r.addEventListener("change", () => {
-    if (!r.checked) return;
-    settings.onMistake = r.value === "stop" ? "stop" : "continue";
-    saveSettings(settings);
-    renderCheck(document, checkChoice);
-    take?.view.checkingChanged();
-  });
-}
-$("beep-on").addEventListener("change", () => {
-  settings.beepOn = $<HTMLInputElement>("beep-on").checked;
-  saveSettings(settings);
-  renderCheck(document, checkChoice);
-});
 $("beep-volume").addEventListener("change", () => {
   settings.volume = Number($<HTMLInputElement>("beep-volume").value);
   saveSettings(settings);
@@ -1724,9 +1699,6 @@ const checkChoice = {
 if (KFGQPC && !WARSH) $("check-orange").closest("label")?.setAttribute("hidden", "");
 bindCheckMenu(document, checkChoice, () => {
   saveSettings(settings);
-  $<HTMLInputElement>("beep-on").checked = settings.beepOn;
-  $<HTMLInputElement>("harakat-on").checked = settings.harakat;
-  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) r.checked = r.value === settings.onMistake;
   take?.view.checkingChanged();
 });
 

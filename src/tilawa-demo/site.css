@@ -537,6 +537,8 @@ body.index-open { overflow: hidden; }
 /* Settings page. */
 .settings-card { background: rgb(252 251 247 / 0.07); border: 1px solid rgb(252 251 247 / 0.14); border-radius: 16px; padding: 16px; display: grid; gap: 10px; font-size: 14px; }
 .settings-card h3 { font-size: 17px; font-weight: 650; color: var(--gold); }
+.settings-card h4 { font-size: 15px; font-weight: 650; padding-top: 6px; }
+.settings-hint { font-size: 14px; line-height: 1.6; opacity: 0.85; }
 .settings-card p { opacity: 0.85; line-height: 1.6; }
 .settings-card a { text-decoration: underline; text-underline-offset: 3px; }
 .settings-card .passage-form { padding: 0; max-width: none; }

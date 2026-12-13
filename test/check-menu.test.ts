@@ -113,18 +113,23 @@ describe("the checking button", () => {
   });
 });
 
-describe("Settings, with checking off", () => {
-  it("greys out the beep and «on a mistake», and says why", () => {
-    renderCheck(document, { checkOn: false, beepOn: true, onMistake: "stop", orangeOn: true });
-    expect(sw("beep-on").disabled).toBe(true);
-    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(true);
-    const notes = [...document.querySelectorAll<HTMLElement>(".check-off-note")];
-    expect(notes.length).toBe(2); // one in each card
-    for (const n of notes) expect(n.hidden).toBe(false);
-    renderCheck(document, { checkOn: true, beepOn: true, onMistake: "stop", orangeOn: true });
-    expect(sw("beep-on").disabled).toBe(false);
-    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="on-mistake"]')) expect(r.disabled).toBe(false);
-    for (const n of notes) expect(n.hidden).toBe(true);
+describe("Settings, cleaned up (the user's go, 2026-12-13)", () => {
+  it("leaves checking to the player's menu, and says so", () => {
+    for (const sel of ["#beep-on", 'input[name="on-mistake"]', "#harakat-on", ".check-off-note"]) expect(document.querySelector(`#settings-page ${sel}`)).toBeNull();
+    expect($("settings-hint").closest("#settings-page")).not.toBeNull();
+  });
+
+  it("has language, sound (volume, a try, the tips) and a closed «advanced» with diagnostics and the details", () => {
+    const cards = [...document.querySelectorAll<HTMLElement>("#settings-page > .settings-card:not(#tune-card)")];
+    expect(cards.map((c) => c.querySelector("h3")!.dataset.i18n)).toEqual(["language", "sound", "advanced"]);
+    expect(cards[1].querySelector("#beep-volume")).not.toBeNull();
+    expect(cards[1].querySelector("#btn-test-beep")).not.toBeNull();
+    expect(cards[1].querySelector('[data-i18n="pocket-detail"]')).not.toBeNull();
+    const adv = cards[2] as HTMLDetailsElement;
+    expect(adv.tagName).toBe("DETAILS");
+    expect(adv.open).toBe(false);
+    expect(adv.querySelector("#diag-on")).not.toBeNull();
+    expect(adv.querySelector("#tech-list")).not.toBeNull();
   });
 });
 
