@@ -5,7 +5,7 @@
  */
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
-import { FONT, FONT_FILE, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
+import { FONT, FONT_FILE, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
 
 export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean };
 
@@ -14,6 +14,8 @@ const ready = (async () => {
   if (typeof OffscreenCanvas === "undefined" || !fonts) throw new Error("unsupported");
   fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE ?? fontUrl})`).load());
   if (HEAD_FONT_FILE) fonts.add(await new FontFace(HEAD_FONT.replace(/"/g, ""), `url(${HEAD_FONT_FILE})`).load());
+  // Loaded isn't always drawable yet (an iPhone); never drawable here: the page draws them instead.
+  if (!(await fontReady())) throw new Error("unsupported");
 })();
 
 self.onmessage = async (e: MessageEvent<PageRequest>) => {
