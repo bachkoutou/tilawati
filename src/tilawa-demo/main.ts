@@ -1201,7 +1201,7 @@ class RecitationView {
 
   // Tilawati: live. A word turns red as soon as a mistake is *suspected* (omissions are only confirmed two ayahs
   // later or at the end); its one beep waits until it is sure (BeepGate). It stays red for the session, corrected or
-  // not; only an unclear call (uncertain) takes it back, and then it never beeps. Confirmed mistakes are listed.
+  // not; only an unclear call (uncertain) takes it back, and then it never beeps. Every red word is listed.
   readonly beeps = new BeepGate(() => { if (!this.quiet) mistakeBeep(); });
   private checker(e: CheckerEvent) {
     debugLog(`checker ${e.state} ${e.errorClass} ${e.location.surah}:${e.location.ayah}:${e.location.word + 1}`);
@@ -1213,7 +1213,10 @@ class RecitationView {
       this.applyMark(e);
       if (e.state === "confirmed") this.beeps.confirmed(e.id);
       else this.beeps.suspected(e.id);
-      if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)) this.addNote(e);
+      // Listed as soon as it is red (the user's report, 2026-12-13: two red words, an empty list), and written again
+      // once confirmed (where and what it is can change); an unsure call takes it off (below).
+      const old = document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`);
+      if (!old || e.state === "confirmed") this.putNote(e, old);
       this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
@@ -1312,6 +1315,13 @@ class RecitationView {
     span.classList.add("mark");
     span.dataset.mark = e.errorClass;
     span.title = EXPLAIN[e.errorClass].text;
+  }
+
+  /** A mistake's line in the list, in the place of the one it had (`old`), or last. */
+  private putNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }, old: Element | null) {
+    this.addNote(e);
+    if (old) old.replaceWith($("notes").lastElementChild!);
+    refreshNotes(document);
   }
 
   private addNote(e: CheckerEvent & { errorClass: keyof typeof EXPLAIN }) {
