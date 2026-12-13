@@ -198,3 +198,11 @@ describe("the list, opened from the checking menu (the review, 2026-12-13)", () 
     expect(readFileSync("src/tilawa-demo/site.css", "utf8")).toContain('#btn-check[data-mode="off"] svg { opacity: 0.6; }');
   });
 });
+
+describe("every red word is in the list at once (the user's report, 2026-12-13)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("lists a mistake when it turns red (suspected), not only once confirmed", () => {
+    expect(main).not.toContain('if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)) this.addNote(e);');
+    expect(main).toMatch(/if \(!old \|\| e\.state === "confirmed"\) this\.putNote\(e, old\);/);
+  });
+});
