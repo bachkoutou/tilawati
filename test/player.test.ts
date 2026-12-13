@@ -203,6 +203,18 @@ describe("every red word is in the list at once (the user's report, 2026-12-13)"
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   it("lists a mistake when it turns red (suspected), not only once confirmed", () => {
     expect(main).not.toContain('if (e.state === "confirmed" && !document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`)) this.addNote(e);');
-    expect(main).toMatch(/if \(!old \|\| e\.state === "confirmed"\) this\.putNote\(e, old\);/);
+    expect(main).toMatch(/if \(!old \|\| moved \|\| e\.state === "confirmed"\) this\.putNote\(e, old\);/);
+  });
+});
+
+describe("the list follows the red (the review, 2026-12-13)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("rewrites a suspected mistake's line when it moves to another word or changes kind", () => {
+    expect(main).toMatch(/const moved = !!prev && \(prev\.location\.word !== e\.location\.word \|\| prev\.errorClass !== e\.errorClass\);/);
+    expect(main).toMatch(/if \(!old \|\| moved \|\| e\.state === "confirmed"\) this\.putNote\(e, old\);/);
+  });
+
+  it("lists the red word of leaving one's place", () => {
+    expect(main).toMatch(/this\.listNote\(this\.tag \+ stray\.id, "left_place"/);
   });
 });

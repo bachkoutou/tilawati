@@ -1065,7 +1065,12 @@ class RecitationView {
     const checking = settings.checkOn;
     const same = (s: { location: typeof next }) => s.location.surah === next.surah && s.location.ayah === next.ayah && s.location.word === next.word;
     if (checking) {
-      if (!this.strays.some(same)) this.strays.push({ id: `stray-${this.strays.length}`, errorClass: "left_place", location: next });
+      if (!this.strays.some(same)) {
+        const stray = { id: `stray-${this.strays.length}`, errorClass: "left_place", location: next };
+        this.strays.push(stray);
+        // Its red word is listed too, like any other (the review, 2026-12-13).
+        this.listNote(this.tag + stray.id, "left_place", t("Went to another place", "انتقال إلى موضع آخر", "Passage à un autre endroit"), next, "", {});
+      }
       mushaf?.mark(next.surah, next.ayah, displayIndex(next.surah, next.ayah, next.word), true);
       mistakeBeep();
     }
@@ -1208,6 +1213,7 @@ class RecitationView {
     if (!isShown(e)) return;
     if (e.state === "suspected" || e.state === "confirmed") {
       const prev = this.marks.get(e.id);
+      const moved = !!prev && (prev.location.word !== e.location.word || prev.errorClass !== e.errorClass);
       if (prev && prev.location.word !== e.location.word) this.unmark(prev);
       this.marks.set(e.id, e);
       this.applyMark(e);
@@ -1216,7 +1222,7 @@ class RecitationView {
       // Listed as soon as it is red (the user's report, 2026-12-13: two red words, an empty list), and written again
       // once confirmed (where and what it is can change); an unsure call takes it off (below).
       const old = document.querySelector(`[data-note="${CSS.escape(this.tag + e.id)}"]`);
-      if (!old || e.state === "confirmed") this.putNote(e, old);
+      if (!old || moved || e.state === "confirmed") this.putNote(e, old);
       this.log.note(e.id, e.errorClass, e.location, { expected: sounds(e.expected), heard: sounds(e.observed), rule: ruleOf(e) });
     } else if (e.state === "uncertain" && this.marks.has(e.id)) {
       // Tilawati: only an unsure call is taken back. A corrected mistake (resolved) stays red: it was still a slip.
