@@ -162,7 +162,10 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const count = s.mistakes.length
       ? [el("span", { className: "session-count", textContent: digits(s.mistakes.length) })]
       : [];
-    if (count.length) count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
+    if (count.length) {
+      count[0].setAttribute("role", "img"); // so its name, not the bare digit, is what a screen reader says
+      count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
+    }
     const row = el("summary", { className: "session-row" }, grip(),
       el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, resume);
     const card = el("details", { className: "session-card" },
@@ -198,18 +201,31 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       g.focus();
     });
     g.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.isPrimary === false) return; // one finger, or the main mouse button
       e.preventDefault();
       const me = li();
+      const before0 = me.previousElementSibling;
       me.classList.add("dragging");
       const page = root.closest<HTMLElement>(".sessions-page");
-      const move = (ev: PointerEvent) => {
-        // Near the top or bottom of the screen, the page scrolls under the finger.
-        if (page && ev.clientY < 90) page.scrollBy(0, -14);
-        else if (page && ev.clientY > innerHeight - 140) page.scrollBy(0, 14);
+      // Held near the top or bottom of the screen, the page keeps scrolling under the finger.
+      let edge = 0, y = e.clientY, raf = 0;
+      const scroll = () => {
+        if (!edge || !page) { raf = 0; return; }
+        page.scrollBy(0, edge * 12);
+        place(y);
+        raf = requestAnimationFrame(scroll);
+      };
+      const place = (cy: number) => {
         const others = [...root.querySelectorAll<HTMLElement>(":scope > [data-session]")].filter((x) => x !== me);
-        const before = others.find((o) => { const r = o.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+        const before = others.find((o) => { const r = o.getBoundingClientRect(); return cy < r.top + r.height / 2; });
         if (before) { if (me.nextElementSibling !== before) before.before(me); }
         else if (root.lastElementChild !== me) root.append(me);
+      };
+      const move = (ev: PointerEvent) => {
+        y = ev.clientY;
+        edge = y < 90 ? -1 : y > innerHeight - 140 ? 1 : 0;
+        if (edge && !raf) raf = requestAnimationFrame(scroll);
+        place(y);
       };
       // Followed on the whole page: moving the row in the list would end a capture on the handle (a node re-inserted).
       const end = () => {
@@ -217,7 +233,14 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         document.removeEventListener("pointerup", end);
         document.removeEventListener("pointercancel", end);
         me.classList.remove("dragging");
-        saveOrder();
+        edge = 0;
+        cancelAnimationFrame(raf);
+        // The click that ends a drag can land on the row (the summary), which would unfold it: swallowed once.
+        const swallow = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
+        document.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 400);
+        // Saved only if the row moved: a tap on the handle leaves the list as it was (most recent first, if never set).
+        if (me.previousElementSibling !== before0) saveOrder();
       };
       document.addEventListener("pointermove", move);
       document.addEventListener("pointerup", end);

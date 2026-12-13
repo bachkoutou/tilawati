@@ -250,3 +250,28 @@ describe("the sessions' own order (the user's request, 2026-12-13)", () => {
     expect(items()[0].querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
   });
 });
+
+describe("the order, after the review (2026-12-13)", () => {
+  it("is not fixed by a tap on the handle that moves nothing", () => {
+    seed("أ", 1000); seed("ب", 2000);
+    renderSessions(root, deps);
+    const g = items()[0].querySelector<HTMLElement>(".session-grip")!;
+    g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true }));
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    expect(localStorage.getItem("tilawati-session-order-hafs")).toBeNull();
+  });
+
+  it("forgets a deleted session", async () => {
+    const { setSessionOrder, deleteSession } = await import("../src/sessions");
+    const a = seed("أ", 1000), b = seed("ب", 2000);
+    setSessionOrder([a.id, b.id]);
+    deleteSession(a.id);
+    expect(JSON.parse(localStorage.getItem("tilawati-session-order-hafs")!)).toEqual([b.id]);
+  });
+
+  it("gives the mistakes' count a spoken name", () => {
+    seed("أ", 1000);
+    renderSessions(root, deps);
+    expect(items()[0].querySelector(".session-count")!.getAttribute("role")).toBe("img");
+  });
+});

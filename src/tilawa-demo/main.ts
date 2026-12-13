@@ -134,6 +134,8 @@ function applyHifz() {
   $("btn-hifz").setAttribute("aria-pressed", String(settings.hideWords));
 }
 
+/** Tilawati: the first launch's al-Fatiha has been opened (once: see syncStage). */
+let openedFirst = false;
 /** Tilawati: ▶ after a pause is starting the next take (set by start() for that start only): nothing on screen moves. */
 let continuing = false;
 /** While continuing: the paused screen stands in for loading and the microphone's wait (STILL_MS at most). The page
@@ -159,7 +161,9 @@ function syncStage(view: View) {
     if (mushaf) {
       $("example").hidden = true;
       mushaf.past([]);
-      return mushaf.open(mushaf.index(1, 1));
+      // al-Fatiha on the first showing only: a later return home (no sessions yet) keeps the page the reader turned to.
+      if (!openedFirst) { openedFirst = true; mushaf.open(mushaf.index(1, 1)); }
+      return;
     }
     return example?.start();
   }
@@ -1840,7 +1844,7 @@ function goHome() {
 /** The bar's current tab (the sessions have their own; the mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
   // No page open and not reciting: the mushaf is being read (reading mode, or the first-launch page).
-  const reading = !page && ["idle", "ready", "paused"].includes(document.body.dataset.view ?? "");
+  const reading = !page && ["idle", "ready"].includes(document.body.dataset.view ?? "");
   const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page ?? (reading ? "reading" : null);
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
   for (const t of ["reading", "sessions", "more"]) {

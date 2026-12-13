@@ -222,7 +222,17 @@ describe("the list follows the red (the review, 2026-12-13)", () => {
 describe("the first launch opens on al-Fatiha (the user's request, 2026-12-13)", () => {
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   it("rests on al-Fatiha's page instead of playing the example on another page", () => {
-    expect(main).toMatch(/if \(mushaf\) \{\s*\$\("example"\)\.hidden = true;\s*mushaf\.past\(\[\]\);\s*return mushaf\.open\(mushaf\.index\(1, 1\)\);\s*\}/);
+    expect(main).toMatch(/if \(mushaf\) \{\s*\$\("example"\)\.hidden = true;\s*mushaf\.past\(\[\]\);[\s\S]{0,200}mushaf\.open\(mushaf\.index\(1, 1\)\)/);
     expect(readFileSync("src/tilawa-demo/mushaf.ts", "utf8")).toMatch(/open\(i\) \{/);
+  });
+});
+
+describe("after the review (2026-12-13)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("opens al-Fatiha only on the first launch's first showing, not on every return home", () => {
+    expect(main).toMatch(/if \(!openedFirst\) \{ openedFirst = true; mushaf\.open\(mushaf\.index\(1, 1\)\); \}/);
+  });
+  it("doesn't mark القراءة while a recitation is paused", () => {
+    expect(main).toContain('["idle", "ready"].includes(document.body.dataset.view ?? "")');
   });
 });

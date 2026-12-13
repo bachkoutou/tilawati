@@ -200,6 +200,8 @@ export function clearMistakes(id: string): void {
 
 export function deleteSession(id: string): void {
   writeAll(readAll().filter((s) => s.id !== id));
+  const order = readOrder();
+  if (order.includes(id)) setSessionOrder(order.filter((x) => x !== id));
 }
 
 /** "surah:ayah" keys → runs of consecutive ayahs per surah, in mushaf order. */
