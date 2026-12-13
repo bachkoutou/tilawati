@@ -25,6 +25,9 @@ export function refreshNotes(doc: Document): void {
   const b = doc.getElementById("btn-notes") as HTMLButtonElement;
   if (!n) open = false;
   b.querySelector(".notes-count")!.textContent = n ? digits(n) : "";
+  // The list lives in the checking menu (2026-12-13): its button carries the count, so it shows from the player.
+  const badge = doc.querySelector("#btn-check .notes-count");
+  if (badge) badge.textContent = n ? digits(n) : "";
   b.disabled = !n;
   b.setAttribute("aria-expanded", String(open));
   doc.getElementById("notes-wrap")!.hidden = !open;

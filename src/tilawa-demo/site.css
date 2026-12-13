@@ -337,11 +337,17 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
 /* Tilawati: the player (src/player.ts). Its main button: ❚❚ while listening, ▶ once paused; paused, start over and
    start over waits for the recitation to go on. The notes open from their button, with their count on it. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
-body[data-view="paused"] #btn-replay { display: none; }
+body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; } /* pocket mode is for while it listens */
 body[data-view="paused"] .live-mic { opacity: 0.35; }
-.notes-btn { position: relative; }
-.notes-btn:disabled { opacity: 0.45; }
-.notes-btn[aria-expanded="true"] { background: var(--white); color: var(--blue); }
+#btn-check { position: relative; }
+/* The notes' row in the checking menu (2026-12-13): its name, and its count beside it. */
+.menu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; width: 100%; padding: 0;
+  border: 0; border-block-end: 1px solid rgba(0, 0, 0, 0.1); background: none; color: inherit; font: inherit; font-size: 15px;
+  font-weight: 600; text-align: start; cursor: pointer;
+}
+.notes-btn:disabled { opacity: 0.45; cursor: default; }
+.menu-row .notes-count:not(:empty) { position: static; }
 .notes-count:not(:empty) {
   position: absolute; inset-block-start: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px;
   border-radius: 9px; background: #b3261e; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;

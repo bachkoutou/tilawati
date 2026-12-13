@@ -13,9 +13,21 @@ beforeEach(() => {
 });
 
 describe("the checking button", () => {
-  it("replaces pocket mode in the player", () => {
-    expect(document.getElementById("btn-pocket")).toBeNull();
+  it("sits in the player beside pocket mode, back in the notes' place (the user's request, 2026-12-13)", () => {
     expect($("btn-check").closest(".listen-actions")).not.toBeNull();
+    expect($("btn-pocket").closest(".listen-actions")).not.toBeNull();
+    expect($("btn-pocket").previousElementSibling!.id).toBe("btn-stop");
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).toMatch(/\$\("btn-pocket"\)\.addEventListener\("click"[\s\S]{0,200}enterPocket\(document\.body/);
+    expect(main).toMatch(/t\.pocket\?\.exit\(\)/); // a take that ends leaves pocket mode
+    expect(html).toContain('data-i18n="pocket-detail"'); // and Settings says how to leave it
+  });
+
+  it("holds everything about the mistakes: the session's list opens from it (2026-12-13)", () => {
+    expect($("btn-notes").closest("#check-menu")).not.toBeNull();
+    expect($("btn-check").querySelector(".notes-count")).not.toBeNull();
+    // Opening the list closes the menu, so the list is in view.
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-notes"\)\.addEventListener\("click", \(\) => \{ closeCheckMenu\(document\); toggleNotes\(document\); \}\)/);
   });
 
   it("says which of the three modes is on", () => {
