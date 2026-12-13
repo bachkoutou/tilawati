@@ -1835,9 +1835,11 @@ function goHome() {
 
 /** The bar's current tab (the sessions have their own; the mushafs, settings and about live under "more"), and ▶'s label: continue a session, or start a first one. */
 function markTab() {
-  const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page;
+  // No page open and not reciting: the mushaf is being read (reading mode, or the first-launch page).
+  const reading = !page && ["idle", "ready", "paused"].includes(document.body.dataset.view ?? "");
+  const current = page === "settings" || page === "about" || page === "mushafs" ? "more" : page ?? (reading ? "reading" : null);
   document.getElementById("tab-play-label")!.textContent = loadSessions().length ? t("Continue", "تابِع", "Continuer") : t("Start", "ابدأ", "Commencer");
-  for (const t of ["sessions", "more"]) {
+  for (const t of ["reading", "sessions", "more"]) {
     const b = document.getElementById(`tab-${t}`);
     if (!b) continue;
     if (t === current) b.setAttribute("aria-current", "page");
@@ -1859,7 +1861,7 @@ $("tab-play").addEventListener("click", () => {
 $("btn-new-session").addEventListener("click", () => startFresh());
 $("tab-sessions").addEventListener("click", () => { closeMenu(); openPage("sessions"); });
 
-// "More": a small menu above the bar, with the mushafs, reading mode, the settings and about.
+// "More": a small menu above the bar, with the mushafs, the settings and about.
 function closeMenu() {
   $("more-menu").hidden = true;
   $("tab-more").setAttribute("aria-expanded", "false");
@@ -1871,7 +1873,7 @@ $("tab-more").addEventListener("click", (e) => {
   $("more-menu").hidden = !open;
   $("tab-more").setAttribute("aria-expanded", String(open));
 });
-$("menu-reading").addEventListener("click", () => { closeMenu(); goHome(); });
+$("tab-reading").addEventListener("click", () => { closeMenu(); goHome(); });
 $("menu-settings").addEventListener("click", () => { closeMenu(); openPage("settings"); });
 $("menu-about").addEventListener("click", () => { closeMenu(); openPage("about"); });
 $("menu-mushafs").addEventListener("click", () => { closeMenu(); openPage("mushafs"); });
