@@ -642,7 +642,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       const room = Math.max(0, ph / 2 + 28 - H / (2 * zoom));
       ty = w ? clamp(ph / 2 - (w.y / PH) * ph - (wide ? 0 : (0.12 * H) / zoom), -room, room) : room;
       // Tilawati: on a phone during a take, the whole page in view (as large as the stage allows), not line by line.
-      if (!wide && readingOn) { zoom = Math.min(closeZoom(), (H - 6) / ph); ty = 0; }
+      // ...and within the width too: on a tall, narrow screen (a Galaxy Ultra, 2026-12-13) the height alone let the page
+      // grow wider than the screen, cut off on one side until dragged.
+      if (!wide && readingOn) { zoom = Math.min(closeZoom(), (H - 6) / ph, (W - 8) / pw); ty = 0; }
     }
     root.classList.toggle("leaning", leaning);
     const tilt = (leaning ? (wide ? 0.1 : 0.04) : wide ? 0.22 : 0.12) + (searching ? 0.09 : 0) + (pointer ? pointer.y * 0.04 : 0);

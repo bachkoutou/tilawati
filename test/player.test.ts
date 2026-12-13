@@ -236,3 +236,17 @@ describe("after the review (2026-12-13)", () => {
     expect(main).toContain('["idle", "ready"].includes(document.body.dataset.view ?? "")');
   });
 });
+
+describe("reading mode fits any phone's width (the user's report, 2026-12-13: a Galaxy Ultra, the page cut off)", () => {
+  it("keeps the whole page within the screen's width as well as its height", () => {
+    expect(readFileSync("src/tilawa-demo/mushaf.ts", "utf8")).toContain("zoom = Math.min(closeZoom(), (H - 6) / ph, (W - 8) / pw);");
+  });
+});
+
+describe("the player's buttons fit a narrow phone (the user's report, 2026-12-13)", () => {
+  it("sizes the round buttons from the screen's width, not a fixed 42px", () => {
+    const css = readFileSync("src/tilawa-demo/site.css", "utf8");
+    expect(css).toMatch(/\.listen-actions \{\s*--rb: clamp\(30px, calc\(\(100vw/);
+    expect(css).toMatch(/width: var\(--rb, 42px\); height: var\(--rb, 42px\)/);
+  });
+});
