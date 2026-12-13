@@ -47,6 +47,8 @@ describe("the session's notes", () => {
     expect($("notes-wrap").hidden).toBe(true);
     expect($("btn-notes").querySelector(".notes-count")!.textContent).toBe("٢");
     expect(($("btn-notes") as HTMLButtonElement).disabled).toBe(false);
+    // The checking button, where the list now lives, shows the count too (2026-12-13).
+    expect($("btn-check").querySelector(".notes-count")!.textContent).toBe("٢");
   });
 
   it("open and close from their button", () => {

@@ -25,6 +25,8 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "hint-start": { en: "Recite a few words, and Tilawa will find your place.", fr: "Récitez quelques mots, et Tilawa trouvera votre passage." },
   "on-device": { en: "On-device", fr: "Sur l'appareil" },
   "notes-title": { en: "Worth a second look", fr: "À revoir" },
+  "pocket": { en: "Pocket mode", fr: "Mode poche" },
+  "pocket-detail": { en: "A black screen, still listening. Double-tap or long-press to leave. Don't lock the phone with the side button: the microphone would stop.", fr: "Écran noir, l'écoute continue. Touchez deux fois ou appuyez longuement pour sortir. Ne verrouillez pas le téléphone avec le bouton latéral : le micro s'arrêterait." },
   "loading": { en: "Getting ready…", fr: "Préparation…" },
   "loading-detail": { en: "A one-time download. Next time Tilawa starts at once, even offline.", fr: "Un seul téléchargement. La prochaine fois, Tilawa démarre aussitôt, même hors ligne." },
   "loading-label": { en: "Getting ready", fr: "Préparation" },

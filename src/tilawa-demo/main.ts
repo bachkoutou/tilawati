@@ -28,6 +28,7 @@ import { BeepGate } from "../beep-gate";
 import { BASMALA, PlaceGuard } from "../place-guard";
 import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
+import { enterPocket, type Pocket } from "../pocket";
 import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
 import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
@@ -348,6 +349,7 @@ interface Take {
   /** The beep's AudioContext, resumed inside the Start tap so iOS lets it play. */
   audio: AudioContext | null;
   awake: Awake | null;
+  pocket: Pocket | null;
   passage: MemorizationPassage | null;
   /** Tilawati: the session as it was when this sitting began (see applySitting), and when the sitting began. */
   base: SessionRecord;
@@ -444,7 +446,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const confirmMs = tuned("app.confirmMs");
     const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
     const session = passage ? tilawa.startMemorization(passage, policy) : tilawa.startFreeRecitation(policy);
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last, shownAt !== null), audio, awake: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last, shownAt !== null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
       sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null } } : null,
       evidenceSeen: 0,
@@ -802,6 +804,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
+  t.pocket?.exit();
   t.awake?.release();
   if (!micFree) closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -1393,7 +1396,13 @@ $("btn-stop").addEventListener("click", () => {
   if (take) void stop();
   else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true);
 });
-$("btn-notes").addEventListener("click", () => toggleNotes(document));
+$("btn-notes").addEventListener("click", () => { closeCheckMenu(document); toggleNotes(document); });
+// Pocket mode (the user's request, 2026-12-13: back in the player): a black screen while the recitation goes on.
+$("btn-pocket").addEventListener("click", () => {
+  const t = take;
+  if (!t || t.pocket) return;
+  t.pocket = enterPocket(document.body, { onExit: () => (t.pocket = null) });
+});
 // Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the bar (it covers the bar, so no tab is marked). A place chosen
 // starts a new session there (a recitation under way is saved first).
 let indexPromise: Promise<MushafIndex> | null = null;
