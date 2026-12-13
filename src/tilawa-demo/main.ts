@@ -99,12 +99,10 @@ if (params.get("hero") !== "field") {
   void createMushaf($("stage")).then((m) => {
     field = mushaf = m;
     if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
-    const ex = (example = createMushafExample(m, { status: $("example-status"), note: $("example-note") }));
-    // Turning pages by hand: the example steps aside, and every page gets its text.
-    m.onUser = () => {
-      if (document.body.dataset.view === "idle") ex.pause();
-      void loadQuran().then((q) => m.setText(q), () => {});
-    };
+    example = createMushafExample(m, { status: $("example-status"), note: $("example-note") });
+    // Turning pages by hand: every page gets its text. (The example no longer plays on the mushaf: the first launch
+    // rests on al-Fatiha, 2026-12-13; pausing it would start it 15 s later.)
+    m.onUser = () => void loadQuran().then((q) => m.setText(q), () => {});
     syncStage(realView);
     applyHifz();
   }, (e) => {
@@ -156,7 +154,13 @@ function syncStage(view: View) {
     return previewSession();
   }
   if (view === "idle") {
-    mushaf?.past([]);
+    // Tilawati: the first launch opens on al-Fatiha, at rest (the user's request, 2026-12-13): the example recitation
+    // no longer plays on another page, so starting doesn't turn the book back to page 1.
+    if (mushaf) {
+      $("example").hidden = true;
+      mushaf.past([]);
+      return mushaf.open(mushaf.index(1, 1));
+    }
     return example?.start();
   }
   example?.stop();
