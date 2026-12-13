@@ -19,7 +19,7 @@ describe("the checking button", () => {
     expect($("btn-pocket").previousElementSibling!.id).toBe("btn-stop");
     const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
     expect(main).toMatch(/\$\("btn-pocket"\)\.addEventListener\("click"[\s\S]{0,200}enterPocket\(document\.body/);
-    expect(main).toMatch(/t\.pocket\?\.exit\(\)/); // a take that ends leaves pocket mode
+    expect(main).toMatch(/t\.pocket\?\.exit\(false\)/); // a take that ends leaves pocket mode
     expect(html).toContain('data-i18n="pocket-detail"'); // and Settings says how to leave it
   });
 
@@ -166,5 +166,11 @@ describe("the orange switch's name (the user's choice, 2026-12-11)", () => {
     const { HTML_TEXTS } = await import("../src/i18n-html");
     expect(html).toMatch(/data-i18n="check-orange">ملاحظات التجويد</);
     expect(HTML_TEXTS["check-orange"]).toEqual({ en: "Tajweed notes", fr: "Remarques de tajwid" });
+  });
+});
+
+describe("pocket mode left when the take ends (the review, 2026-12-13)", () => {
+  it("doesn't swallow the next tap: no finger ended it", () => {
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toContain("t.pocket?.exit(false)");
   });
 });

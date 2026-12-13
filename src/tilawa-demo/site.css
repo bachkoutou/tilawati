@@ -153,6 +153,8 @@ body[data-view="paused"] .verse-wrap { display: none; }
 .notes-wrap { padding-top: 12px; }
 body:not([data-view="listening"], [data-view="paused"]) .notes-wrap { display: none; }
 .notes-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notes-close { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 8px; padding: 0; border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.12); color: inherit; cursor: pointer; }
 .notes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .note { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 12px; background: var(--heat); color: var(--blue-deep); max-width: 100%; }
 .note-head { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -335,7 +337,7 @@ html[lang="ar"] .wordmark { flex-direction: row-reverse; }
 }
 
 /* Tilawati: the player (src/player.ts). Its main button: ❚❚ while listening, ▶ once paused; paused, start over and
-   start over waits for the recitation to go on. The notes open from their button, with their count on it. */
+   start over waits for the recitation to go on. The notes open from the checking menu, their count on its button. */
 #btn-stop[data-state="listening"] .play-icon, #btn-stop[data-state="paused"] .pause-icon { display: none; }
 body[data-view="paused"] :is(#btn-replay, #btn-pocket) { display: none; } /* pocket mode is for while it listens */
 body[data-view="paused"] .live-mic { opacity: 0.35; }
@@ -391,7 +393,8 @@ body.hifz .verse .word:not(.revealed):not(.current):not(.mark):not(.warn) { colo
 /* Tilawati: the checking button (src/check-menu.ts): ✓ and sound (with the beep), ✓ (silent), ✓ crossed out (off). */
 .check-wrap { position: relative; }
 #btn-check:not([data-mode="beep"]) .ic-beep, #btn-check[data-mode="beep"] .ic-check, #btn-check:not([data-mode="off"]) .ic-off { display: none; }
-#btn-check[data-mode="off"] { opacity: 0.6; border-style: dashed; }
+#btn-check[data-mode="off"] { border-style: dashed; }
+#btn-check[data-mode="off"] svg { opacity: 0.6; } /* the icon only: the notes' count stays bright */
 .check-menu {
   position: absolute; inset-block-end: calc(100% + 10px); inset-inline-end: 0; z-index: 30; min-width: 230px;
   display: grid; gap: 4px; padding: 8px 12px; border-radius: 16px; background: var(--white); color: var(--blue);

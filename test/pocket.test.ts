@@ -85,3 +85,14 @@ describe("enterPocket", () => {
     expect(pressed).toHaveBeenCalledOnce();
   });
 });
+
+describe("exit(false): left by the app, not by a finger (the review, 2026-12-13)", () => {
+  it("lets the next click through", () => {
+    const p = enterPocket(document.body, { onExit: () => {} });
+    p.exit(false);
+    const click = vi.fn();
+    document.body.addEventListener("click", click);
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(click).toHaveBeenCalled();
+  });
+});
