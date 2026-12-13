@@ -176,3 +176,40 @@ describe("formatDuration", () => {
     expect(formatDuration(3900)).toBe("١ س ٥ د");
   });
 });
+
+describe("one row a session (the user's request, 2026-12-13)", () => {
+  it("shows its name, where it stopped and its mistakes on one line, the rest folded", () => {
+    seed("الأولى", 2000);
+    renderSessions(root, deps);
+    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    expect(card.open).toBe(false);
+    const row = card.querySelector("summary")!;
+    expect(row.querySelector(".session-title")!.textContent).toBe("الأولى");
+    expect(row.querySelector(".session-last")!.textContent).toBe("S3 122-122"); // the last ayah, not the whole range
+    expect(row.querySelector(".session-count")!.textContent).toMatch(/^[1١]$/);
+    // The whole range, the date and time, the lists and the actions are in the fold, not on the row.
+    for (const sel of [".session-range", ".session-meta", "[data-mistakes]", ".session-actions"]) {
+      expect(row.querySelector(sel)).toBeNull();
+      expect(card.querySelector(sel)).not.toBeNull();
+    }
+  });
+
+  it("continues from its row without opening it", () => {
+    const s = seed();
+    renderSessions(root, deps);
+    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    const go = items()[0].querySelector<HTMLButtonElement>(".session-go")!;
+    expect(go.closest("summary")).not.toBeNull();
+    go.click();
+    expect(deps.onResume).toHaveBeenCalledWith(s.id);
+    expect(card.open).toBe(false);
+  });
+
+  it("has no count when there are no mistakes, and the date for a place when none was found", () => {
+    putSession(applySitting(newSession(1000), { ayahs: [], mistakes: [], last: null, seconds: 30 }, 2000));
+    renderSessions(root, deps);
+    const row = items()[0].querySelector("summary")!;
+    expect(row.querySelector(".session-count")).toBeNull();
+    expect(row.querySelector(".session-last")!.textContent).not.toBe("");
+  });
+});

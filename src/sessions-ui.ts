@@ -118,8 +118,17 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const mistakes = list(s.mistakes, t("Mistakes: tap a word to see it in the mushaf", "الأخطاء: اضغط كلمةً لتراها في المصحف", "Erreurs : touchez un mot pour le voir dans le mushaf"), "mistakes", false);
     const warnings = list(s.warnings, t("Harakat and madd warnings (experimental)", "تنبيهات التشكيل والمد (تجريبي)", "Alertes de harakat et de madd (expérimental)"), "warnings", true);
 
-    const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: t("Continue", "متابعة", "Continuer"), data: { action: "resume" } });
-    resume.addEventListener("click", () => deps.onResume(s.id));
+    // ▶ on the row continues the session (inside the tap: iOS opens the microphone), without opening the fold.
+    const goLabel = t("Continue", "متابعة", "Continuer");
+    const resume = el("button", { type: "button", className: "session-go", data: { action: "resume" } });
+    resume.setAttribute("aria-label", goLabel);
+    resume.title = goLabel;
+    resume.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg>';
+    resume.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deps.onResume(s.id);
+    });
 
     const rename = el("button", { type: "button", className: "session-btn", textContent: t("Rename", "إعادة تسمية", "Renommer"), data: { action: "rename" } });
     rename.addEventListener("click", () => {
@@ -136,6 +145,9 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         else if (e.key === "Escape") finish(false);
       });
       input.addEventListener("blur", () => finish(true));
+      // The name is on the row (a summary): typing and tapping in it mustn't fold the session.
+      input.addEventListener("click", (e) => e.preventDefault());
+      input.addEventListener("keyup", (e) => e.preventDefault());
       title.replaceWith(input);
       input.focus();
     });
@@ -144,8 +156,18 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const erasable = s.mistakes.length > 0 || s.warnings.length > 0 || !!deps.hasLiveMistakes?.(s.id);
     const erase = erasable ? [twoTap("erase", "session-erase", t("Erase mistakes", "مسح الأخطاء", "Effacer les erreurs"), t("Tap again to erase", "اضغط مجددًا للمسح", "Touchez encore pour effacer"), () => deps.onErase(s.id))] : [];
 
-    return el("li", { className: "session", data: { session: s.id } },
-      title, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
+    // One row a session (the user's request, 2026-12-13): its name, where it stopped, its mistakes, and ▶; a tap on the
+    // row unfolds the rest (the whole range, date and time, the lists, the actions).
+    const lastPlace = s.last ? deps.runLabel({ surah: s.last.surah, from: s.last.ayah, to: s.last.ayah }) : range.textContent!;
+    const count = s.mistakes.length
+      ? [el("span", { className: "session-count", textContent: digits(s.mistakes.length) })]
+      : [];
+    if (count.length) count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
+    const row = el("summary", { className: "session-row" },
+      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, resume);
+    const card = el("details", { className: "session-card" },
+      row, el("div", { className: "session-body" }, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, rename, ...erase, del)));
+    return el("li", { className: "session", data: { session: s.id } }, card);
   }
 
   /** A button that acts on a second tap within 4 s, then shows the list again. */
