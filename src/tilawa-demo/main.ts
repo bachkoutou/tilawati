@@ -1683,8 +1683,8 @@ $("btn-hifz").addEventListener("click", () => {
     : t("All the words are shown.", "الكلمات كلها ظاهرة.", "Tous les mots sont affichés.");
 });
 
-// The checking button: checking the mistakes, the beep, stopping at a mistake (the same as in Settings), and the
-// orange warnings (Hafs: Settings' harakat choice; Warsh: the madd timing; Qalun has none, so no switch).
+// The checking button: checking the mistakes, the beep, stopping at a mistake, and the orange warnings (Hafs: the
+// harakat choice; Warsh: the madd timing; Qalun has none, so no switch). Set only here (Settings no longer repeats them).
 const checkChoice = {
   get checkOn() { return settings.checkOn; }, set checkOn(v: boolean) { settings.checkOn = v; },
   get beepOn() { return settings.beepOn; }, set beepOn(v: boolean) { settings.beepOn = v; },
@@ -1696,7 +1696,12 @@ const checkChoice = {
     if (!WARSH && v) void loadReference().catch(() => {}); // ready before the next take
   },
 };
-if (KFGQPC && !WARSH) $("check-orange").closest("label")?.setAttribute("hidden", "");
+if (KFGQPC && !WARSH) {
+  $("check-orange").closest("label")?.setAttribute("hidden", "");
+  // Settings' hint names only what Qalun's menu has (no tajweed notes).
+  delete $("settings-hint").dataset.i18n; // its own text, in the chosen language, not the shared one
+  $("settings-hint").textContent = t("Checking mistakes, the beep and stopping at a mistake: from the ✓ button while reciting.", "تصحيح الأخطاء والصفّارة والتوقّف عند الخطأ: من زرّ ✓ أثناء التلاوة.", "Correction des erreurs, bip et arrêt à l'erreur : depuis le bouton ✓ pendant la récitation.");
+}
 bindCheckMenu(document, checkChoice, () => {
   saveSettings(settings);
   take?.view.checkingChanged();

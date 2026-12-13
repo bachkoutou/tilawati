@@ -179,3 +179,10 @@ describe("pocket mode left when the take ends (the review, 2026-12-13)", () => {
     expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toContain("t.pocket?.exit(false)");
   });
 });
+
+describe("the Settings hint on Qalun (the review, 2026-12-13)", () => {
+  it("doesn't name the tajweed notes, which Qalun has no switch for", () => {
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).toMatch(/if \(KFGQPC && !WARSH\) \{[\s\S]{0,200}delete \$\("settings-hint"\)\.dataset\.i18n;[\s\S]{0,120}\$\("settings-hint"\)\.textContent = t\(/);
+  });
+});

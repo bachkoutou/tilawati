@@ -9,9 +9,9 @@ import { t } from "./tilawa-demo/i18n";
 export interface CheckChoice {
   checkOn: boolean;
   beepOn: boolean;
-  /** After a mistake: hold on its word until recited again ("stop"), or carry on (the same setting as in Settings). */
+  /** After a mistake: hold on its word until recited again ("stop"), or carry on (set only here, 2026-12-13). */
   onMistake: "stop" | "continue";
-  /** The orange warnings (harakat and madd heard wrong): on Hafs Settings' own choice, on Warsh the madd timing. */
+  /** The orange warnings (harakat and madd heard wrong): on Hafs the harakat choice, on Warsh the madd timing (set only here). */
   orangeOn: boolean;
 }
 export type CheckMode = "beep" | "silent" | "off";
