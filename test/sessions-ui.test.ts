@@ -176,3 +176,77 @@ describe("formatDuration", () => {
     expect(formatDuration(3900)).toBe("١ س ٥ د");
   });
 });
+
+describe("one row a session (the user's request, 2026-12-13)", () => {
+  it("shows its name, where it stopped and its mistakes on one line, the rest folded", () => {
+    seed("الأولى", 2000);
+    renderSessions(root, deps);
+    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    expect(card.open).toBe(false);
+    const row = card.querySelector("summary")!;
+    expect(row.querySelector(".session-title")!.textContent).toBe("الأولى");
+    expect(row.querySelector(".session-last")!.textContent).toBe("S3 122-122"); // the last ayah, not the whole range
+    expect(row.querySelector(".session-count")!.textContent).toMatch(/^[1١]$/);
+    // The whole range, the date and time, the lists and the actions are in the fold, not on the row.
+    for (const sel of [".session-range", ".session-meta", "[data-mistakes]", ".session-actions"]) {
+      expect(row.querySelector(sel)).toBeNull();
+      expect(card.querySelector(sel)).not.toBeNull();
+    }
+  });
+
+  it("continues from its row without opening it", () => {
+    const s = seed();
+    renderSessions(root, deps);
+    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    const go = items()[0].querySelector<HTMLButtonElement>(".session-go")!;
+    expect(go.closest("summary")).not.toBeNull();
+    go.click();
+    expect(deps.onResume).toHaveBeenCalledWith(s.id);
+    expect(card.open).toBe(false);
+  });
+
+  it("has no count when there are no mistakes, and the date for a place when none was found", () => {
+    putSession(applySitting(newSession(1000), { ayahs: [], mistakes: [], last: null, seconds: 30 }, 2000));
+    renderSessions(root, deps);
+    const row = items()[0].querySelector("summary")!;
+    expect(row.querySelector(".session-count")).toBeNull();
+    expect(row.querySelector(".session-last")!.textContent).not.toBe("");
+  });
+});
+
+describe("the sessions' own order (the user's request, 2026-12-13)", () => {
+  const titles = () => items().map((i) => i.querySelector(".session-title")!.textContent);
+
+  it("is kept once set: continuing a session no longer moves it; a new one comes first", async () => {
+    const { setSessionOrder, listedSessions } = await import("../src/sessions");
+    const a = seed("أ", 1000), b = seed("ب", 2000), c = seed("ج", 3000);
+    expect(listedSessions().map((s) => s.name)).toEqual(["ج", "ب", "أ"]); // none set: most recent first
+    setSessionOrder([a.id, c.id, b.id]);
+    putSession({ ...getSession(b.id)!, updatedAt: 9000 }); // b continued
+    expect(listedSessions().map((s) => s.name)).toEqual(["أ", "ج", "ب"]);
+    seed("د", 10000);
+    expect(listedSessions().map((s) => s.name)).toEqual(["د", "أ", "ج", "ب"]);
+    expect(loadSessions()[0].name).toBe("د"); // ▶ still continues the latest used
+  });
+
+  it("moves a session with its handle's arrow keys, and remembers it", () => {
+    seed("أ", 1000); seed("ب", 2000); seed("ج", 3000);
+    renderSessions(root, deps);
+    expect(titles()).toEqual(["ج", "ب", "أ"]);
+    const handle = items()[0].querySelector<HTMLElement>(".session-grip")!;
+    expect(handle.closest("summary")).not.toBeNull();
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(titles()).toEqual(["ب", "ج", "أ"]);
+    renderSessions(root, deps);
+    expect(titles()).toEqual(["ب", "ج", "أ"]);
+    items()[2].querySelector<HTMLElement>(".session-grip")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(titles()).toEqual(["ب", "أ", "ج"]);
+  });
+
+  it("a tap on the handle doesn't open the session", () => {
+    seed("أ", 1000);
+    renderSessions(root, deps);
+    items()[0].querySelector<HTMLElement>(".session-grip")!.click();
+    expect(items()[0].querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+  });
+});

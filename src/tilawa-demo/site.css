@@ -470,8 +470,21 @@ body.index-open { overflow: hidden; }
 .new-session-btn:active { transform: scale(0.96); }
 .sessions-list { list-style: none; display: grid; gap: 12px; }
 .sessions-empty { opacity: 0.8; text-align: center; padding: 30px 0; }
-.session { background: rgb(252 251 247 / 0.08); border: 1px solid rgb(252 251 247 / 0.16); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
-.session-title { font-size: 18px; font-weight: 650; }
+.session { background: rgb(252 251 247 / 0.08); border: 1px solid rgb(252 251 247 / 0.16); border-radius: 16px; padding: 10px 14px; }
+/* One row a session (2026-12-13): name and last place, the mistakes' count, ▶; a tap unfolds the rest. */
+.session-row { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; }
+.session-row::-webkit-details-marker { display: none; }
+.session-row-text { flex: 1; min-width: 0; display: grid; }
+.session-title, .session-last { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.session-title { font-size: 16px; font-weight: 650; }
+.session-last { font-size: 13px; opacity: 0.75; }
+.session-count { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #b3261e; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
+.session-go { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 18px; background: var(--white); color: var(--blue); }
+.session-go:active { transform: scale(0.94); }
+/* The row's handle: hold and drag to move the session (2026-12-13). */
+.session-grip { flex: none; display: grid; place-items: center; width: 32px; height: 40px; margin-inline-start: -6px; padding: 0; border: 0; background: none; color: inherit; opacity: 0.55; touch-action: none; cursor: grab; }
+.session.dragging { opacity: 0.85; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); transform: scale(1.02); position: relative; z-index: 2; }
+.session-body { display: grid; gap: 6px; padding-top: 8px; margin-top: 6px; border-top: 1px solid rgb(252 251 247 / 0.16); }
 .session-name-input { font-size: 18px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--white); background: rgb(0 0 0 / 0.2); color: var(--white); }
 .session-range { font-size: 15px; }
 .session-meta { font-size: 13px; opacity: 0.75; }
@@ -486,7 +499,6 @@ body.index-open { overflow: hidden; }
 .session-mistake:active { background: rgb(252 251 247 / 0.16); }
 .session-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .session-btn { border: 1.5px solid var(--white); background: none; color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
-.session-resume { background: var(--white); color: var(--blue); border-color: var(--white); }
 .session-delete[data-armed] { background: var(--heat-ink); border-color: var(--heat-ink); }
 .session-erase[data-armed] { background: var(--white); color: var(--heat-ink); }
 

@@ -73,7 +73,9 @@ describe("the index page", () => {
   it("opens from a button at the top of reading mode and from the bar, second after ▶; the sessions in the bar, a new session from their page (the user's request, 2026-12-11)", () => {
     expect(document.querySelector(".place-row #btn-index")).not.toBeNull();
     const bar = [...document.querySelectorAll("#tabbar > ul > li > button")].map((b) => b.id);
-    expect(bar).toEqual(["tab-play", "tab-index", "tab-sessions", "tab-more"]);
+    // Reading beside reciting (the user's request, 2026-12-13): القراءة in the bar, after ▶, out of More.
+    expect(bar).toEqual(["tab-play", "tab-reading", "tab-index", "tab-sessions", "tab-more"]);
+    expect(document.querySelector("#more-menu #menu-reading")).toBeNull();
     expect(document.querySelector("#more-menu #menu-index")).toBeNull();
     expect(document.querySelector("#more-menu #menu-sessions")).toBeNull();
     expect(document.querySelector("#more-menu #menu-new")).toBeNull(); // More stays short
@@ -99,5 +101,13 @@ describe("the index page", () => {
 
     renderIndex(root, { ...idx, athman: null }, chosen);
     expect(root.querySelector<HTMLButtonElement>('[data-tab="athman"]')!.hidden).toBe(true);
+  });
+});
+
+describe("the reading tab (the user's request, 2026-12-13)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("goes to reading mode, and is the current tab there", () => {
+    expect(main).toMatch(/\$\("tab-reading"\)\.addEventListener\("click", \(\) => \{ closeMenu\(\); goHome\(\); \}\);/);
+    expect(main).toMatch(/for \(const t of \["reading", "sessions", "more"\]\)/);
   });
 });

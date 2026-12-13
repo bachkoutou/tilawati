@@ -1,7 +1,7 @@
 import { said } from "./readable";
 import { AR, LANG, t } from "./tilawa-demo/i18n";
 import { ayahNumber } from "./riwayah";
-import { ayahRuns, deleteSession, loadSessions, renameSession, type SavedMistake, type SessionRecord } from "./sessions";
+import { ayahRuns, deleteSession, listedSessions, renameSession, setSessionOrder, type SavedMistake, type SessionRecord } from "./sessions";
 
 /** What the list needs from the app: names and words from the Quran text, and how to resume. */
 export interface SessionsDeps {
@@ -81,7 +81,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ..
 
 /** The sessions list, rendered into `root` (an <ol>), re-rendered after a rename or a delete. */
 export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
-  const sessions = loadSessions();
+  const sessions = listedSessions();
   if (!sessions.length) {
     root.replaceChildren(el("li", { className: "sessions-empty" }, t("No sessions yet. Start a recitation and it will be saved here.", "لا جلسات بعد. ابدأ تلاوة وستُحفظ هنا.", "Pas encore de séance. Commencez une récitation, elle sera enregistrée ici.")));
     return;
@@ -118,8 +118,17 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const mistakes = list(s.mistakes, t("Mistakes: tap a word to see it in the mushaf", "الأخطاء: اضغط كلمةً لتراها في المصحف", "Erreurs : touchez un mot pour le voir dans le mushaf"), "mistakes", false);
     const warnings = list(s.warnings, t("Harakat and madd warnings (experimental)", "تنبيهات التشكيل والمد (تجريبي)", "Alertes de harakat et de madd (expérimental)"), "warnings", true);
 
-    const resume = el("button", { type: "button", className: "session-btn session-resume", textContent: t("Continue", "متابعة", "Continuer"), data: { action: "resume" } });
-    resume.addEventListener("click", () => deps.onResume(s.id));
+    // ▶ on the row continues the session (inside the tap: iOS opens the microphone), without opening the fold.
+    const goLabel = t("Continue", "متابعة", "Continuer");
+    const resume = el("button", { type: "button", className: "session-go", data: { action: "resume" } });
+    resume.setAttribute("aria-label", goLabel);
+    resume.title = goLabel;
+    resume.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg>';
+    resume.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deps.onResume(s.id);
+    });
 
     const rename = el("button", { type: "button", className: "session-btn", textContent: t("Rename", "إعادة تسمية", "Renommer"), data: { action: "rename" } });
     rename.addEventListener("click", () => {
@@ -136,6 +145,9 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         else if (e.key === "Escape") finish(false);
       });
       input.addEventListener("blur", () => finish(true));
+      // The name is on the row (a summary): typing and tapping in it mustn't fold the session.
+      input.addEventListener("click", (e) => e.preventDefault());
+      input.addEventListener("keyup", (e) => e.preventDefault());
       title.replaceWith(input);
       input.focus();
     });
@@ -144,8 +156,74 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const erasable = s.mistakes.length > 0 || s.warnings.length > 0 || !!deps.hasLiveMistakes?.(s.id);
     const erase = erasable ? [twoTap("erase", "session-erase", t("Erase mistakes", "مسح الأخطاء", "Effacer les erreurs"), t("Tap again to erase", "اضغط مجددًا للمسح", "Touchez encore pour effacer"), () => deps.onErase(s.id))] : [];
 
-    return el("li", { className: "session", data: { session: s.id } },
-      title, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, resume, rename, ...erase, del));
+    // One row a session (the user's request, 2026-12-13): its name, where it stopped, its mistakes, and ▶; a tap on the
+    // row unfolds the rest (the whole range, date and time, the lists, the actions).
+    const lastPlace = s.last ? deps.runLabel({ surah: s.last.surah, from: s.last.ayah, to: s.last.ayah }) : range.textContent!;
+    const count = s.mistakes.length
+      ? [el("span", { className: "session-count", textContent: digits(s.mistakes.length) })]
+      : [];
+    if (count.length) count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
+    const row = el("summary", { className: "session-row" }, grip(),
+      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, resume);
+    const card = el("details", { className: "session-card" },
+      row, el("div", { className: "session-body" }, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, rename, ...erase, del)));
+    return el("li", { className: "session", data: { session: s.id } }, card);
+  }
+
+  /** The list's order as shown, saved as the reciter's. */
+  function saveOrder() {
+    setSessionOrder([...root.querySelectorAll<HTMLElement>(":scope > [data-session]")].map((x) => x.dataset.session!));
+  }
+
+  /**
+   * The row's handle (the user's request, 2026-12-13): held and dragged, the session moves up or down the list; with a
+   * keyboard, the arrow keys move it one place. A tap on it doesn't unfold the session.
+   */
+  function grip(): HTMLButtonElement {
+    const label = t("Move", "نقل", "Déplacer");
+    const g = el("button", { type: "button", className: "session-grip" });
+    g.setAttribute("aria-label", label);
+    g.title = label;
+    g.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>';
+    const li = () => g.closest<HTMLElement>("[data-session]")!;
+    g.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
+    g.addEventListener("keydown", (e) => {
+      const me = li();
+      const to = e.key === "ArrowUp" ? me.previousElementSibling : e.key === "ArrowDown" ? me.nextElementSibling : null;
+      if (!to) return;
+      e.preventDefault();
+      if (e.key === "ArrowUp") to.before(me);
+      else to.after(me);
+      saveOrder();
+      g.focus();
+    });
+    g.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const me = li();
+      me.classList.add("dragging");
+      const page = root.closest<HTMLElement>(".sessions-page");
+      const move = (ev: PointerEvent) => {
+        // Near the top or bottom of the screen, the page scrolls under the finger.
+        if (page && ev.clientY < 90) page.scrollBy(0, -14);
+        else if (page && ev.clientY > innerHeight - 140) page.scrollBy(0, 14);
+        const others = [...root.querySelectorAll<HTMLElement>(":scope > [data-session]")].filter((x) => x !== me);
+        const before = others.find((o) => { const r = o.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+        if (before) { if (me.nextElementSibling !== before) before.before(me); }
+        else if (root.lastElementChild !== me) root.append(me);
+      };
+      // Followed on the whole page: moving the row in the list would end a capture on the handle (a node re-inserted).
+      const end = () => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", end);
+        document.removeEventListener("pointercancel", end);
+        me.classList.remove("dragging");
+        saveOrder();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", end);
+      document.addEventListener("pointercancel", end);
+    });
+    return g;
   }
 
   /** A button that acts on a second tap within 4 s, then shows the list again. */

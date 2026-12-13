@@ -65,6 +65,8 @@ export interface Mushaf {
   onUser: (() => void) | null;
   /** A take is under way: on a wide stage the camera comes in on the page being read and follows its lines. */
   reading(on: boolean): void;
+  /** Tilawati: at rest on this ayah's page, nothing lit (the first launch: al-Fatiha, the user's request, 2026-12-13). */
+  open(index: number): void;
 }
 
 const PAGES = 604;
@@ -824,6 +826,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     onTurn: null,
     onUser: null,
     reading(on) { readingOn = on; wake(); },
+    open(i) { api.survey(); void show(i); },
   };
 
   edges();

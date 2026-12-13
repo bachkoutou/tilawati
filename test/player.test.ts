@@ -218,3 +218,11 @@ describe("the list follows the red (the review, 2026-12-13)", () => {
     expect(main).toMatch(/this\.listNote\(this\.tag \+ stray\.id, "left_place"/);
   });
 });
+
+describe("the first launch opens on al-Fatiha (the user's request, 2026-12-13)", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("rests on al-Fatiha's page instead of playing the example on another page", () => {
+    expect(main).toMatch(/if \(mushaf\) \{\s*\$\("example"\)\.hidden = true;\s*mushaf\.past\(\[\]\);\s*return mushaf\.open\(mushaf\.index\(1, 1\)\);\s*\}/);
+    expect(readFileSync("src/tilawa-demo/mushaf.ts", "utf8")).toMatch(/open\(i\) \{/);
+  });
+});

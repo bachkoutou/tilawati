@@ -151,6 +151,35 @@ export function loadSessions(): SessionRecord[] {
   return readAll().filter((s) => s.riwayah === RIWAYAH).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+// The reciter's own order of the list (the user's request, 2026-12-13), per mushaf: ids, top first. Kept as set:
+// continuing a session doesn't move it. Sessions not in it (new ones) come first, most recent first.
+const orderKey = () => `tilawati-session-order-${RIWAYAH}`;
+
+function readOrder(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(orderKey()) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setSessionOrder(ids: string[]): void {
+  try {
+    localStorage.setItem(orderKey(), JSON.stringify(ids));
+  } catch {
+    /* full or private mode: the order lasts until the page closes */
+  }
+}
+
+/** The chosen mushaf's sessions as the list shows them: the reciter's order, new ones on top. */
+export function listedSessions(): SessionRecord[] {
+  const all = loadSessions(), order = readOrder();
+  if (!order.length) return all;
+  const pos = new Map(order.map((id, i) => [id, i]));
+  return [...all.filter((s) => !pos.has(s.id)), ...all.filter((s) => pos.has(s.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!)];
+}
+
 /** One of the chosen mushaf's sessions. */
 export function getSession(id: string): SessionRecord | null {
   return readAll().find((s) => s.id === id && s.riwayah === RIWAYAH) ?? null;
