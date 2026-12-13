@@ -213,3 +213,40 @@ describe("one row a session (the user's request, 2026-12-13)", () => {
     expect(row.querySelector(".session-last")!.textContent).not.toBe("");
   });
 });
+
+describe("the sessions' own order (the user's request, 2026-12-13)", () => {
+  const titles = () => items().map((i) => i.querySelector(".session-title")!.textContent);
+
+  it("is kept once set: continuing a session no longer moves it; a new one comes first", async () => {
+    const { setSessionOrder, listedSessions } = await import("../src/sessions");
+    const a = seed("أ", 1000), b = seed("ب", 2000), c = seed("ج", 3000);
+    expect(listedSessions().map((s) => s.name)).toEqual(["ج", "ب", "أ"]); // none set: most recent first
+    setSessionOrder([a.id, c.id, b.id]);
+    putSession({ ...getSession(b.id)!, updatedAt: 9000 }); // b continued
+    expect(listedSessions().map((s) => s.name)).toEqual(["أ", "ج", "ب"]);
+    seed("د", 10000);
+    expect(listedSessions().map((s) => s.name)).toEqual(["د", "أ", "ج", "ب"]);
+    expect(loadSessions()[0].name).toBe("د"); // ▶ still continues the latest used
+  });
+
+  it("moves a session with its handle's arrow keys, and remembers it", () => {
+    seed("أ", 1000); seed("ب", 2000); seed("ج", 3000);
+    renderSessions(root, deps);
+    expect(titles()).toEqual(["ج", "ب", "أ"]);
+    const handle = items()[0].querySelector<HTMLElement>(".session-grip")!;
+    expect(handle.closest("summary")).not.toBeNull();
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(titles()).toEqual(["ب", "ج", "أ"]);
+    renderSessions(root, deps);
+    expect(titles()).toEqual(["ب", "ج", "أ"]);
+    items()[2].querySelector<HTMLElement>(".session-grip")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(titles()).toEqual(["ب", "أ", "ج"]);
+  });
+
+  it("a tap on the handle doesn't open the session", () => {
+    seed("أ", 1000);
+    renderSessions(root, deps);
+    items()[0].querySelector<HTMLElement>(".session-grip")!.click();
+    expect(items()[0].querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+  });
+});
