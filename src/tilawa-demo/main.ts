@@ -804,7 +804,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
   const saved = save && saveTake(t);
   if (t.harakat) showWarnings(t, t.harakat.watch.finish());
   reportTake(t);
-  t.pocket?.exit();
+  t.pocket?.exit(false); // the take ended, not a finger: the next tap goes through
   t.awake?.release();
   if (!micFree) closeLater(t.audio); // after the session's final events (and their beeps)
   $<HTMLButtonElement>("btn-stop").disabled = false;
@@ -1397,6 +1397,7 @@ $("btn-stop").addEventListener("click", () => {
   else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true);
 });
 $("btn-notes").addEventListener("click", () => { closeCheckMenu(document); toggleNotes(document); });
+$("btn-notes-close").addEventListener("click", () => toggleNotes(document));
 // Pocket mode (the user's request, 2026-12-13: back in the player): a black screen while the recitation goes on.
 $("btn-pocket").addEventListener("click", () => {
   const t = take;

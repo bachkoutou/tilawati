@@ -1,7 +1,8 @@
 import { t } from "./tilawa-demo/i18n";
 
 export interface Pocket {
-  exit(): void;
+  /** `swallow` (default): the click a finger's exit leaves behind is swallowed; the app leaving it (false) has none. */
+  exit(swallow?: boolean): void;
 }
 
 const DOUBLE_TAP_MS = 350;
@@ -29,15 +30,17 @@ export function enterPocket(root: HTMLElement, { onExit }: { onExit: () => void 
   let press: ReturnType<typeof setTimeout> | undefined;
   let done = false;
 
-  const exit = () => {
+  const exit = (swallowNext = true) => {
     if (done) return;
     done = true;
     clearTimeout(press);
     // The finger lifting off (long press) or the click after the second tap would land on whatever sits under
     // the layer, such as Stop: swallow it.
-    const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
-    document.addEventListener("click", swallow, true);
-    setTimeout(() => document.removeEventListener("click", swallow, true), 600);
+    if (swallowNext) {
+      const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
+      document.addEventListener("click", swallow, true);
+      setTimeout(() => document.removeEventListener("click", swallow, true), 600);
+    }
     layer.remove();
     onExit();
   };

@@ -185,3 +185,16 @@ describe("the orange switch off on Warsh (the review, 2026-12-11)", () => {
     expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/const maddWanted = \(\) => WARSH && tuned\("madd\.on"\) === 1 && \(settings\.maddWarn \|\| settings\.diagnostics\)/);
   });
 });
+
+describe("the list, opened from the checking menu (the review, 2026-12-13)", () => {
+  it("closes with one tap, from its own heading's close button", () => {
+    note("a");
+    toggleNotes(document);
+    expect($("btn-notes-close").closest("#notes-wrap")).not.toBeNull();
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/\$\("btn-notes-close"\)\.addEventListener\("click", \(\) => toggleNotes\(document\)\)/);
+  });
+
+  it("keeps its count bright on the checking button when checking is off", () => {
+    expect(readFileSync("src/tilawa-demo/site.css", "utf8")).toContain('#btn-check[data-mode="off"] svg { opacity: 0.6; }');
+  });
+});

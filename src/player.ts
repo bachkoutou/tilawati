@@ -1,8 +1,8 @@
 /**
  * Tilawati: the player under the mushaf (the user's request, 2026-12-07). Its main button pauses the recitation (the
  * take ends and is saved, the page stays as it was) and continues it (the same session, from where it stopped), on the
- * same screen. The session's notes (the words worth a second look) don't open when it pauses: they wait behind their
- * own button, which says how many there are.
+ * same screen. The session's notes (the words worth a second look) don't open when it pauses: they open from the
+ * checking menu (2026-12-13), whose button says how many there are, and close from their own heading.
  */
 import { AR, t } from "./tilawa-demo/i18n";
 
