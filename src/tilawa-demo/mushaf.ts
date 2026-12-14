@@ -14,7 +14,7 @@ import "./mushaf.css";
 import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
-import { arabicDigits, blank as paper, FONT, HEAD_FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, blank as paper, FONT, fontLive, fontReady, HEAD_FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
 import type { PageRequest } from "./mushaf/pages.worker";
@@ -113,7 +113,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const [data, meta] = await Promise.all([
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
-    document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}),
+    document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}).then(() => fontReady()),
     document.fonts.load(`100px ${HEAD_FONT}`, "١").catch(() => {}),
   ]);
   stage.append(root);
@@ -183,11 +183,14 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     const old = [...arts.entries()].filter(([, v]) => v.used < now).sort((x, y) => x[1].used - y[1].used);
     for (const [k, v] of old.slice(0, arts.size - cap)) { if (v.tex) book.drop(v.tex); v.art.close(); arts.delete(k); }
   }
+  let early = false;
   /** Page p's art, drawn here and now if the worker hasn't sent it yet. */
   function art(p: number, lo: boolean): Art {
     const key = keyOf(p, lo);
     const a = arts.get(key);
     if (a) return a;
+    // Drawn before the font is live (an iPhone): drawn again, with fresh widths, once it is.
+    if (!early && !fontLive()) { early = true; void fontReady(15000).then((ok) => { early = false; if (ok) { forget(false); wake(); } }); }
     const lay = layoutPage(p, ayahsOf(p), headOf(p), data.lines?.[p - 1], nextOf(p)), { base, inked } = inkPage(lay, scaleOf(lo));
     return keep(key, new PageArt(lay, scaleOf(lo), base, inked));
   }

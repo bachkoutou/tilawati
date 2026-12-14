@@ -250,3 +250,19 @@ describe("the player's buttons fit a narrow phone (the user's report, 2026-12-13
     expect(css).toMatch(/width: var\(--rb, 42px\); height: var\(--rb, 42px\)/);
   });
 });
+
+describe("pages wait for the Quran font (the user's report, 2026-12-13: al-Fatiha and al-Baqarah's first page in another font)", () => {
+  const page = readFileSync("src/tilawa-demo/mushaf/page.ts", "utf8");
+  const worker = readFileSync("src/tilawa-demo/mushaf/pages.worker.ts", "utf8");
+  const mushaf = readFileSync("src/tilawa-demo/mushaf.ts", "utf8");
+  it("checks the canvas really draws with it (against a monospace fallback), and forgets widths measured before", () => {
+    expect(page).toMatch(/export function fontLive\(\)/);
+    expect(page).toContain("`100px ${FONT}, monospace`");
+    expect(page).toMatch(/export async function fontReady[\s\S]{0,200}widths\.clear\(\)/);
+  });
+  it("waits for it in the worker and on the page, and redraws pages drawn before it was live", () => {
+    expect(worker).toContain("if (!(await fontReady())) throw");
+    expect(mushaf).toMatch(/\.then\(\(\) => fontReady\(\)\)/);
+    expect(mushaf).toMatch(/if \(!early && !fontLive\(\)\)[\s\S]{0,200}forget\(false\)/);
+  });
+});

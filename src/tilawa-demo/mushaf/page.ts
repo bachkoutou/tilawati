@@ -70,6 +70,27 @@ function width(text: string): number {
   return w;
 }
 
+/**
+ * Whether the canvas really draws with the Quran font: on an iPhone it can still draw with a fallback just after the
+ * font reports loaded, and a page drawn then kept the other font (al-Fatiha, al-Baqarah's first page: the user's
+ * report, 2026-12-13). Measured against monospace, so a missing font can't pass for it.
+ */
+export function fontLive(): boolean {
+  const probe = "بِسۡمِ ۝١٢";
+  measure.font = `100px ${FONT}, monospace`;
+  const a = measure.measureText(probe).width;
+  measure.font = "100px monospace";
+  return Math.abs(a - measure.measureText(probe).width) > 1;
+}
+/** Waits (up to ms) until the font is live; widths measured before are forgotten. */
+export async function fontReady(ms = 4000): Promise<boolean> {
+  for (let t = 0; t <= ms; t += 50) {
+    if (fontLive()) { widths.clear(); return true; }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
 /** Measures words ahead of time (widths are cached). */
 export function measureWords(words: string[]) { for (const w of words) width(w); }
 
