@@ -73,7 +73,7 @@ describe("renderSessions", () => {
   it("resumes a session on tap", () => {
     const s = seed();
     renderSessions(root, deps);
-    items()[0].querySelector<HTMLElement>(".session-row")!.click();
+    button(items()[0], "resume").click();
     expect(deps.onResume).toHaveBeenCalledWith(s.id);
   });
 
@@ -181,9 +181,9 @@ describe("one row a session (the user's request, 2026-12-13)", () => {
   it("shows its name, where it stopped and its mistakes on one line, the rest folded", () => {
     seed("الأولى", 2000);
     renderSessions(root, deps);
-    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
-    expect(card.open).toBe(false);
-    const row = card.querySelector("summary")!;
+    const card = items()[0].querySelector<HTMLElement>(".session-card")!;
+    expect(card.querySelector<HTMLElement>(".session-body")!.hidden).toBe(true);
+    const row = card.querySelector(".session-row")!;
     expect(row.querySelector(".session-title")!.textContent).toBe("الأولى");
     expect(row.querySelector(".session-last")!.textContent).toBe("S3 122-122"); // the last ayah, not the whole range
     expect(row.querySelector(".session-count")!.textContent).toMatch(/^[1١]$/);
@@ -197,27 +197,27 @@ describe("one row a session (the user's request, 2026-12-13)", () => {
   it("continues from a tap on its row, without opening it (the user's request, 2026-12-14)", () => {
     const s = seed();
     renderSessions(root, deps);
-    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    const card = items()[0].querySelector<HTMLElement>(".session-card")!;
     items()[0].querySelector<HTMLElement>(".session-title")!.click();
     expect(deps.onResume).toHaveBeenCalledWith(s.id);
-    expect(card.open).toBe(false);
-    items()[0].querySelector<HTMLElement>(".session-row")!.click();
+    expect(card.querySelector<HTMLElement>(".session-body")!.hidden).toBe(true);
+    items()[0].querySelector<HTMLElement>(".session-last")!.click();
     expect(deps.onResume).toHaveBeenCalledTimes(2);
-    expect(card.open).toBe(false);
+    expect(card.querySelector<HTMLElement>(".session-body")!.hidden).toBe(true);
   });
 
   it("has an ⓘ button, not ▶, that opens and closes the details without continuing", () => {
     seed();
     renderSessions(root, deps);
     expect(items()[0].querySelector(".session-go")).toBeNull();
-    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
-    const info = items()[0].querySelector<HTMLButtonElement>("summary .session-info")!;
+    const card = items()[0].querySelector<HTMLElement>(".session-card")!;
+    const info = items()[0].querySelector<HTMLButtonElement>(".session-row .session-info")!;
     expect(info.getAttribute("aria-expanded")).toBe("false");
     info.click();
-    expect(card.open).toBe(true);
+    expect(card.querySelector<HTMLElement>(".session-body")!.hidden).toBe(false);
     expect(info.getAttribute("aria-expanded")).toBe("true");
     info.click();
-    expect(card.open).toBe(false);
+    expect(card.querySelector<HTMLElement>(".session-body")!.hidden).toBe(true);
     expect(deps.onResume).not.toHaveBeenCalled();
   });
 
@@ -230,10 +230,41 @@ describe("one row a session (the user's request, 2026-12-13)", () => {
     expect(deps.onResume).not.toHaveBeenCalled();
   });
 
+  it("is a real button that says it continues, with ⓘ a real disclosure (the review, 2026-12-14)", () => {
+    seed("الأولى", 2000);
+    renderSessions(root, deps);
+    const go = button(items()[0], "resume");
+    expect(go.tagName).toBe("BUTTON");
+    expect(go.getAttribute("aria-label")).toContain("الأولى");
+    expect(items()[0].querySelector("summary.session-row, details.session-card")).toBeNull();
+    const info = items()[0].querySelector<HTMLButtonElement>(".session-info")!;
+    expect(document.getElementById(info.getAttribute("aria-controls")!)).toBe(items()[0].querySelector(".session-body"));
+  });
+
+  it("doesn't continue on the tap that ends typing a name", () => {
+    seed();
+    renderSessions(root, deps);
+    items()[0].querySelector<HTMLButtonElement>(".session-info")!.click();
+    button(items()[0], "rename").click();
+    items()[0].querySelector<HTMLInputElement>(".session-name-input")!.dispatchEvent(new FocusEvent("blur"));
+    button(items()[0], "resume").click();
+    expect(deps.onResume).not.toHaveBeenCalled();
+    expect(items()[0].querySelector<HTMLElement>(".session-body")!.hidden).toBe(false); // its details stay open
+  });
+
+  it("doesn't continue on a tap that ends a scroll", () => {
+    seed();
+    renderSessions(root, deps);
+    const go = button(items()[0], "resume");
+    go.dispatchEvent(new PointerEvent("pointerdown", { clientX: 10, clientY: 10, bubbles: true }));
+    go.dispatchEvent(new MouseEvent("click", { clientX: 10, clientY: 80, bubbles: true }));
+    expect(deps.onResume).not.toHaveBeenCalled();
+  });
+
   it("has no count when there are no mistakes, and the date for a place when none was found", () => {
     putSession(applySitting(newSession(1000), { ayahs: [], mistakes: [], last: null, seconds: 30 }, 2000));
     renderSessions(root, deps);
-    const row = items()[0].querySelector("summary")!;
+    const row = items()[0].querySelector(".session-row")!;
     expect(row.querySelector(".session-count")).toBeNull();
     expect(row.querySelector(".session-last")!.textContent).not.toBe("");
   });
@@ -259,7 +290,7 @@ describe("the sessions' own order (the user's request, 2026-12-13)", () => {
     renderSessions(root, deps);
     expect(titles()).toEqual(["ج", "ب", "أ"]);
     const handle = items()[0].querySelector<HTMLElement>(".session-grip")!;
-    expect(handle.closest("summary")).not.toBeNull();
+    expect(handle.closest(".session-row")).not.toBeNull();
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(titles()).toEqual(["ب", "ج", "أ"]);
     renderSessions(root, deps);
@@ -272,7 +303,8 @@ describe("the sessions' own order (the user's request, 2026-12-13)", () => {
     seed("أ", 1000);
     renderSessions(root, deps);
     items()[0].querySelector<HTMLElement>(".session-grip")!.click();
-    expect(items()[0].querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+    expect(items()[0].querySelector<HTMLElement>(".session-body")!.hidden).toBe(true);
+    expect(deps.onResume).not.toHaveBeenCalled();
   });
 });
 

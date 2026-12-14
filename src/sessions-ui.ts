@@ -80,6 +80,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ..
 }
 
 /** The sessions list, rendered into `root` (an <ol>), re-rendered after a rename or a delete. */
+/** Until when a tap on a list's row doesn't continue its session (the tap that ended typing a name). */
+const quiet = new WeakMap<HTMLElement, number>();
+
 export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
   const sessions = listedSessions();
   if (!sessions.length) {
@@ -89,7 +92,7 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
   root.replaceChildren(...sessions.map((s) => item(s)));
 
   function item(s: SessionRecord): HTMLLIElement {
-    const title = el("h3", { className: "session-title" }, sessionTitle(s));
+    const title = el("span", { className: "session-title" }, sessionTitle(s));
     const runs = ayahRuns(s.ayahs).map(deps.runLabel);
     const meta = el("p", { className: "session-meta" },
       `${formatDate(s.updatedAt)} · ${formatDuration(s.seconds)} · ${mistakeCount(s.mistakes.length)}${s.warnings.length ? ` · ${warningCount(s.warnings.length)}` : ""}`);
@@ -123,13 +126,13 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const info = el("button", { type: "button", className: "session-info", data: { action: "details" } });
     info.setAttribute("aria-label", infoLabel);
     info.setAttribute("aria-expanded", "false");
+    info.setAttribute("aria-controls", `session-body-${s.id}`);
     info.title = infoLabel;
     info.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6" /><circle cx="12" cy="7.6" r="0.6" fill="currentColor" /></svg>';
-    info.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      card.open = !card.open;
-      info.setAttribute("aria-expanded", String(card.open));
+    info.addEventListener("click", () => {
+      body.hidden = !body.hidden;
+      card.classList.toggle("open", !body.hidden);
+      info.setAttribute("aria-expanded", String(!body.hidden));
     });
 
     const goLabel = t("Continue", "متابعة", "Continuer");
@@ -141,17 +144,16 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         if (done) return;
         done = true;
         if (save) renameSession(s.id, input.value);
+        quiet.set(root, performance.now() + 500); // the tap that ended the typing doesn't also continue a session
         renderSessions(root, deps);
+        root.querySelector<HTMLElement>(`[data-session="${s.id}"] .session-info`)?.click(); // its details stay open
       };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") finish(true);
         else if (e.key === "Escape") finish(false);
       });
       input.addEventListener("blur", () => finish(true));
-      // The name is on the row (a summary): typing and tapping in it mustn't fold the session.
-      input.addEventListener("click", (e) => e.preventDefault());
-      input.addEventListener("keyup", (e) => e.preventDefault());
-      title.replaceWith(input);
+      rename.replaceWith(input); // typed in the details, not on the row (the row continues the session)
       input.focus();
     });
 
@@ -159,8 +161,8 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const erasable = s.mistakes.length > 0 || s.warnings.length > 0 || !!deps.hasLiveMistakes?.(s.id);
     const erase = erasable ? [twoTap("erase", "session-erase", t("Erase mistakes", "مسح الأخطاء", "Effacer les erreurs"), t("Tap again to erase", "اضغط مجددًا للمسح", "Touchez encore pour effacer"), () => deps.onErase(s.id))] : [];
 
-    // One row a session (the user's request, 2026-12-13): its name, where it stopped, its mistakes, and ▶; a tap on the
-    // row unfolds the rest (the whole range, date and time, the lists, the actions).
+    // One row a session (the user's request, 2026-12-13): its name, where it stopped and its mistakes, a button that
+    // continues it (2026-12-14), and ⓘ, which unfolds the rest (the whole range, date and time, the lists, the actions).
     const lastPlace = s.last ? deps.runLabel({ surah: s.last.surah, from: s.last.ayah, to: s.last.ayah }) : range.textContent!;
     const count = s.mistakes.length
       ? [el("span", { className: "session-count", textContent: digits(s.mistakes.length) })]
@@ -169,18 +171,24 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       count[0].setAttribute("role", "img"); // so its name, not the bare digit, is what a screen reader says
       count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
     }
-    const row = el("summary", { className: "session-row" }, grip(),
-      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, info);
-    row.title = goLabel;
-    // A tap on the row continues the session (inside the tap: iOS opens the microphone); it doesn't fold or unfold it.
-    row.addEventListener("click", (e) => {
-      e.preventDefault();
-      if ((e.target as HTMLElement).closest("input")) return; // the name being typed
+    const go = el("button", { type: "button", className: "session-go-row", data: { action: "resume" } },
+      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count);
+    go.setAttribute("aria-label", `${goLabel}: ${title.textContent}${count.length ? `${t(", ", "، ", ", ")}${mistakeCount(s.mistakes.length)}` : ""}`);
+    // A tap continues the session (inside the tap: iOS opens the microphone); not one that ends a scroll, nor the tap
+    // that ends typing a name.
+    let down: [number, number] | null = null;
+    go.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+    go.addEventListener("click", (e) => {
+      const moved = down && "clientX" in e && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10;
+      down = null;
+      if (moved || performance.now() < (quiet.get(root) ?? 0)) return;
       deps.onResume(s.id);
     });
-    const card = el("details", { className: "session-card" },
-      row, el("div", { className: "session-body" }, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, rename, ...erase, del)));
-    card.addEventListener("toggle", () => info.setAttribute("aria-expanded", String(card.open)));
+    const row = el("div", { className: "session-row" }, grip(), go, info);
+    const body = el("div", { className: "session-body" }, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, rename, ...erase, del));
+    body.id = `session-body-${s.id}`;
+    body.hidden = true;
+    const card = el("div", { className: "session-card" }, row, body);
     return el("li", { className: "session", data: { session: s.id } }, card);
   }
 
@@ -246,8 +254,8 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
         me.classList.remove("dragging");
         edge = 0;
         cancelAnimationFrame(raf);
-        // The click that ends a drag can land on the row (the summary), which would unfold it: swallowed once.
-        const swallow = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
+        // The click that ends a drag can land on the row, which would continue the session: swallowed once, in the list.
+        const swallow = (ev: Event) => { if (!root.contains(ev.target as Node)) return; ev.preventDefault(); ev.stopPropagation(); };
         document.addEventListener("click", swallow, { capture: true, once: true });
         setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 400);
         // Saved only if the row moved: a tap on the handle leaves the list as it was (most recent first, if never set).
