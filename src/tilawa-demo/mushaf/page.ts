@@ -8,30 +8,61 @@
 
 import { hidden } from "../../hifz";
 import { forFont, KFGQPC, shownAyah } from "../../riwayah";
+import hafsFont from "../fonts/UthmanicHafs1Ver18.woff2?url";
 
 export const PW = 1000;
 export const PH = 1470;
-// Amiri Quran for the three mushafs (Warsh's and Qalun's signs written as it draws them: forFont, src/riwayah.ts).
-export const FONT = '"Amiri Quran"';
-/** The font's file for the page and the pages worker: none, the app's own (@fontsource). */
-export const FONT_FILE: string | null = null;
+// Experiment (the reader, 2026-12-14): Hafs in the King Fahd Complex's Uthmanic Hafs font (v18, KFGQPC), as the
+// Madinah mushaf apps print it; Warsh and Qalun stay in Amiri Quran (their signs written as it draws them: forFont).
+export const FONT = KFGQPC ? '"Amiri Quran"' : '"KFGQPC Hafs"';
+/** The font's file for the page and the pages worker: none for Amiri (the app's own, @fontsource). */
+export const FONT_FILE: string | null = KFGQPC ? null : hafsFont;
+/** Signs written as the King Fahd font draws them (display only): the round zero over a silent letter (U+06DF, a blot
+ * in this font) as U+06E0, and the sukun as the printed mushaf's (U+06E1). */
+export const shape = (text: string): string => (FONT_FILE ? text.replace(/\u06DF/g, "\u06E0").replace(/\u0652/g, "\u06E1") : text);
+/** On the main thread: registers the page font when it has a file of its own (Amiri comes with the app's CSS). */
+export function registerFont(): void {
+  if (!FONT_FILE || typeof document === "undefined" || !document.fonts) return;
+  if ([...document.fonts].some((f) => f.family.replace(/"/g, "") === FONT.replace(/"/g, ""))) return;
+  document.fonts.add(new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE})`));
+}
 /** The page's header (surah, juz) and number. */
 export const HEAD_FONT = FONT;
 export const HEAD_FONT_FILE: string | null = null;
 /** An ayah's end: ۝ and its number. */
 export const ayahEnd = (n: number) => `۝${arabicDigits(n)}`;
 
-const INK = "#1f1a12";
-const COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
-const GOLD = "#b48632";
-const GOLD_LIGHT = "#dcbc75";
-const PAPER = "#f5edd9";
+let INK = "#1f1a12";
+let COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)
+let GOLD = "#b48632";
+let GOLD_LIGHT = "#dcbc75";
+let PAPER = "#f5edd9";
+/** The ayah's end marker. */
+let AYAH = COBALT;
+
+/**
+ * Experiment (the reader, 2026-12-14): how pages look. The book (gl.ts) draws paper in a frame; the reader draws bare
+ * pages, the text edge to edge on the app's own background, light or dark, `h` units tall (the screen's shape).
+ */
+export type PageStyle = { bare: boolean; dark: boolean; h: number };
+let style: PageStyle = { bare: false, dark: false, h: PH };
+export const pageStyle = (): PageStyle => style;
+export const PALETTES = {
+  book: { INK: "#1f1a12", COBALT: "#0b6b52", GOLD: "#b48632", GOLD_LIGHT: "#dcbc75", PAPER: "#f5edd9", AYAH: "#0b6b52" },
+  light: { INK: "#16130e", COBALT: "#0b6b52", GOLD: "#a67a22", GOLD_LIGHT: "#d8b464", PAPER: "#fcfaf4", AYAH: "#a67a22" },
+  dark: { INK: "#f1ece0", COBALT: "#34b98f", GOLD: "#c9a24f", GOLD_LIGHT: "#e6cc86", PAPER: "#000000", AYAH: "#c9a24f" },
+} as const;
+export function setPageStyle(s: PageStyle): void {
+  style = s;
+  const p = !s.bare ? PALETTES.book : s.dark ? PALETTES.dark : PALETTES.light;
+  ({ INK, COBALT, GOLD, GOLD_LIGHT, PAPER, AYAH } = p);
+}
 const HEAT = "#d3121c"; // Tilawati: mistakes in red (upstream: orange #c9560a)
 const WARN = "#c9560a"; // Tilawati: harakat and madd warnings in orange
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
-export interface Layout { page: number; f: number; lines: Line[]; opening: boolean; head: [string, string]; number: string; words: Map<string, Word> }
+export interface Layout { page: number; h: number; f: number; lines: Line[]; opening: boolean; head: [string, string]; number: string; words: Map<string, Word> }
 /** What the page holds: its ayahs in order (index: in the whole Quran), or null when the text isn't loaded yet. */
 export type Ayah = { surah: number; ayah: number; index: number; words: string[]; name: string };
 
@@ -129,13 +160,14 @@ function drawOut(toks: Token[], f: number, W: number, minGap: number): string[] 
   const texts = toks.map((t) => t.text);
   const total = () => texts.reduce((n, t) => n + width(t) * f, 0) + minGap * (texts.length - 1);
   const unit = width(TATWEEL) * f;
-  let budget = Math.floor(((W - total()) * 0.8) / unit);
+  // The King Fahd font: a little stretching, the rest in the spaces (as the printed page).
+  let budget = Math.floor(((W - total()) * (FONT_FILE ? 0.35 : 0.8)) / unit);
   if (budget <= 0) return texts;
   const cands = toks.map((t, i) => ({ i, slot: t.end ? undefined : kashidaSlots(t.text)[0] })).filter((c) => c.slot !== undefined);
   cands.sort((a, b) => toks[b.i].text.length - toks[a.i].text.length);
   const chosen = cands.slice(0, Math.max(1, Math.ceil(cands.length / 2))).sort((a, b) => a.i - b.i);
   const count = new Map<number, number>();
-  for (let round = 0; round < 5 && budget > 0; round++) for (const c of chosen) if (budget > 0) { count.set(c.i, (count.get(c.i) ?? 0) + 1); budget--; }
+  for (let round = 0; round < (FONT_FILE ? 2 : 5) && budget > 0; round++) for (const c of chosen) if (budget > 0) { count.set(c.i, (count.get(c.i) ?? 0) + 1); budget--; }
   const apply = () => chosen.forEach((c) => { const n = count.get(c.i) ?? 0, t = toks[c.i].text; texts[c.i] = t.slice(0, c.slot) + TATWEEL.repeat(n) + t.slice(c.slot); });
   apply();
   // Joined letters measure a little differently: draw back in if the line overshoots.
@@ -207,14 +239,18 @@ function printedPlan(tokens: Token[], printed: Printed, next: string, surahOf: (
 
 export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, string], printed?: Printed | null, next = ""): Layout {
   const opening = page <= 2;
-  const [L, R, top, bottom, slots] = opening ? [250, 750, 470, 1110, 8] : [112, 888, 154, 1312, 15];
+  const h = style.h;
+  // The reader's bare page: the text edge to edge, the opening pages larger, in the middle of the screen.
+  const [L, R, top, bottom, slots] = style.bare
+    ? opening ? [90, 910, h * 0.3, h * 0.86, 8] : [22, 978, 20, h - 20, 15]
+    : opening ? [250, 750, 470, 1110, 8] : [112, 888, 154, 1312, 15];
   const W = R - L, slot = (bottom - top) / slots;
   const lines: Line[] = [], words = new Map<string, Word>();
   const number = arabicDigits(page);
   if (!ayahs) {
     // Not loaded: lines of text drawn as strokes. A riffled page shows little more.
     for (let i = 0; i < slots; i++) lines.push({ kind: "ghost", y: top + slot * (i + 0.62), words: [] });
-    return { page, f: slot * 0.4, lines, opening, head, number, words };
+    return { page, h, f: slot * 0.4, lines, opening, head, number, words };
   }
   const blocks: Block[] = [];
   let run: Token[] | null = null;
@@ -227,10 +263,10 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     }
     if (!run) blocks.push({ kind: "run", tokens: (run = []) });
     const a = `${surah}:${ayah}`;
-    ws.forEach((text, w) => run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }));
+    ws.forEach((raw, w) => { const text = shape(raw); run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }); });
     const shown = shownAyah(surah, ayah);
     if (!shown) continue; // the Warsh build: al-Fatiha's basmala has no number
-    const end = ayahEnd(shown);
+    const end = FONT_FILE ? arabicDigits(shown) : ayahEnd(shown); // the King Fahd font frames the number itself
     run.push({ text: end, k: `${a}:end`, a, end: true, w: width(end), code: index * 256 + 255 });
   }
   for (const b of blocks) if (b.kind === "run") all.push(...b.tokens);
@@ -290,7 +326,7 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     }
     lines.push(line);
   });
-  return { page, f, lines, opening, head, number, words };
+  return { page, h, f, lines, opening, head, number, words };
   }
 }
 
@@ -365,6 +401,7 @@ function frame(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
 /** A surah's title: a gilt cartouche with the name on a paper plate, in one line of the page. */
 function cartouche(g: Ctx, line: Line, L: number, R: number, f: number) {
   const [t, b] = line.span!, h = (b - t) * 0.84, y = (t + b) / 2, y0 = y - h / 2;
+  if (style.bare) return bareCartouche(g, line, L, R, f, y0, h);
   g.save();
   g.fillStyle = "#efdfb4"; g.fillRect(L, y0, R - L, h);
   // A lattice of small lozenges.
@@ -387,6 +424,29 @@ function cartouche(g: Ctx, line: Line, L: number, R: number, f: number) {
   g.fillStyle = COBALT; g.textAlign = "center";
   g.font = `${Math.min(f * 0.95, h * 0.5)}px ${FONT}`;
   g.fillText(`سورة ${line.surah}`, (L + R) / 2, y + h * 0.16);
+  g.textAlign = "right";
+}
+
+/** The reader's surah title: a gold-ruled band with rosettes at its ends, the name in the middle. */
+function bareCartouche(g: Ctx, line: Line, L: number, R: number, f: number, y0: number, h: number) {
+  const y = y0 + h / 2, r = h * 0.22;
+  g.save();
+  g.beginPath(); g.roundRect(L + 4, y0, R - L - 8, h, r);
+  g.fillStyle = style.dark ? "rgba(201, 162, 79, 0.07)" : "rgba(166, 122, 34, 0.06)"; g.fill();
+  g.strokeStyle = GOLD; g.lineWidth = 2.4; g.stroke();
+  g.beginPath(); g.roundRect(L + 11, y0 + 7, R - L - 22, h - 14, r * 0.7); g.lineWidth = 1; g.stroke();
+  // The middle panel, its ends curved in.
+  const pw = (R - L) * 0.6, px = (L + R) / 2 - pw / 2, ph = h * 0.68, py = y - ph / 2;
+  g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fillStyle = PAPER; g.fill(); g.lineWidth = 1.6; g.stroke();
+  for (const x of [L + h * 0.75, R - h * 0.75]) {
+    g.beginPath(); g.arc(x, y, h * 0.3, 0, Math.PI * 2); g.lineWidth = 1.4; g.stroke();
+    star(g, x, y, h * 0.24, 8, 0.55); g.fillStyle = GOLD; g.fill();
+    star(g, x, y, h * 0.1, 8, 0.5); g.fillStyle = PAPER; g.fill();
+  }
+  g.fillStyle = INK; g.textAlign = "center";
+  g.font = `${Math.min(f * 0.95, h * 0.5)}px ${HEAD_FONT}`;
+  g.fillText(`سورة ${line.surah}`, (L + R) / 2, y + h * 0.16);
+  g.restore();
   g.textAlign = "right";
 }
 
@@ -429,13 +489,22 @@ export function blank(scale: number, opening: boolean): Canvas {
 
 /** The page: paper, frame, header, cartouches and the page medallion. Words are drawn over it (see draw). */
 function paintBase(lay: Layout, scale: number): Canvas {
-  const c = canvas(Math.round(PW * scale), Math.round(PH * scale));
+  const c = canvas(Math.round(PW * scale), Math.round(lay.h * scale));
   const g = ctx(c);
-  g.drawImage(blank(scale, lay.opening), 0, 0);
+  if (style.bare) { g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height); }
+  else g.drawImage(blank(scale, lay.opening), 0, 0);
   g.scale(scale, scale);
   g.direction = "rtl";
   g.textAlign = "right";
   g.textBaseline = "alphabetic";
+  if (!style.bare) paintHead(g, lay);
+  const [L, R] = style.bare ? (lay.opening ? [90, 910] : [22, 978]) : lay.opening ? [250, 750] : [112, 888];
+  paintLines(g, lay, L, R);
+  return c;
+}
+
+/** The book's header (surah, juz) and page medallion; the reader shows its own, around the page. */
+function paintHead(g: Ctx, lay: Layout) {
   // Header: the surah at the right, the juz at the left.
   g.fillStyle = COBALT;
   g.font = `31px ${HEAD_FONT}`;
@@ -449,23 +518,23 @@ function paintBase(lay: Layout, scale: number): Canvas {
   g.textAlign = "center"; g.font = `30px ${HEAD_FONT}`; g.fillStyle = COBALT;
   g.fillText(lay.number, PW / 2, 1428);
   g.textAlign = "right";
+}
 
-  const [L, R] = lay.opening ? [250, 750] : [112, 888];
+function paintLines(g: Ctx, lay: Layout, L: number, R: number) {
   for (const line of lay.lines) {
     if (line.kind === "sura") cartouche(g, line, L, R, lay.f);
     else if (line.kind === "basmala") {
       g.fillStyle = INK; g.font = `${lay.f}px ${FONT}`; g.textAlign = "center";
-      g.fillText(forFont(BASMALA), PW / 2, line.y); g.textAlign = "right";
+      g.fillText(shape(forFont(BASMALA)), PW / 2, line.y); g.textAlign = "right";
     } else if (line.kind === "ghost") {
-      g.fillStyle = "rgba(35, 28, 18, 0.24)";
+      g.fillStyle = style.dark && style.bare ? "rgba(241, 236, 224, 0.16)" : "rgba(35, 28, 18, 0.24)";
       let x = R, n = 0;
       while (x > L + 30) { const w = 30 + (((lay.page * 31 + line.y * 7 + n++ * 53) % 97) / 97) * 90; g.beginPath(); g.roundRect(Math.max(L, x - w), line.y - lay.f * 0.42, Math.min(w, x - L), lay.f * 0.42, 4); g.fill(); x -= w + 16; }
     }
   }
-  return c;
 }
 
-const plainInk = (w: Word) => (w.end ? COBALT : INK);
+const plainInk = (w: Word) => (w.end ? AYAH : INK);
 
 /** A page as it's printed: the bare page (for redrawing what a take lights) and the page with its words. */
 export function inkPage(lay: Layout, scale: number): { base: Canvas; inked: Canvas } {
@@ -527,7 +596,7 @@ export class PageArt {
 
   constructor(lay: Layout, scale: number, base: Source, inked: Source) {
     this.lay = lay; this.scale = scale; this.base = base; this.inked = inked;
-    this.w = Math.round(PW * scale); this.h = Math.round(PH * scale);
+    this.w = Math.round(PW * scale); this.h = Math.round(lay.h * scale);
   }
 
   /** What the page looks like now. */
@@ -575,7 +644,7 @@ export class PageArt {
       }
       // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
       const mark = l.marks.has(w.k) || l.pasts.has(w.k);
-      const ink = hidden(l, w) ? HIDDEN : mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
+      const ink = hidden(l, w) ? HIDDEN : mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : plainInk(w);
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 

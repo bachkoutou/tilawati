@@ -5,9 +5,9 @@
  */
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
-import { FONT, FONT_FILE, fontLive, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
+import { FONT, FONT_FILE, fontLive, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, setPageStyle, type Ayah, type PageStyle, type Printed } from "./page";
 
-export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean };
+export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean; style?: PageStyle };
 
 const ready = (async () => {
   const fonts = (self as unknown as { fonts?: FontFaceSet }).fonts;
@@ -19,12 +19,13 @@ const ready = (async () => {
 })();
 
 self.onmessage = async (e: MessageEvent<PageRequest>) => {
-  const { id, page, ayahs, head, printed, next, scale, bare } = e.data;
+  const { id, page, ayahs, head, printed, next, scale, bare, style } = e.data;
   try {
     await ready;
   } catch {
     return postMessage({ id, unsupported: true });
   }
+  if (style) setPageStyle(style);
   const lay = layoutPage(page, ayahs, head, printed, next);
   const { base, inked } = inkPage(lay, scale);
   const out = { id, live: fontLive(), lay, inked: (inked as OffscreenCanvas).transferToImageBitmap(), base: bare ? (base as OffscreenCanvas).transferToImageBitmap() : null };

@@ -34,6 +34,7 @@ const ALLOWED: Record<string, string[]> = {
     "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح التطبيق من عنوانه الآمن (https).",
   ],
   "src/tilawa-demo/mushaf.ts": ["بسم", "١", "سورة ", "الجزء "], // the mushaf page's header (and a digit for its font)
+  "src/tilawa-demo/reader.ts": ["بسم", "سورة ", "الجزء "], // the reader's page header, as the mushaf's
 };
 
 describe("Arabic texts outside t()", () => {

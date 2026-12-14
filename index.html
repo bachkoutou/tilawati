@@ -304,6 +304,15 @@
             <p id="lang-note" data-i18n="lang-note" hidden>تُغيَّر اللغة بعد انتهاء التلاوة.</p>
           </form>
         </section>
+        <!-- Experiment (the reader, 2026-12-14): the mushaf light or dark. -->
+        <section class="settings-card">
+          <h3 data-i18n="appearance">المظهر</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input type="radio" name="theme" value="auto" /> <span data-i18n="theme-auto">تلقائي (حسب الهاتف)</span></label>
+            <label class="check"><input type="radio" name="theme" value="light" /> <span data-i18n="theme-light">فاتح</span></label>
+            <label class="check"><input type="radio" name="theme" value="dark" /> <span data-i18n="theme-dark">داكن</span></label>
+          </form>
+        </section>
         <section class="settings-card">
           <h3 data-i18n="sound">الصوت</h3>
           <form class="passage-form" onsubmit="return false">

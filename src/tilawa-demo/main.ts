@@ -13,6 +13,7 @@ import type { LoadProgress, Microphone, Tilawa } from "@tilawa/core/web";
 import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
+import { createReader, type Reader } from "./reader";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -94,15 +95,37 @@ const panelOf = (v: View) => (v === "paused" ? "listening" : v);
 let field: Pick<Field, "index" | "survey" | "search" | "lock" | "progress" | "lit"> | null = null;
 let mushaf: Mushaf | null = null;
 let example: { start(): void; stop(): void } | null = null;
+/** Experiment (the reader, 2026-12-14): the mushaf full screen, sliding page by page, light or dark, the app's bars
+ * shown by a tap. `?book` shows the book instead. */
+const READER = !params.has("book");
+let reader: Reader | null = null;
+/** The theme to show: the setting, or the phone's when it is "auto". */
+const darkTheme = (theme = loadSettings().theme) => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+function applyTheme() {
+  const dark = darkTheme();
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  reader?.restyle(dark);
+}
+if (READER) {
+  document.body.classList.add("reader-ui", "chrome-off");
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+}
+/** The reader's bars: shown by a tap, hidden by the next one, by sliding the pages, and once a recitation starts. */
+function chrome(on: boolean) { if (READER) document.body.classList.toggle("chrome-off", !on); }
 if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
-  void createMushaf($("stage")).then((m) => {
+  void (READER ? createReader($("stage"), darkTheme()).then((r) => {
+    reader = r;
+    r.onTap = () => chrome(document.body.classList.contains("chrome-off"));
+    return r as Mushaf;
+  }) : createMushaf($("stage"))).then((m) => {
     field = mushaf = m;
     if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
     example = createMushafExample(m, { status: $("example-status"), note: $("example-note") });
     // Turning pages by hand: every page gets its text. (The example no longer plays on the mushaf: the first launch
     // rests on al-Fatiha, 2026-12-13; pausing it would start it 15 s later.)
-    m.onUser = () => void loadQuran().then((q) => m.setText(q), () => {});
+    m.onUser = () => { if (READER) chrome(false); void loadQuran().then((q) => m.setText(q), () => {}); };
     syncStage(realView);
     applyHifz();
   }, (e) => {
@@ -191,6 +214,11 @@ function render(next: View) {
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
+  // The reader: a recitation starts full screen; a pause brings the bars back (its player).
+  if (view !== document.body.dataset.view) {
+    if (view === "listening") chrome(false);
+    else if (view === "paused" || view === "loading" || view === "mic-error" || view === "load-error") chrome(true);
+  }
   document.body.dataset.view = view;
   closeCheckMenu(document);
   applyHifz();
@@ -1570,6 +1598,17 @@ $("btn-diag-clear").addEventListener("click", () => {
   renderDiagnostics();
 });
 renderDiagnostics();
+
+// Experiment (the reader): light, dark, or as the phone.
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
+  r.checked = r.value === settings.theme;
+  r.addEventListener("change", () => {
+    if (r.value !== "auto" && r.value !== "light" && r.value !== "dark") return;
+    settings.theme = r.value;
+    saveSettings(settings);
+    applyTheme();
+  });
+}
 
 // Tilawati: the interface's language. Applied by loading the page again: never during a recitation.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) {
