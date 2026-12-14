@@ -1,7 +1,7 @@
 // The player under the mushaf (the user's request, 2026-12-07): one button pauses the recitation and continues it on
 // the same screen; the session's notes wait behind their own button instead of opening when the recitation stops.
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, toggleNotes } from "../src/player";
 
 const html = readFileSync("index.html", "utf8");
@@ -252,17 +252,55 @@ describe("the player's buttons fit a narrow phone (the user's report, 2026-12-13
 });
 
 describe("pages wait for the Quran font (the user's report, 2026-12-13: al-Fatiha and al-Baqarah's first page in another font)", () => {
-  const page = readFileSync("src/tilawa-demo/mushaf/page.ts", "utf8");
-  const worker = readFileSync("src/tilawa-demo/mushaf/pages.worker.ts", "utf8");
-  const mushaf = readFileSync("src/tilawa-demo/mushaf.ts", "utf8");
-  it("checks the canvas really draws with it (against a monospace fallback), and forgets widths measured before", () => {
-    expect(page).toMatch(/export function fontLive\(\)/);
-    expect(page).toContain("`100px ${FONT}, monospace`");
-    expect(page).toMatch(/export async function fontReady[\s\S]{0,200}widths\.clear\(\)/);
+  // A canvas whose Quran font turns drawable when `live` says so: until then it measures as the monospace fallback.
+  async function withCanvas() {
+    const state = { live: false, measured: 0 };
+    vi.resetModules();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function () {
+      const c = { font: "", measureText: (t: string) => { state.measured++; return { width: t.length * (state.live && c.font.includes("Amiri") ? 30 : 60) }; } };
+      return c as unknown as CanvasRenderingContext2D;
+    });
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    return { state, page };
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it("isn't live while the canvas still draws the fallback, and is once it draws the font", async () => {
+    const { state, page } = await withCanvas();
+    expect(page.fontLive()).toBe(false);
+    state.live = true;
+    expect(page.fontLive()).toBe(true);
   });
-  it("waits for it in the worker and on the page, and redraws pages drawn before it was live", () => {
-    expect(worker).toContain("if (!(await fontReady())) throw");
-    expect(mushaf).toMatch(/\.then\(\(\) => fontReady\(\)\)/);
-    expect(mushaf).toMatch(/if \(!early && !fontLive\(\)\)[\s\S]{0,200}forget\(false\)/);
+  it("once live, stays live without measuring again", async () => {
+    const { state, page } = await withCanvas();
+    state.live = true;
+    page.fontLive();
+    const n = state.measured;
+    expect(page.fontLive()).toBe(true);
+    expect(state.measured).toBe(n);
+  });
+  it("forgets word widths taken with the fallback when the font turns live", async () => {
+    const { state, page } = await withCanvas();
+    page.measureWords(["ٱلۡحَمۡدُ"]);
+    state.live = true;
+    page.fontLive();
+    const n = state.measured;
+    page.measureWords(["ٱلۡحَمۡدُ"]);
+    expect(state.measured).toBe(n + 1); // measured again, with the font
+  });
+  it("waits for the font, and gives up after the time given", async () => {
+    vi.useFakeTimers();
+    try {
+      const { state, page } = await withCanvas();
+      const ready = page.fontReady(1000);
+      await vi.advanceTimersByTimeAsync(200);
+      state.live = true;
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(ready).resolves.toBe(true);
+      const again = await withCanvas();
+      const late = again.page.fontReady(300);
+      await vi.advanceTimersByTimeAsync(400);
+      await expect(late).resolves.toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 });

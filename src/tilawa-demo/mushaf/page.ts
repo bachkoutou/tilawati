@@ -61,6 +61,7 @@ type Source = Canvas | ImageBitmap;
 const measure = ctx(canvas(1, 1));
 const widths = new Map<string, number>();
 function width(text: string): number {
+  if (!live) fontLive(); // widths taken with a fallback font are dropped once the font is live
   let w = widths.get(text);
   if (w === undefined) {
     measure.font = `100px ${FONT}`;
@@ -75,20 +76,23 @@ function width(text: string): number {
  * font reports loaded, and a page drawn then kept the other font (al-Fatiha, al-Baqarah's first page: the user's
  * report, 2026-12-13). Measured against monospace, so a missing font can't pass for it.
  */
+let live = false;
 export function fontLive(): boolean {
+  if (live) return true; // once live, it stays: no more measuring
   const probe = "بِسۡمِ ۝١٢";
   measure.font = `100px ${FONT}, monospace`;
   const a = measure.measureText(probe).width;
   measure.font = "100px monospace";
-  return Math.abs(a - measure.measureText(probe).width) > 1;
+  if (Math.abs(a - measure.measureText(probe).width) > 1) { live = true; widths.clear(); } // widths from before: the fallback's
+  return live;
 }
-/** Waits (up to ms) until the font is live; widths measured before are forgotten. */
+/** Waits (up to ms) until the font is live. */
 export async function fontReady(ms = 4000): Promise<boolean> {
   for (let t = 0; t <= ms; t += 50) {
-    if (fontLive()) { widths.clear(); return true; }
+    if (fontLive()) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
-  return false;
+  return fontLive();
 }
 
 /** Measures words ahead of time (widths are cached). */
