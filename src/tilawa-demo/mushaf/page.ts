@@ -535,6 +535,13 @@ function paintLines(g: Ctx, lay: Layout, L: number, R: number) {
 }
 
 const plainInk = (w: Word) => (w.end ? AYAH : INK);
+/** A word's ink, mistakes and hifz aside: green while the take recites it (said, or the cursor's), else the page's.
+ * The ayahs of a take that ended go back to the page's ink (the user's report, 2026-12-14: everything read stayed
+ * green). Orange where worth a second look. */
+export function wordInk(l: Lights, w: Word): string {
+  if ((l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current) return WARN;
+  return w.k === l.current || l.said.has(w.k) ? COBALT : plainInk(w);
+}
 
 /** A page as it's printed: the bare page (for redrawing what a take lights) and the page with its words. */
 export function inkPage(lay: Layout, scale: number): { base: Canvas; inked: Canvas } {
@@ -634,7 +641,8 @@ export class PageArt {
     // Each word's look: its ink, and the marker under it (a finished take's ayahs, an ayah lighting up on a lock).
     const looks = new Map<Word, { ink: string; marker: number; hover: boolean }>();
     for (const w of lay.words.values()) {
-      let marker = l.lits.has(w.a) ? 0.15 : 0;
+      // An ayah of a take that ended keeps no marker: only the glow on finding it (the user, 2026-12-14).
+      let marker = 0;
       const start = l.glows.get(w.a);
       if (start !== undefined) {
         const word = Number(w.k.split(":")[2]);
@@ -644,7 +652,7 @@ export class PageArt {
       }
       // Tilawati: the session's mistakes stay red, this sitting's and earlier ones alike.
       const mark = l.marks.has(w.k) || l.pasts.has(w.k);
-      const ink = hidden(l, w) ? HIDDEN : mark ? HEAT : (l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current ? WARN : w.k === l.current || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : plainInk(w);
+      const ink = hidden(l, w) ? HIDDEN : mark ? HEAT : wordInk(l, w);
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
     }
 
