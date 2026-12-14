@@ -5,7 +5,7 @@
  */
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
-import { FONT, FONT_FILE, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
+import { FONT, FONT_FILE, fontLive, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, type Ayah, type Printed } from "./page";
 
 export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean };
 
@@ -14,8 +14,8 @@ const ready = (async () => {
   if (typeof OffscreenCanvas === "undefined" || !fonts) throw new Error("unsupported");
   fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE ?? fontUrl})`).load());
   if (HEAD_FONT_FILE) fonts.add(await new FontFace(HEAD_FONT.replace(/"/g, ""), `url(${HEAD_FONT_FILE})`).load());
-  // Loaded isn't always drawable yet (an iPhone); never drawable here: the page draws them instead.
-  if (!(await fontReady())) throw new Error("unsupported");
+  // Loaded isn't always drawable yet (an iPhone): a moment more. Pages drawn before are marked, and drawn again.
+  await fontReady(3000);
 })();
 
 self.onmessage = async (e: MessageEvent<PageRequest>) => {
@@ -27,6 +27,6 @@ self.onmessage = async (e: MessageEvent<PageRequest>) => {
   }
   const lay = layoutPage(page, ayahs, head, printed, next);
   const { base, inked } = inkPage(lay, scale);
-  const out = { id, lay, inked: (inked as OffscreenCanvas).transferToImageBitmap(), base: bare ? (base as OffscreenCanvas).transferToImageBitmap() : null };
+  const out = { id, live: fontLive(), lay, inked: (inked as OffscreenCanvas).transferToImageBitmap(), base: bare ? (base as OffscreenCanvas).transferToImageBitmap() : null };
   postMessage(out, { transfer: out.base ? [out.inked, out.base] : [out.inked] });
 };

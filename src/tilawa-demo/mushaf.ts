@@ -113,7 +113,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const [data, meta] = await Promise.all([
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
-    document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}).then(() => fontReady()),
+    document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}).then(() => fontReady(800)), // a moment, not a wait
     document.fonts.load(`100px ${HEAD_FONT}`, "١").catch(() => {}),
   ]);
   stage.append(root);
@@ -183,14 +183,28 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     const old = [...arts.entries()].filter(([, v]) => v.used < now).sort((x, y) => x[1].used - y[1].used);
     for (const [k, v] of old.slice(0, arts.size - cap)) { if (v.tex) book.drop(v.tex); v.art.close(); arts.delete(k); }
   }
-  let early = false;
+  // Pages drawn before the Quran font was live (an iPhone draws a fallback for a moment after it loads: the user's
+  // report, 2026-12-13): only these are dropped, and drawn again, once it is. One watch; given up after 30 s.
+  const earlyKeys = new Set<string>();
+  let watching = false, gaveUp = false;
+  function early(key: string) {
+    earlyKeys.add(key);
+    if (watching || gaveUp) return;
+    watching = true;
+    void fontReady(30000).then((ok) => {
+      watching = false;
+      if (!ok) { gaveUp = true; return; }
+      for (const k of earlyKeys) { const a = arts.get(k); if (a) { if (a.tex) book.drop(a.tex); a.art.close(); arts.delete(k); } asked.delete(k); }
+      earlyKeys.clear();
+      wake();
+    });
+  }
   /** Page p's art, drawn here and now if the worker hasn't sent it yet. */
   function art(p: number, lo: boolean): Art {
     const key = keyOf(p, lo);
     const a = arts.get(key);
     if (a) return a;
-    // Drawn before the font is live (an iPhone): drawn again, with fresh widths, once it is.
-    if (!early && !fontLive()) { early = true; void fontReady(15000).then((ok) => { early = false; if (ok) { forget(false); wake(); } }); }
+    if (!fontLive()) early(key);
     const lay = layoutPage(p, ayahsOf(p), headOf(p), data.lines?.[p - 1], nextOf(p)), { base, inked } = inkPage(lay, scaleOf(lo));
     return keep(key, new PageArt(lay, scaleOf(lo), base, inked));
   }
@@ -246,12 +260,13 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
         ? new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "qalun" })
         : new Worker(new URL("./mushaf/pages.worker.ts", import.meta.url), { type: "module", name: "hafs" }); } catch { worker = null; }
   if (worker) worker.onmessage = (e: MessageEvent) => {
-    const r = e.data as { id: number; unsupported?: boolean; lay: PageArt["lay"]; inked: ImageBitmap; base: ImageBitmap | null };
+    const r = e.data as { id: number; unsupported?: boolean; live?: boolean; lay: PageArt["lay"]; inked: ImageBitmap; base: ImageBitmap | null };
     if (r.unsupported) { worker?.terminate(); worker = null; asked.clear(); return; }
     const lo = !r.base, key = keyOf(r.lay.page, lo);
     if (r.id !== generation || arts.has(key)) { r.inked.close(); r.base?.close(); return; }
     asked.delete(key);
     keep(key, new PageArt(r.lay, scaleOf(lo), r.base ?? r.inked, r.inked));
+    if (r.live === false) early(key);
     arrived.push([r.lay.page, lo]);
     wake();
   };
