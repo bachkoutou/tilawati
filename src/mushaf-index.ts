@@ -139,7 +139,7 @@ export function renderIndex(root: HTMLElement, idx: MushafIndex, choose: (e: Ind
   let open: Tab = "surahs";
   const show = (which: Tab) => {
     open = which;
-    list.dataset.tab = which;
+    list.dataset.showing = which; // not data-tab: that names the tabs
     for (const b of tabs) b.setAttribute("aria-selected", String(b.dataset.tab === which));
     if (search) search.hidden = which !== "surahs";
     if (which === "surahs") {

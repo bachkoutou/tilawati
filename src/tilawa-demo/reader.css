@@ -191,10 +191,10 @@ body.reader-ui .index-entry {
   border: 0; border-radius: 18px; background: var(--press); color: var(--white);
 }
 body.reader-ui .index-entry:active { background: rgb(217 180 95 / 0.12); }
-body.reader-ui .index-list[data-tab="surahs"] .index-num { display: none; }
+body.reader-ui .index-list[data-showing="surahs"] .index-num { display: none; }
 body.reader-ui .index-num { min-width: 22px; font-size: 14px; font-weight: 600; opacity: 0.6; }
 .index-text { display: grid; min-width: 0; gap: 2px; }
-body.reader-ui .index-list[data-tab="surahs"] .index-label { font: 650 18px/1.5 var(--sans); color: var(--white); }
+body.reader-ui .index-list[data-showing="surahs"] .index-label { font: 650 18px/1.5 var(--sans); color: var(--white); }
 body.reader-ui .index-label { color: var(--white); }
 body.reader-ui .index-detail { font-size: 13px; opacity: 0.6; }
 .index-page-num { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -210,7 +210,7 @@ body.reader-ui details.settings-card > summary h3 { font-size: 16px; opacity: 1;
 body.reader-ui .settings-card label.check { min-height: 40px; }
 body.reader-ui .settings-card label.check + label.check { border-top: 1px solid var(--hairline); padding-top: 8px; }
 body.reader-ui .settings-hint { opacity: 0.6; }
-body.reader-ui .index-list[data-tab="surahs"] .index-entry { grid-template-columns: minmax(0, 1fr) auto; }
+body.reader-ui .index-list[data-showing="surahs"] .index-entry { grid-template-columns: minmax(0, 1fr) auto; }
 body.reader-ui .index-page-num { justify-self: end; width: 40px; }
 body.reader-ui .index-list { scrollbar-width: none; }
 body.reader-ui .index-list::-webkit-scrollbar { display: none; }
