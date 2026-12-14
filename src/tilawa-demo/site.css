@@ -485,8 +485,9 @@ body.index-open { overflow: hidden; }
 .session-title { font-size: 16px; font-weight: 650; }
 .session-last { font-size: 13px; opacity: 0.75; }
 .session-count { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #b3261e; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
-.session-go { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 18px; background: var(--white); color: var(--blue); }
-.session-go:active { transform: scale(0.94); }
+.session-info { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 20px; background: none; color: var(--white); opacity: 0.85; }
+.session-info:active { transform: scale(0.94); }
+.session-card[open] .session-info { background: rgb(255 255 255 / 0.14); opacity: 1; }
 /* The row's handle: hold and drag to move the session (2026-12-13). */
 .session-grip { flex: none; display: grid; place-items: center; width: 32px; height: 40px; margin-inline-start: -6px; padding: 0; border: 0; background: none; color: inherit; opacity: 0.55; touch-action: none; cursor: grab; }
 .session.dragging { opacity: 0.85; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); transform: scale(1.02); position: relative; z-index: 2; }

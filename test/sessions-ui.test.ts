@@ -73,7 +73,7 @@ describe("renderSessions", () => {
   it("resumes a session on tap", () => {
     const s = seed();
     renderSessions(root, deps);
-    button(items()[0], "resume").click();
+    items()[0].querySelector<HTMLElement>(".session-row")!.click();
     expect(deps.onResume).toHaveBeenCalledWith(s.id);
   });
 
@@ -194,15 +194,40 @@ describe("one row a session (the user's request, 2026-12-13)", () => {
     }
   });
 
-  it("continues from its row without opening it", () => {
+  it("continues from a tap on its row, without opening it (the user's request, 2026-12-14)", () => {
     const s = seed();
     renderSessions(root, deps);
     const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
-    const go = items()[0].querySelector<HTMLButtonElement>(".session-go")!;
-    expect(go.closest("summary")).not.toBeNull();
-    go.click();
+    items()[0].querySelector<HTMLElement>(".session-title")!.click();
     expect(deps.onResume).toHaveBeenCalledWith(s.id);
     expect(card.open).toBe(false);
+    items()[0].querySelector<HTMLElement>(".session-row")!.click();
+    expect(deps.onResume).toHaveBeenCalledTimes(2);
+    expect(card.open).toBe(false);
+  });
+
+  it("has an ⓘ button, not ▶, that opens and closes the details without continuing", () => {
+    seed();
+    renderSessions(root, deps);
+    expect(items()[0].querySelector(".session-go")).toBeNull();
+    const card = items()[0].querySelector<HTMLDetailsElement>("details.session-card")!;
+    const info = items()[0].querySelector<HTMLButtonElement>("summary .session-info")!;
+    expect(info.getAttribute("aria-expanded")).toBe("false");
+    info.click();
+    expect(card.open).toBe(true);
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    info.click();
+    expect(card.open).toBe(false);
+    expect(deps.onResume).not.toHaveBeenCalled();
+  });
+
+  it("doesn't continue while its name is being typed", () => {
+    seed();
+    renderSessions(root, deps);
+    items()[0].querySelector<HTMLButtonElement>(".session-info")!.click();
+    button(items()[0], "rename").click();
+    items()[0].querySelector<HTMLInputElement>(".session-name-input")!.click();
+    expect(deps.onResume).not.toHaveBeenCalled();
   });
 
   it("has no count when there are no mistakes, and the date for a place when none was found", () => {
