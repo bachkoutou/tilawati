@@ -118,18 +118,21 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
     const mistakes = list(s.mistakes, t("Mistakes: tap a word to see it in the mushaf", "الأخطاء: اضغط كلمةً لتراها في المصحف", "Erreurs : touchez un mot pour le voir dans le mushaf"), "mistakes", false);
     const warnings = list(s.warnings, t("Harakat and madd warnings (experimental)", "تنبيهات التشكيل والمد (تجريبي)", "Alertes de harakat et de madd (expérimental)"), "warnings", true);
 
-    // ▶ on the row continues the session (inside the tap: iOS opens the microphone), without opening the fold.
-    const goLabel = t("Continue", "متابعة", "Continuer");
-    const resume = el("button", { type: "button", className: "session-go", data: { action: "resume" } });
-    resume.setAttribute("aria-label", goLabel);
-    resume.title = goLabel;
-    resume.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13L18.5 12z" /></svg>';
-    resume.addEventListener("click", (e) => {
+    // ⓘ on the row opens and closes the details (the user's request, 2026-12-14: the row itself continues).
+    const infoLabel = t("Details", "التفاصيل", "Détails");
+    const info = el("button", { type: "button", className: "session-info", data: { action: "details" } });
+    info.setAttribute("aria-label", infoLabel);
+    info.setAttribute("aria-expanded", "false");
+    info.title = infoLabel;
+    info.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6" /><circle cx="12" cy="7.6" r="0.6" fill="currentColor" /></svg>';
+    info.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      deps.onResume(s.id);
+      card.open = !card.open;
+      info.setAttribute("aria-expanded", String(card.open));
     });
 
+    const goLabel = t("Continue", "متابعة", "Continuer");
     const rename = el("button", { type: "button", className: "session-btn", textContent: t("Rename", "إعادة تسمية", "Renommer"), data: { action: "rename" } });
     rename.addEventListener("click", () => {
       const input = el("input", { type: "text", value: s.name, className: "session-name-input", placeholder: t("Session name", "اسم الجلسة", "Nom de la séance") });
@@ -167,9 +170,17 @@ export function renderSessions(root: HTMLElement, deps: SessionsDeps): void {
       count[0].setAttribute("aria-label", mistakeCount(s.mistakes.length));
     }
     const row = el("summary", { className: "session-row" }, grip(),
-      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, resume);
+      el("span", { className: "session-row-text" }, title, el("span", { className: "session-last", textContent: lastPlace })), ...count, info);
+    row.title = goLabel;
+    // A tap on the row continues the session (inside the tap: iOS opens the microphone); it doesn't fold or unfold it.
+    row.addEventListener("click", (e) => {
+      e.preventDefault();
+      if ((e.target as HTMLElement).closest("input")) return; // the name being typed
+      deps.onResume(s.id);
+    });
     const card = el("details", { className: "session-card" },
       row, el("div", { className: "session-body" }, range, meta, mistakes, warnings, el("div", { className: "session-actions" }, rename, ...erase, del)));
+    card.addEventListener("toggle", () => info.setAttribute("aria-expanded", String(card.open)));
     return el("li", { className: "session", data: { session: s.id } }, card);
   }
 
