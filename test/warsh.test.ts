@@ -57,7 +57,7 @@ describe("the Warsh mushaf", () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
     expect(page.ayahEnd(17)).toBe("۝١٧");
     expect(page.HEAD_FONT).toBe('"Amiri Quran"');
-    expect(page.HEAD_FONT_FILE).toBeNull();
+    expect(page.FONT_FILE).toBeNull(); // the header in the page's own font, nothing more to load
   });
 
   it("numbers al-Fatiha as the Warsh mushaf: the basmala unnumbered, then 1 to 7 (the engine counts the basmala as 1:1)", async () => {

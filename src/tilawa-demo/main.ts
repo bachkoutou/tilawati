@@ -14,6 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
+import { chooseFont, fontFor, FONTS, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -1608,6 +1609,44 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]
     saveSettings(settings);
     applyTheme();
   });
+}
+
+// Experiment: the mushaf's font, each shown in a sample (the basmala). Applied by loading the page again (as the
+// language): never during a recitation. The samples' files load when Settings opens.
+{
+  const list = $("font-list");
+  const current = fontFor(storedFont(), RIWAYAH).id;
+  for (const f of FONTS) {
+    if (f.hafsOnly && RIWAYAH !== "hafs") continue;
+    const label = document.createElement("label");
+    label.className = "check font-choice";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = "font"; input.value = f.id; input.checked = f.id === current;
+    const text = document.createElement("span");
+    text.className = "font-text";
+    const name = document.createElement("span");
+    name.textContent = t(...f.name);
+    const sample = document.createElement("span");
+    sample.className = "font-sample"; sample.lang = "ar"; sample.dir = "rtl";
+    sample.style.fontFamily = `"${f.family}", serif`;
+    sample.textContent = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+    text.append(name, sample);
+    label.append(input, text);
+    list.append(label);
+    input.addEventListener("change", () => {
+      if (take || starting || switching) {
+        for (const o of list.querySelectorAll<HTMLInputElement>("input")) o.checked = o.value === current;
+        $("font-note").hidden = false;
+        return;
+      }
+      chooseFont(f.id);
+      if (f.id !== current) location.reload();
+    });
+  }
+  $("menu-settings").addEventListener("click", () => { for (const f of FONTS) registerQuranFont(f); });
+  // The Quran in the app's own text (the notes, the index) in the same font as the mushaf.
+  const chosen = fontFor(storedFont(), RIWAYAH);
+  if (chosen.file) { registerQuranFont(chosen); document.documentElement.style.setProperty("--quran", `"${chosen.family}", "Amiri Quran", serif`); }
 }
 
 // Tilawati: the interface's language. Applied by loading the page again: never during a recitation.

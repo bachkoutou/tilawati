@@ -14,7 +14,7 @@ import "./mushaf.css";
 import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
-import { arabicDigits, blank as paper, FONT, fontLive, fontReady, HEAD_FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, blank as paper, FONT, fontId, fontLive, registerFont, fontReady, HEAD_FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
 import type { PageRequest } from "./mushaf/pages.worker";
@@ -110,6 +110,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const canvas = document.createElement("canvas");
   root.append(canvas);
   const book = new BookGL(canvas); // throws without WebGL2: the caller shows the field instead
+  registerFont();
   const [data, meta] = await Promise.all([
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
@@ -235,7 +236,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     if (ready(p, lo) || asked.has(key)) return;
     if (!worker) return void (queue.some(([q, l]) => q === p && l === lo) || queue.push([p, lo]));
     asked.add(key);
-    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale: scaleOf(lo), bare: !lo };
+    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale: scaleOf(lo), bare: !lo, font: fontId() };
     worker.postMessage(req);
   }
   function forget(ghostsOnly: boolean) {

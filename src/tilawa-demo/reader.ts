@@ -11,7 +11,7 @@
 import "./reader.css";
 import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
-import { arabicDigits, FONT, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, FONT, fontId, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
 import type { Mushaf } from "./mushaf";
@@ -150,7 +150,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       return;
     }
     asked.add(p);
-    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale, bare: true, style: style() };
+    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale, bare: true, style: style(), font: fontId() };
     worker.postMessage(req);
   }
   /** Every page drawn again (a new size or theme, the full text). `ghostsOnly`: only pages drawn before the text came. */

@@ -313,6 +313,12 @@
             <label class="check"><input type="radio" name="theme" value="dark" /> <span data-i18n="theme-dark">داكن</span></label>
           </form>
         </section>
+        <!-- Experiment (2026-12-14): the mushaf's font, each in a sample (src/quran-font.ts); choosing reloads. -->
+        <section class="settings-card">
+          <h3 data-i18n="mushaf-font">خط المصحف</h3>
+          <form id="font-list" class="passage-form font-list" onsubmit="return false"></form>
+          <p id="font-note" data-i18n="font-note" hidden>يُغيَّر الخط بعد انتهاء التلاوة.</p>
+        </section>
         <section class="settings-card">
           <h3 data-i18n="sound">الصوت</h3>
           <form class="passage-form" onsubmit="return false">

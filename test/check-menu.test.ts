@@ -119,14 +119,14 @@ describe("Settings, cleaned up (the user's go, 2026-12-13)", () => {
     expect($("settings-hint").closest("#settings-page")).not.toBeNull();
   });
 
-  it("has language, appearance (the reader: automatic, light, dark), sound (volume, a try, the tips) and a closed «advanced» with diagnostics and the details", () => {
+  it("has language, appearance (the reader: automatic, light, dark), the mushaf font, sound (volume, a try, the tips) and a closed «advanced» with diagnostics and the details", () => {
     const cards = [...document.querySelectorAll<HTMLElement>("#settings-page > .settings-card:not(#tune-card)")];
-    expect(cards.map((c) => c.querySelector("h3")!.dataset.i18n)).toEqual(["language", "appearance", "sound", "advanced"]);
+    expect(cards.map((c) => c.querySelector("h3")!.dataset.i18n)).toEqual(["language", "appearance", "mushaf-font", "sound", "advanced"]);
     expect([...cards[1].querySelectorAll<HTMLInputElement>('input[name="theme"]')].map((r) => r.value)).toEqual(["auto", "light", "dark"]);
-    expect(cards[2].querySelector("#beep-volume")).not.toBeNull();
-    expect(cards[2].querySelector("#btn-test-beep")).not.toBeNull();
-    expect(cards[2].querySelector('[data-i18n="pocket-detail"]')).not.toBeNull();
-    const adv = cards[3] as HTMLDetailsElement;
+    expect(cards[3].querySelector("#beep-volume")).not.toBeNull();
+    expect(cards[3].querySelector("#btn-test-beep")).not.toBeNull();
+    expect(cards[3].querySelector('[data-i18n="pocket-detail"]')).not.toBeNull();
+    const adv = cards[4] as HTMLDetailsElement;
     expect(adv.tagName).toBe("DETAILS");
     expect(adv.open).toBe(false);
     expect(adv.querySelector("#diag-on")).not.toBeNull();

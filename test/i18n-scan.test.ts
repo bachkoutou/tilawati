@@ -35,6 +35,7 @@ const ALLOWED: Record<string, string[]> = {
   ],
   "src/tilawa-demo/mushaf.ts": ["بسم", "١", "سورة ", "الجزء "], // the mushaf page's header (and a digit for its font)
   "src/tilawa-demo/reader.ts": ["بسم", "سورة ", "الجزء "], // the reader's page header, as the mushaf's
+  "src/quran-font.ts": ["أميري", "مجمع الملك فهد (حفص)"], // the fonts' names, given to t() in Settings (main.ts)
 };
 
 describe("Arabic texts outside t()", () => {

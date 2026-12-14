@@ -5,23 +5,31 @@
  */
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
-import { FONT, FONT_FILE, fontLive, fontReady, HEAD_FONT, HEAD_FONT_FILE, inkPage, layoutPage, setPageStyle, type Ayah, type PageStyle, type Printed } from "./page";
+import { FONT, FONT_FILE, fontId, fontLive, fontReady, inkPage, layoutPage, setFont, setPageStyle, type Ayah, type PageStyle, type Printed } from "./page";
+import type { FontId } from "../../quran-font";
 
-export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean; style?: PageStyle };
+export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean; style?: PageStyle; font?: FontId };
 
-const ready = (async () => {
-  const fonts = (self as unknown as { fonts?: FontFaceSet }).fonts;
-  if (typeof OffscreenCanvas === "undefined" || !fonts) throw new Error("unsupported");
-  fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE ?? fontUrl})`).load());
-  if (HEAD_FONT_FILE) fonts.add(await new FontFace(HEAD_FONT.replace(/"/g, ""), `url(${HEAD_FONT_FILE})`).load());
-  // Loaded isn't always drawable yet (an iPhone): a moment more. Pages drawn before are marked, and drawn again.
-  await fontReady(3000);
-})();
+/** The font loaded, once for each font asked for (the main thread names it: the worker has no storage). */
+const loading = new Map<FontId, Promise<void>>();
+function ready(): Promise<void> {
+  const id = fontId();
+  let p = loading.get(id);
+  if (!p) loading.set(id, (p = (async () => {
+    const fonts = (self as unknown as { fonts?: FontFaceSet }).fonts;
+    if (typeof OffscreenCanvas === "undefined" || !fonts) throw new Error("unsupported");
+    fonts.add(await new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE ?? fontUrl})`).load());
+    // Loaded isn't always drawable yet (an iPhone): a moment more. Pages drawn before are marked, and drawn again.
+    await fontReady(3000);
+  })()));
+  return p;
+}
 
 self.onmessage = async (e: MessageEvent<PageRequest>) => {
-  const { id, page, ayahs, head, printed, next, scale, bare, style } = e.data;
+  const { id, page, ayahs, head, printed, next, scale, bare, style, font } = e.data;
+  if (font) setFont(font);
   try {
-    await ready;
+    await ready();
   } catch {
     return postMessage({ id, unsupported: true });
   }

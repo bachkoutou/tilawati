@@ -72,6 +72,8 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "theme-auto": { en: "Automatic (as the phone)", fr: "Automatique (comme le téléphone)" },
   "theme-light": { en: "Light", fr: "Clair" },
   "theme-dark": { en: "Dark", fr: "Sombre" },
+  "mushaf-font": { en: "Mushaf font", fr: "Police du mushaf" },
+  "font-note": { en: "The font changes once the recitation is over.", fr: "La police change une fois la récitation terminée." },
   "welcome-1": { en: "To learn the Quran, recite to a qualified sheikh, face to face.", fr: "Pour apprendre le Coran, récitez auprès d'un cheikh qualifié, en face à face." },
   "welcome-1-detail": { en: "If you already recite well and your aim is to memorize and revise, Tilawati is for you.", fr: "Si vous récitez déjà correctement et que votre but est de mémoriser et de réviser, Tilawati est fait pour vous." },
   "welcome-2": { en: "It points out mistakes in the words.", fr: "Il signale les erreurs dans les mots." },

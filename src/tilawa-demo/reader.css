@@ -108,3 +108,9 @@ body.reader-ui :is(.sessions-page, .index-page) { background: var(--blue-deep); 
 :root[data-theme="light"] body.reader-ui .tab-play { color: #fff; }
 :root[data-theme="light"] body.reader-ui .hint { color: #1d1b17; }
 :root[data-theme="light"] body.reader-ui :is(.tabbar ul, .place-row, .dock > .view:not([hidden])) { box-shadow: 0 12px 32px -14px rgb(60 45 20 / 0.35); }
+
+/* The mushaf font choices: the name, then the basmala in that font. */
+.font-choice { align-items: flex-start !important; padding-block: 4px; }
+.font-choice input { margin-top: 4px; flex: none; }
+.font-text { display: grid; gap: 2px; min-width: 0; }
+.font-sample { font-size: 24px; line-height: 1.9; color: var(--gold); }

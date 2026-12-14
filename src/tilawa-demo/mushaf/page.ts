@@ -7,28 +7,33 @@
  */
 
 import { hidden } from "../../hifz";
-import { forFont, KFGQPC, shownAyah } from "../../riwayah";
-import hafsFont from "../fonts/UthmanicHafs1Ver18.woff2?url";
+import { forFont, KFGQPC, RIWAYAH, shownAyah } from "../../riwayah";
+import { fontFor, register, storedFont, type FontId } from "../../quran-font";
 
 export const PW = 1000;
 export const PH = 1470;
-// Experiment (the reader, 2026-12-14): Hafs in the King Fahd Complex's Uthmanic Hafs font (v18, KFGQPC), as the
-// Madinah mushaf apps print it; Warsh and Qalun stay in Amiri Quran (their signs written as it draws them: forFont).
-export const FONT = KFGQPC ? '"Amiri Quran"' : '"KFGQPC Hafs"';
-/** The font's file for the page and the pages worker: none for Amiri (the app's own, @fontsource). */
-export const FONT_FILE: string | null = KFGQPC ? null : hafsFont;
+// Experiment (the user's request, 2026-12-14): the font is chosen in Settings (src/quran-font.ts): Amiri Quran (the
+// public app's), Scheherazade New, or the King Fahd Complex's Uthmanic Hafs (Hafs only). Warsh's and Qalun's signs are
+// written as Amiri draws them (forFont). The pages worker has no storage: each request names the font (setFont).
+let font = fontFor(storedFont(), RIWAYAH);
+export let FONT = `"${font.family}"`;
+/** The font's file for the pages worker: none for Amiri (the app's own, @fontsource). */
+export let FONT_FILE: string | null = font.file;
+/** The page's header (surah, juz) and number. */
+export let HEAD_FONT = FONT;
+export const fontId = (): FontId => font.id;
+export function setFont(id: FontId): void {
+  const f = fontFor(id, RIWAYAH);
+  if (f.id === font.id) return;
+  font = f; FONT = `"${f.family}"`; FONT_FILE = f.file; HEAD_FONT = FONT;
+  live = false; widths.clear();
+}
+const KING_FAHD = () => font.id === "kfgqpc";
 /** Signs written as the King Fahd font draws them (display only): the round zero over a silent letter (U+06DF, a blot
  * in this font) as U+06E0, and the sukun as the printed mushaf's (U+06E1). */
-export const shape = (text: string): string => (FONT_FILE ? text.replace(/\u06DF/g, "\u06E0").replace(/\u0652/g, "\u06E1") : text);
+export const shape = (text: string): string => (KING_FAHD() ? text.replace(/\u06DF/g, "\u06E0").replace(/\u0652/g, "\u06E1") : text);
 /** On the main thread: registers the page font when it has a file of its own (Amiri comes with the app's CSS). */
-export function registerFont(): void {
-  if (!FONT_FILE || typeof document === "undefined" || !document.fonts) return;
-  if ([...document.fonts].some((f) => f.family.replace(/"/g, "") === FONT.replace(/"/g, ""))) return;
-  document.fonts.add(new FontFace(FONT.replace(/"/g, ""), `url(${FONT_FILE})`));
-}
-/** The page's header (surah, juz) and number. */
-export const HEAD_FONT = FONT;
-export const HEAD_FONT_FILE: string | null = null;
+export function registerFont(): void { register(font); }
 /** An ayah's end: ۝ and its number. */
 export const ayahEnd = (n: number) => `۝${arabicDigits(n)}`;
 
@@ -161,13 +166,13 @@ function drawOut(toks: Token[], f: number, W: number, minGap: number): string[] 
   const total = () => texts.reduce((n, t) => n + width(t) * f, 0) + minGap * (texts.length - 1);
   const unit = width(TATWEEL) * f;
   // The King Fahd font: a little stretching, the rest in the spaces (as the printed page).
-  let budget = Math.floor(((W - total()) * (FONT_FILE ? 0.35 : 0.8)) / unit);
+  let budget = Math.floor(((W - total()) * (KING_FAHD() ? 0.35 : 0.8)) / unit);
   if (budget <= 0) return texts;
   const cands = toks.map((t, i) => ({ i, slot: t.end ? undefined : kashidaSlots(t.text)[0] })).filter((c) => c.slot !== undefined);
   cands.sort((a, b) => toks[b.i].text.length - toks[a.i].text.length);
   const chosen = cands.slice(0, Math.max(1, Math.ceil(cands.length / 2))).sort((a, b) => a.i - b.i);
   const count = new Map<number, number>();
-  for (let round = 0; round < (FONT_FILE ? 2 : 5) && budget > 0; round++) for (const c of chosen) if (budget > 0) { count.set(c.i, (count.get(c.i) ?? 0) + 1); budget--; }
+  for (let round = 0; round < (KING_FAHD() ? 2 : 5) && budget > 0; round++) for (const c of chosen) if (budget > 0) { count.set(c.i, (count.get(c.i) ?? 0) + 1); budget--; }
   const apply = () => chosen.forEach((c) => { const n = count.get(c.i) ?? 0, t = toks[c.i].text; texts[c.i] = t.slice(0, c.slot) + TATWEEL.repeat(n) + t.slice(c.slot); });
   apply();
   // Joined letters measure a little differently: draw back in if the line overshoots.
@@ -266,7 +271,7 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     ws.forEach((raw, w) => { const text = shape(raw); run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }); });
     const shown = shownAyah(surah, ayah);
     if (!shown) continue; // the Warsh build: al-Fatiha's basmala has no number
-    const end = FONT_FILE ? arabicDigits(shown) : ayahEnd(shown); // the King Fahd font frames the number itself
+    const end = KING_FAHD() ? arabicDigits(shown) : ayahEnd(shown); // the King Fahd font frames the number itself
     run.push({ text: end, k: `${a}:end`, a, end: true, w: width(end), code: index * 256 + 255 });
   }
   for (const b of blocks) if (b.kind === "run") all.push(...b.tokens);
