@@ -99,11 +99,12 @@ export function swSource(version: string, files: string[], runtime: string): str
   return Object.entries(head).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};\n`).join("") + readFileSync(path.join(root, "src/sw.js"), "utf8");
 }
 /** Every file of the build, as the app asks for it: "/" and "/index.html", not the spike page or the worker itself,
- * nor Warsh's and Qalun's files (kept when first opened, sw.js), nor the bench's copy of the project page. */
+ * nor Warsh's and Qalun's files (kept when first opened, sw.js), nor the 1405 print's page fonts (/qcf/, the bench's
+ * experiment: kept as each page is shown), nor the bench's copy of the project page. */
 export function swFiles(paths: string[]): string[] {
   const files = paths
     .map((p) => "/" + p.split(path.sep).join("/"))
-    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !/^\/(warsh|qalun|site)\//.test(f));
+    .filter((f) => f !== "/" + SW_NAME && f !== "/spike.html" && !f.endsWith(".map") && !/^\/(warsh|qalun|site|qcf)\//.test(f));
   return ["/", ...files.sort()];
 }
 const serviceWorker = (): Plugin => {

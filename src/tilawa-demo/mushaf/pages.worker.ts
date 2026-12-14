@@ -6,7 +6,7 @@
 
 import fontUrl from "@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2?url";
 import { FONT, FONT_FILE, fontId, fontLive, fontReady, inkPage, layoutPage, setFont, setPageStyle, type Ayah, type PageStyle, type Printed } from "./page";
-import type { FontId } from "../../quran-font";
+import { pageFont, type FontId } from "../../quran-font";
 
 export type PageRequest = { id: number; page: number; ayahs: Ayah[] | null; head: [string, string]; printed: Printed | null; next: string; scale: number; bare: boolean; style?: PageStyle; font?: FontId };
 
@@ -25,11 +25,22 @@ function ready(): Promise<void> {
   return p;
 }
 
+/** The 1405 print's page fonts, each loaded once (the page's words are written in it). */
+const pages = new Map<string, Promise<void>>();
+function pageReady(page: number): Promise<void> {
+  const { family, url } = pageFont(page);
+  let p = pages.get(family);
+  if (!p) pages.set(family, (p = new FontFace(family, `url(${url})`).load().then((f) => { (self as unknown as { fonts: FontFaceSet }).fonts.add(f); })));
+  return p;
+}
+
 self.onmessage = async (e: MessageEvent<PageRequest>) => {
   const { id, page, ayahs, head, printed, next, scale, bare, style, font } = e.data;
   if (font) setFont(font);
   try {
     await ready();
+    // A page font that doesn't load: the page is written in the text's font instead (no glyph codes).
+    if (ayahs?.[0]?.glyphFont) await pageReady(page).catch(() => { for (const a of ayahs) delete a.glyphs; });
   } catch {
     return postMessage({ id, unsupported: true });
   }

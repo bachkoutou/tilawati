@@ -4,8 +4,14 @@ import { chooseFont, fontFor, FONTS, storedFont } from "../src/quran-font";
 beforeEach(() => localStorage.clear());
 
 describe("the mushaf's font (the user's request, 2026-12-14: choose it, seeing each)", () => {
-  it("offers Amiri, Scheherazade New (as Riwayat's review app) and the King Fahd Hafs font", () => {
-    expect(FONTS.map((f) => f.id)).toEqual(["amiri", "scheherazade", "kfgqpc"]);
+  it("offers Amiri, Scheherazade New (as Riwayat's review app), the King Fahd Hafs font, me_quran and the 1405 print page by page", () => {
+    expect(FONTS.map((f) => f.id)).toEqual(["amiri", "scheherazade", "kfgqpc", "me_quran", "qcf1"]);
+    expect(FONTS.filter((f) => f.hafsOnly).map((f) => f.id)).toEqual(["kfgqpc", "me_quran", "qcf1"]);
+  });
+
+  it("names each page's font of the 1405 print and where it is served", async () => {
+    const { pageFont } = await import("../src/quran-font");
+    expect(pageFont(3)).toEqual({ family: "QCF_P003", url: "/qcf/v1/p3.woff2" });
   });
 
   it("keeps the choice on the device, Amiri until one is made", () => {

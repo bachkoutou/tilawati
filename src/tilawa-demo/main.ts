@@ -14,7 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
-import { chooseFont, fontFor, FONTS, register as registerQuranFont, storedFont } from "../quran-font";
+import { chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -1630,6 +1630,16 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]
     sample.className = "font-sample"; sample.lang = "ar"; sample.dir = "rtl";
     sample.style.fontFamily = `"${f.family}", serif`;
     sample.textContent = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+    // The print page by page: its sample is al-Fatiha's first ayah as page 1 prints it (its codes, its font).
+    if (f.perPage) $("menu-settings").addEventListener("click", () => void fetch("/qcf/v1-codes.json").then((r) => (r.ok ? r.json() : null)).then((codes: Record<string, string[]> | null) => {
+      const first = codes?.["1:1"];
+      if (!first) return;
+      const { family, url } = pageFont(1);
+      if (![...document.fonts].some((x) => x.family.includes(family))) document.fonts.add(new FontFace(family, `url(${url})`));
+      sample.style.fontFamily = family; // one word: no quotes needed
+      sample.style.fontSize = "32px"; // its glyphs are drawn small
+      sample.textContent = first.join(" ");
+    }, () => {}), { once: true });
     text.append(name, sample);
     label.append(input, text);
     list.append(label);

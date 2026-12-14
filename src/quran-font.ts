@@ -6,20 +6,30 @@
  * - Amiri Quran (OFL): the app's own, the public app's.
  * - Scheherazade New (SIL, OFL): the one Riwayat's review app shows, drawing every sign of the three texts.
  * - The King Fahd Complex's Uthmanic Hafs (v18): Hafs only (Warsh and Qalun are drawn in Amiri then).
+ * - me_quran: another Uthmani font (from quran.com's repository), Hafs only.
+ * - The 1405 Madinah print (QCF v1): the King Fahd Complex's page fonts, one a page, each word written by its glyph
+ *   code (public/qcf/, tools/fetch-qcf.py; the bench only): the printed page itself. Hafs only.
  */
 
 import scheherazade from "./tilawa-demo/fonts/scheherazade-new-regular.woff2?url";
 import kfgqpc from "./tilawa-demo/fonts/UthmanicHafs1Ver18.woff2?url";
+import meQuran from "./tilawa-demo/fonts/me_quran-2.woff2?url";
 import type { Riwayah } from "./riwayah";
 
-export type FontId = "amiri" | "scheherazade" | "kfgqpc";
-export type QuranFont = { id: FontId; family: string; file: string | null; hafsOnly: boolean; name: [string, string, string] };
+export type FontId = "amiri" | "scheherazade" | "kfgqpc" | "me_quran" | "qcf1";
+/** `perPage`: the words are drawn in the page's own font (QCF), `family` being the one for the rest (the basmala). */
+export type QuranFont = { id: FontId; family: string; file: string | null; hafsOnly: boolean; perPage?: boolean; name: [string, string, string] };
 
 export const FONTS: QuranFont[] = [
   { id: "amiri", family: "Amiri Quran", file: null, hafsOnly: false, name: ["Amiri", "أميري", "Amiri"] },
   { id: "scheherazade", family: "Scheherazade New", file: scheherazade, hafsOnly: false, name: ["Scheherazade (as Riwayat)", "شهرزاد (كما في رِوايات)", "Scheherazade (comme Riwayat)"] },
   { id: "kfgqpc", family: "KFGQPC Hafs", file: kfgqpc, hafsOnly: true, name: ["King Fahd Complex (Hafs)", "مجمع الملك فهد (حفص)", "Complexe du roi Fahd (Hafs)"] },
+  { id: "me_quran", family: "me_quran", file: meQuran, hafsOnly: true, name: ["me_quran", "مي قرآن (me_quran)", "me_quran"] },
+  { id: "qcf1", family: "KFGQPC Hafs", file: kfgqpc, hafsOnly: true, perPage: true, name: ["The Madinah print (1405), page by page", "مصحف المدينة (طبعة ١٤٠٥)، صفحةً صفحة", "L'impression de Médine (1405), page par page"] },
 ];
+
+/** The 1405 print's font of page p (QCF v1): its family and its file (fetched when the page is first drawn). */
+export const pageFont = (p: number) => ({ family: `QCF_P${String(p).padStart(3, "0")}`, url: `/qcf/v1/p${p}.woff2` });
 
 const KEY = "tilawati-font";
 const isFont = (v: unknown): v is FontId => FONTS.some((f) => f.id === v);

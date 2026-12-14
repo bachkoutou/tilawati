@@ -14,6 +14,7 @@ import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { arabicDigits, FONT, fontId, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, type Ayah, type Lights } from "./mushaf/page";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
+import { fontFor, pageFont, storedFont } from "../quran-font";
 import type { Mushaf } from "./mushaf";
 import type { PageRequest } from "./mushaf/pages.worker";
 
@@ -46,9 +47,12 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   track.dir = "rtl"; // the next page is to the left
   track.tabIndex = 0;
   root.append(track);
-  const [data, meta] = await Promise.all([
+  // The 1405 print, page by page: each word's glyph code in its page's font (public/qcf/, the bench only).
+  const printed = fontFor(storedFont(), RIWAYAH).perPage;
+  const [data, meta, glyphs] = await Promise.all([
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
+    printed ? fetch("/qcf/v1-codes.json").then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : null), () => null) : Promise.resolve(null),
     document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}).then(() => fontReady(800)),
   ]);
   stage.append(root);
@@ -80,7 +84,8 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       const words = wordsOf(i);
       if (!words) return null;
       const [surah, ayah] = ref(i);
-      out.push({ surah, ayah, index: i, words, name: meta.namesAr[surah - 1] });
+      const g = glyphs?.[`${surah}:${ayah}`]; // without a worker (no page fonts there): the text's font
+      out.push({ surah, ayah, index: i, words, name: meta.namesAr[surah - 1], ...(g && worker ? { glyphs: g, glyphFont: pageFont(p).family } : {}) });
     }
     return out;
   };
@@ -140,8 +145,20 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     if (r.id !== generation || arts.has(p)) { r.inked.close(); r.base?.close(); return; }
     asked.delete(p);
     arts.set(p, new PageArt(r.lay, scale, r.base ?? r.inked, r.inked));
+    if (r.lay.wf.includes("QCF_P")) mainFont(p);
     wake();
   };
+  /** The 1405 print: a page's font on this thread too, where what a take lights is redrawn (until then, it isn't). */
+  const mainFonts = new Map<number, boolean>();
+  function mainFont(p: number) {
+    if (mainFonts.has(p)) return;
+    mainFonts.set(p, false);
+    const { family, url } = pageFont(p);
+    const face = new FontFace(family, `url(${url})`);
+    document.fonts.add(face);
+    void face.load().then(() => { mainFonts.set(p, true); bump(); }, () => {});
+  }
+  const drawable = (a: PageArt) => !a.lay.wf.includes("QCF_P") || mainFonts.get(a.lay.page) === true;
   function prepare(p: number) {
     if (p < 1 || p > PAGES || arts.has(p) || asked.has(p)) return;
     if (!worker) {
@@ -198,7 +215,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
         s = { art, canvas: c, drawn: -1, moving: false };
         shown.set(p, s);
       }
-      if (s.drawn !== version || s.moving) {
+      if ((s.drawn !== version || s.moving) && drawable(art)) {
         const { moving, dirty } = art.draw(lights, now);
         s.moving = moving;
         if (dirty) s.canvas.getContext("2d")!.drawImage(art.image, dirty[0], dirty[1], dirty[2], dirty[3], dirty[0], dirty[1], dirty[2], dirty[3]);

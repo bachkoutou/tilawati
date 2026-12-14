@@ -67,9 +67,9 @@ const WARN = "#c9560a"; // Tilawati: harakat and madd warnings in orange
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
-export interface Layout { page: number; h: number; f: number; lines: Line[]; opening: boolean; head: [string, string]; number: string; words: Map<string, Word> }
+export interface Layout { page: number; h: number; f: number; /** The words' font (CSS). */ wf: string; lines: Line[]; opening: boolean; head: [string, string]; number: string; words: Map<string, Word> }
 /** What the page holds: its ayahs in order (index: in the whole Quran), or null when the text isn't loaded yet. */
-export type Ayah = { surah: number; ayah: number; index: number; words: string[]; name: string };
+export type Ayah = { surah: number; ayah: number; index: number; words: string[]; name: string; /** The 1405 print: each word's glyph code in its page's font, then the ayah end's. */ glyphs?: string[]; /** That page font's family. */ glyphFont?: string };
 
 /**
  * The printed page's lines (Madani mushaf, 15 lines): for each line, the code of its first token (ayah index × 256
@@ -96,13 +96,16 @@ type Source = Canvas | ImageBitmap;
 // ----------------------------------------------------------------------------------------------- Setting the page
 const measure = ctx(canvas(1, 1));
 const widths = new Map<string, number>();
+/** The font the page being set writes its words in: the page font of the 1405 print (QCF), or FONT. */
+let wordFont: string | null = null;
 function width(text: string): number {
   if (!live) fontLive(); // widths taken with a fallback font are dropped once the font is live
-  let w = widths.get(text);
+  const fam = wordFont ?? FONT, key = `${fam}\u0000${text}`; // the print's page fonts reuse codes page to page
+  let w = widths.get(key);
   if (w === undefined) {
-    measure.font = `100px ${FONT}`;
+    measure.font = `100px ${fam}`;
     w = measure.measureText(text).width / 100;
-    widths.set(text, w);
+    widths.set(key, w);
   }
   return w;
 }
@@ -245,6 +248,10 @@ function printedPlan(tokens: Token[], printed: Printed, next: string, surahOf: (
 export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, string], printed?: Printed | null, next = ""): Layout {
   const opening = page <= 2;
   const h = style.h;
+  // The 1405 print: the words in the page's own font, by their glyph codes (every ayah of the page must have them).
+  const glyphs = !!ayahs?.length && ayahs.every((a) => a.glyphFont && a.glyphs?.length === a.words.length + 1);
+  const wf = glyphs ? `"${ayahs![0].glyphFont}"` : FONT;
+  wordFont = glyphs ? wf : null;
   // The reader's bare page: the text edge to edge, the opening pages larger, in the middle of the screen.
   const [L, R, top, bottom, slots] = style.bare
     ? opening ? [90, 910, h * 0.3, h * 0.86, 8] : [22, 978, 20, h - 20, 15]
@@ -255,12 +262,13 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
   if (!ayahs) {
     // Not loaded: lines of text drawn as strokes. A riffled page shows little more.
     for (let i = 0; i < slots; i++) lines.push({ kind: "ghost", y: top + slot * (i + 0.62), words: [] });
-    return { page, h, f: slot * 0.4, lines, opening, head, number, words };
+    return { page, h, f: slot * 0.4, wf, lines, opening, head, number, words };
   }
   const blocks: Block[] = [];
   let run: Token[] | null = null;
   const all: Token[] = [];
-  for (const { surah, ayah, index, words: ws, name } of ayahs) {
+  for (const ay of ayahs) {
+    const { surah, ayah, index, words: ws, name } = ay;
     if (ayah === 1) {
       blocks.push({ kind: "sura", surah: name });
       if (surah !== 1 && surah !== 9) blocks.push({ kind: "basmala" });
@@ -268,10 +276,10 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     }
     if (!run) blocks.push({ kind: "run", tokens: (run = []) });
     const a = `${surah}:${ayah}`;
-    ws.forEach((raw, w) => { const text = shape(raw); run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }); });
+    ws.forEach((raw, w) => { const text = glyphs ? ay.glyphs![w] : shape(raw); run!.push({ text, k: `${a}:${w}`, a, end: false, w: width(text), code: index * 256 + w + 1 }); });
     const shown = shownAyah(surah, ayah);
     if (!shown) continue; // the Warsh build: al-Fatiha's basmala has no number
-    const end = KING_FAHD() ? arabicDigits(shown) : ayahEnd(shown); // the King Fahd font frames the number itself
+    const end = glyphs ? ay.glyphs![ay.glyphs!.length - 1] : KING_FAHD() ? arabicDigits(shown) : ayahEnd(shown); // the King Fahd font frames the number itself
     run.push({ text: end, k: `${a}:end`, a, end: true, w: width(end), code: index * 256 + 255 });
   }
   for (const b of blocks) if (b.kind === "run") all.push(...b.tokens);
@@ -331,7 +339,8 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
     }
     lines.push(line);
   });
-  return { page, h, f, lines, opening, head, number, words };
+  wordFont = null;
+  return { page, h, f, wf, lines, opening, head, number, words };
   }
 }
 
@@ -555,7 +564,7 @@ export function inkPage(lay: Layout, scale: number): { base: Canvas; inked: Canv
   g.drawImage(base, 0, 0);
   g.scale(scale, scale);
   g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "alphabetic";
-  g.font = `${lay.f}px ${FONT}`;
+  g.font = `${lay.f}px ${lay.wf}`;
   for (const w of lay.words.values()) { g.fillStyle = plainInk(w); g.fillText(w.text, w.x1, w.y); }
   return { base, inked };
 }
@@ -749,7 +758,7 @@ export class PageArt {
       g.restore();
     }
     // The words: ink, cobalt once said, orange when worth a second look, paper on the cursor.
-    g.font = `${f}px ${FONT}`;
+    g.font = `${f}px ${lay.wf}`;
     for (const [w, look] of touching) {
       g.fillStyle = look.ink;
       g.fillText(w.text, w.x1, w.y);

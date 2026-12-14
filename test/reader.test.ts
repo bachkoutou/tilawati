@@ -13,3 +13,24 @@ describe("the reader's words (the user, 2026-12-14: the green of what was read s
     expect(wordInk(lights({ current: "37:3:1" }), word)).toBe(PALETTES.dark.COBALT);
   });
 });
+
+describe("the 1405 print page by page (the user's request, 2026-12-14)", () => {
+  it("writes a page's words by their glyph codes in the page's font, measured in it; without codes, in the text's font", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function () {
+      const c = { font: "", measureText: (t: string) => { fonts.push(c.font); return { width: t.length * 40 }; } };
+      return c as unknown as CanvasRenderingContext2D;
+    });
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    const ayah = { surah: 2, ayah: 6, index: 12, words: ["إِنَّ", "ٱلَّذِينَ"], name: "البقرة" };
+    const lay = page.layoutPage(3, [{ ...ayah, glyphs: ["ﭑ", "ﭒ", "ﭓ"], glyphFont: "QCF_P003" }], ["", ""]);
+    expect(lay.wf).toBe('"QCF_P003"');
+    expect([...lay.words.values()].map((w) => w.text)).toEqual(["ﭑ", "ﭒ", "ﭓ"]); // the end's code last
+    expect(fonts.some((f) => f.includes("QCF_P003"))).toBe(true);
+    const plain = page.layoutPage(3, [{ ...ayah, glyphs: ["ﭑ"], glyphFont: "QCF_P003" }], ["", ""]); // codes that don't match
+    expect(plain.wf).toBe(page.FONT);
+    vi.restoreAllMocks();
+  });
+});
