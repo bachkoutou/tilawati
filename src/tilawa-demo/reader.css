@@ -95,3 +95,16 @@ body.reader-ui.chrome-off:is([data-view="idle"], [data-view="ready"], [data-view
 
 /* Pages over the reader (sessions, settings, the index) cover it. */
 body.reader-ui :is(.sessions-page, .index-page) { background: var(--blue-deep); }
+
+/* Light: the bars and pages light too (ivory glass, ink, a deeper gold). */
+:root[data-theme="light"] body.reader-ui {
+  --blue: #ece7dc; --blue-lit: #f4f0e8; --blue-deep: #f7f4ee; --white: #1d1b17;
+  --glass: rgb(250 248 243 / 0.86); --glass-line: rgb(29 27 23 / 0.1);
+  --gold: #94691a; --heat: #c4282e;
+  color: #1d1b17;
+}
+:root[data-theme="light"] body.reader-ui :is(.settings-card, .session, .install-steps li) { background: rgb(29 27 23 / 0.04); border-color: rgb(29 27 23 / 0.1); }
+:root[data-theme="light"] body.reader-ui .tab { color: rgb(29 27 23 / 0.62); }
+:root[data-theme="light"] body.reader-ui .tab-play { color: #fff; }
+:root[data-theme="light"] body.reader-ui .hint { color: #1d1b17; }
+:root[data-theme="light"] body.reader-ui :is(.tabbar ul, .place-row, .dock > .view:not([hidden])) { box-shadow: 0 12px 32px -14px rgb(60 45 20 / 0.35); }
