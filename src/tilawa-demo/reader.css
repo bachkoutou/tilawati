@@ -114,3 +114,52 @@ body.reader-ui :is(.sessions-page, .index-page) { background: var(--blue-deep); 
 .font-choice input { margin-top: 4px; flex: none; }
 .font-text { display: grid; gap: 2px; min-width: 0; }
 .font-sample { font-size: 24px; line-height: 1.9; color: var(--gold); }
+
+/* ----------------------------------------------------------------------------------------------- Menus, sheets, notes
+   One look for everything that floats: glass (graphite, or ivory in light), a hairline, white or ink text, gold icons.
+   The page's green is kept for what Tilawati heard (the user's choice, 2026-12-14); the app around it is gold. */
+body.reader-ui {
+  --panel-solid: #1c1c1e; --hairline: rgb(255 255 255 / 0.1); --press: rgb(255 255 255 / 0.08);
+  --radius: 22px;
+}
+:root[data-theme="light"] body.reader-ui { --panel-solid: #fbf9f4; --hairline: rgb(29 27 23 / 0.1); --press: rgb(29 27 23 / 0.06); }
+body.reader-ui :is(.more-menu, .check-menu) {
+  background: var(--glass); color: var(--white); border: 1px solid var(--hairline); border-radius: var(--radius);
+  backdrop-filter: saturate(1.6) blur(22px); -webkit-backdrop-filter: saturate(1.6) blur(22px);
+  box-shadow: 0 20px 50px -12px rgb(0 0 0 / 0.55);
+}
+body.reader-ui .more-menu :is(button, a) { color: var(--white); font-weight: 500; border-radius: 14px; }
+body.reader-ui .more-menu :is(button, a):active, body.reader-ui .check-menu :is(button, label):active { background: var(--press); }
+body.reader-ui .check-menu { padding: 10px 14px; }
+body.reader-ui .switch input:checked { background: var(--gold); }
+
+/* Buttons: gold for the main action, a hairline for the others. */
+body.reader-ui .primary-btn { background: var(--gold); color: #17150f; }
+body.reader-ui .secondary-btn, body.reader-ui .session-btn { border-color: var(--hairline); background: var(--press); color: var(--white); }
+body.reader-ui .round-btn { border-color: var(--hairline); background: var(--press); color: var(--white); }
+body.reader-ui .round-main { background: var(--gold); color: #17150f; }
+body.reader-ui .round-btn[aria-pressed="true"] { background: var(--gold); color: #17150f; }
+body.reader-ui .tab[aria-current="page"] { background: rgb(217 180 95 / 0.14); }
+body.reader-ui .beta-pill { background: rgb(217 180 95 / 0.16); color: var(--gold); border: 1px solid rgb(217 180 95 / 0.35); }
+
+/* Sheets and dialogs: a solid panel, rounded, with the same hairline. */
+body.reader-ui :is(.welcome, .experimental-note) { background: var(--panel-solid); color: var(--white); border: 1px solid var(--hairline); border-radius: 24px; box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7); }
+body.reader-ui .install-sheet { background: var(--panel-solid); border: 1px solid var(--hairline); }
+body.reader-ui .install-backdrop { background: rgb(0 0 0 / 0.5); }
+body.reader-ui .welcome-card { border-color: var(--hairline); background: var(--press); }
+body.reader-ui .welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(217 180 95 / 0.1); }
+
+/* The pages over the reader: plain panels on the background, hairline cards. */
+body.reader-ui :is(.settings-card, .session) { background: var(--press); border-color: var(--hairline); border-radius: 18px; }
+body.reader-ui .session-body { border-top-color: var(--hairline); }
+body.reader-ui .index-tabs { background: var(--press); }
+body.reader-ui .index-tabs button[aria-selected="true"] { color: #17150f; }
+body.reader-ui .index-entry:active, body.reader-ui .session-mistake:active { background: var(--press); }
+body.reader-ui .new-session-btn { background: var(--gold); color: #17150f; border: 0; }
+body.reader-ui .notes-close { background: var(--press); }
+:root[data-theme="light"] body.reader-ui .note { color: #1d1b17; }
+/* Menus a little more solid than the bars (they sit over the text), and a switch's track visible when off. */
+body.reader-ui :is(.more-menu, .check-menu) { background: rgb(28 28 30 / 0.94); }
+:root[data-theme="light"] body.reader-ui :is(.more-menu, .check-menu) { background: rgb(251 249 244 / 0.96); }
+body.reader-ui .switch input { background: rgb(255 255 255 / 0.18); }
+:root[data-theme="light"] body.reader-ui .switch input { background: rgb(29 27 23 / 0.16); }
