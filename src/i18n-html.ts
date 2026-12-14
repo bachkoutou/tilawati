@@ -2,7 +2,7 @@ import type { Lang } from "./lang";
 
 /**
  * index.html's texts in English and French (its Arabic is written in the page). An element marks its text with
- * data-i18n="key" (data-i18n-html for a text with markup, data-i18n-label / data-i18n-title for those attributes).
+ * data-i18n="key" (data-i18n-html for a text with markup, data-i18n-label / data-i18n-title / data-i18n-placeholder for those attributes).
  * test/i18n-html.test.ts checks every key has both and every entry is used.
  */
 export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
@@ -72,6 +72,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "theme-auto": { en: "Automatic (as the phone)", fr: "Automatique (comme le téléphone)" },
   "theme-light": { en: "Light", fr: "Clair" },
   "theme-dark": { en: "Dark", fr: "Sombre" },
+  "index-search": { en: "Search the surahs' names", fr: "Chercher dans les noms des sourates" },
   "mushaf-font": { en: "Mushaf font", fr: "Police du mushaf" },
   "font-note": { en: "The font changes once the recitation is over.", fr: "La police change une fois la récitation terminée." },
   "welcome-1": { en: "To learn the Quran, recite to a qualified sheikh, face to face.", fr: "Pour apprendre le Coran, récitez auprès d'un cheikh qualifié, en face à face." },
@@ -155,6 +156,10 @@ export function applyHtmlTexts(lang: Lang, root: ParentNode = document): void {
   for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-label]")) {
     const v = text(el.dataset.i18nLabel);
     if (v !== null) el.setAttribute("aria-label", v);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-placeholder]")) {
+    const v = text(el.dataset.i18nPlaceholder);
+    if (v !== null) el.setAttribute("placeholder", v);
   }
   for (const el of root.querySelectorAll<HTMLElement>("[data-i18n-title]")) {
     const v = text(el.dataset.i18nTitle);

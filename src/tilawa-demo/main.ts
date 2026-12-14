@@ -1470,7 +1470,7 @@ function openIndex() {
   void indexPromise.then((idx) => renderIndex(pageEl, idx, (e) => {
     closeIndex();
     startFresh(null, e.index); // inside the tap: iOS opens the microphone
-  }), console.error);
+  }, "surahs", reader?.current), console.error);
 }
 function closeIndex() {
   $("index-page").hidden = true;

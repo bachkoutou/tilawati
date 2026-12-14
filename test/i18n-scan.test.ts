@@ -25,7 +25,7 @@ const ALLOWED: Record<string, string[]> = {
   "src/sessions-ui.ts": ["٠١٢٣٤٥٦٧٨٩", " س ", " د", "تنبيه واحد", "تنبيهان", "تنبيهات", "تنبيهًا", "تنبيه", "بلا أخطاء", "خطأ واحد", "خطآن", "أخطاء", "خطأً", "خطأ"],
   "src/tilawa-demo/example.ts": ["٠١٢٣٤٥٦٧٨٩", "۝"],
   "src/player.ts": ["٠١٢٣٤٥٦٧٨٩"],
-  "src/mushaf-index.ts": ["، ", "٠١٢٣٤٥٦٧٨٩"],
+  "src/mushaf-index.ts": ["، ", "٠١٢٣٤٥٦٧٨٩", "ا"], // and the search's plain alif (the hamza'd and wasl alifs found as it)
   "src/tilawa-demo/field.ts": ["، ", " كلمة"],
   "src/tilawa-demo/main.ts": [
     "الميكروفون محجوب.", "لم نجد ميكروفونًا.", "وصّل ميكروفونًا، أو أغلق التطبيقات التي قد تستخدمه، ثم حاول مرة أخرى.",

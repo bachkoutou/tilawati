@@ -104,6 +104,30 @@ describe("the index page", () => {
   });
 });
 
+describe("the index, as the reader shows it (the user's request, 2026-12-14)", () => {
+  it("knows each surah's juz' and its number of ayahs", async () => {
+    const idx = await warshIndex();
+    expect(idx.surahs[2]).toMatchObject({ surah: 3, juz: 3, ayahs: 200 });
+    expect(idx.surahs[1].juz).toBe(1);
+  });
+
+  it("groups the surahs under their juz', finds them by name, and marks the one being read", async () => {
+    const idx = await warshIndex();
+    const { renderIndex } = await import("../src/mushaf-index");
+    const root = document.getElementById("index-page")!;
+    renderIndex(root, idx, vi.fn(), "surahs", 50);
+    const heads = [...root.querySelectorAll(".index-group")];
+    expect(heads.length).toBe(new Set(idx.surahs.map((e) => e.juz)).size);
+    expect(root.querySelectorAll("[data-index-entry]").length).toBe(114);
+    const current = root.querySelector<HTMLElement>('[data-index-entry][aria-current="true"]')!;
+    expect(current.dataset.surah).toBe("3"); // page 50 is Al Imran's
+    const search = root.querySelector<HTMLInputElement>(".index-search")!;
+    search.value = "عمران";
+    search.dispatchEvent(new Event("input"));
+    expect(root.querySelectorAll("[data-index-entry]").length).toBe(1);
+  });
+});
+
 describe("the reading tab (the user's request, 2026-12-13)", () => {
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   it("goes to reading mode, and is the current tab there", () => {

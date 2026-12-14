@@ -163,3 +163,54 @@ body.reader-ui :is(.more-menu, .check-menu) { background: rgb(28 28 30 / 0.94); 
 :root[data-theme="light"] body.reader-ui :is(.more-menu, .check-menu) { background: rgb(251 249 244 / 0.96); }
 body.reader-ui .switch input { background: rgb(255 255 255 / 0.18); }
 :root[data-theme="light"] body.reader-ui .switch input { background: rgb(29 27 23 / 0.16); }
+
+/* ----------------------------------------------------------------------------------------------- The index
+   A sheet: the title in the middle with ✕, tabs as a segmented bar, a search field, the surahs under their juz' in
+   rounded rows (the name, its number and ayahs, its page at the far side); the one being read in gold. */
+body.reader-ui .index-page { background: var(--blue-deep); gap: 14px; padding-inline: 16px; }
+body.reader-ui .index-head { position: relative; justify-content: center; min-height: 48px; }
+body.reader-ui .index-head h2 { font-size: 20px; font-weight: 700; color: var(--gold); }
+body.reader-ui #btn-index-close { position: absolute; inset-inline-end: 0; width: 44px; height: 44px; color: var(--gold); }
+body.reader-ui .index-tabs { gap: 4px; padding: 4px; border-radius: 16px; background: var(--press); }
+body.reader-ui .index-tabs button { height: 40px; border-radius: 12px; color: var(--white); opacity: 0.75; font-weight: 600; }
+body.reader-ui .index-tabs button[aria-selected="true"] { background: rgb(217 180 95 / 0.18); color: var(--gold); opacity: 1; }
+.index-search { display: none; }
+body.reader-ui .index-search {
+  display: block; width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: 14px; outline: none;
+  background: var(--press); color: var(--white); font: 500 16px var(--sans);
+}
+body.reader-ui .index-search::placeholder { color: var(--white); opacity: 0.45; }
+body.reader-ui .index-search[hidden] { display: none; }
+body.reader-ui .index-hint { text-align: center; }
+body.reader-ui .index-list { gap: 0; padding-inline: 2px; }
+body.reader-ui .index-group { margin: 18px 6px 8px; font-size: 15px; font-weight: 700; color: var(--gold); }
+body.reader-ui .index-list > li:first-child.index-group { margin-top: 4px; }
+body.reader-ui .index-list > li:not(.index-group) + li:not(.index-group) { margin-top: 6px; }
+body.reader-ui .index-entry {
+  grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; min-height: 64px; padding: 10px 16px;
+  border: 0; border-radius: 18px; background: var(--press); color: var(--white);
+}
+body.reader-ui .index-entry:active { background: rgb(217 180 95 / 0.12); }
+body.reader-ui .index-list[data-tab="surahs"] .index-num { display: none; }
+body.reader-ui .index-num { min-width: 22px; font-size: 14px; font-weight: 600; opacity: 0.6; }
+.index-text { display: grid; min-width: 0; gap: 2px; }
+body.reader-ui .index-list[data-tab="surahs"] .index-label { font: 650 18px/1.5 var(--sans); color: var(--white); }
+body.reader-ui .index-label { color: var(--white); }
+body.reader-ui .index-detail { font-size: 13px; opacity: 0.6; }
+.index-page-num { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+body.reader-ui .index-entry[aria-current="true"] { background: rgb(217 180 95 / 0.12); }
+body.reader-ui .index-entry[aria-current="true"] .index-page-num { background: var(--gold); color: #17150f; }
+
+/* ----------------------------------------------------------------------------------------------- Settings, sessions
+   A large title; each card a rounded group with its name above it, quiet. */
+body.reader-ui .sessions-head h2 { font-size: 32px; font-weight: 800; }
+body.reader-ui .settings-card { gap: 12px; padding: 16px 18px; border: 0; }
+body.reader-ui .settings-card h3 { font-size: 14px; font-weight: 600; color: var(--white); opacity: 0.55; }
+body.reader-ui details.settings-card > summary h3 { font-size: 16px; opacity: 1; }
+body.reader-ui .settings-card label.check { min-height: 40px; }
+body.reader-ui .settings-card label.check + label.check { border-top: 1px solid var(--hairline); padding-top: 8px; }
+body.reader-ui .settings-hint { opacity: 0.6; }
+body.reader-ui .index-list[data-tab="surahs"] .index-entry { grid-template-columns: minmax(0, 1fr) auto; }
+body.reader-ui .index-page-num { justify-self: end; width: 40px; }
+body.reader-ui .index-list { scrollbar-width: none; }
+body.reader-ui .index-list::-webkit-scrollbar { display: none; }
