@@ -90,3 +90,22 @@ describe("the reader's light mode (the user's report, 2026-12-15)", async () => 
     expect(readFileSync("src/tilawa-demo/reader.ts", "utf8")).toMatch(/s\.dataset\.side = p % 2 \? "right" : "left"/);
   });
 });
+
+describe("the green under what was read, softer on the reader (the user's yes, 2026-12-15)", () => {
+  it("is lighter on the reader's pages than in the book", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setPageStyle({ bare: true, dark: false, h: 2000 });
+    expect(page.litMarker()).toBe(0.08);
+    page.setPageStyle({ bare: false, dark: false, h: 1414 });
+    expect(page.litMarker()).toBe(0.15);
+  });
+});
+
+describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("draws the paused microphone as an outline and the menus with hairlines between rows", () => {
+    expect(css).toMatch(/\[data-view="paused"\] \.live-mic \{[^}]*background: none/);
+    expect(css).toMatch(/\.check-menu \.switch \+ \.switch \{ border-top: 1px solid var\(--hairline\)/);
+  });
+});

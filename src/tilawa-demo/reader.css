@@ -232,3 +232,28 @@ body.reader-ui .index-list[data-showing="surahs"] .index-entry { grid-template-c
 body.reader-ui .index-page-num { justify-self: end; width: 40px; }
 body.reader-ui .index-list { scrollbar-width: none; }
 body.reader-ui .index-list::-webkit-scrollbar { display: none; }
+
+/* ----------------------------------------------------------------------------------------------- Polish (2026-12-15)
+   The user's yes to a calmer, softer pass: thin outlines, more room, one type, soft shadows. */
+body.reader-ui .place, body.reader-ui .beta-pill, body.reader-ui .switch, body.reader-ui .more-menu :is(button, a) {
+  font-family: "IBM Plex Sans Arabic", var(--sans);
+}
+/* The top bar: the place in medium weight, the level in a quieter ink, a softer shadow. */
+body.reader-ui .place { font-weight: 500; letter-spacing: 0.01em; }
+body.reader-ui .level { opacity: 0.55; }
+body.reader-ui .place-row { box-shadow: 0 10px 28px -16px rgb(0 0 0 / 0.45); }
+:root[data-theme="light"] body.reader-ui :is(.tabbar ul, .place-row, .dock > .view:not([hidden])) { box-shadow: 0 10px 28px -16px rgb(60 45 20 / 0.28); }
+/* The player: hairline outlines, a little more room between the buttons. */
+body.reader-ui .listen-actions { gap: 8px; }
+body.reader-ui .round-btn { border-width: 1px; }
+body.reader-ui .round-main { border: 0; box-shadow: 0 6px 16px -8px rgb(120 85 20 / 0.6); }
+/* The microphone while paused: an outline, not a grey disc. */
+body.reader-ui[data-view="paused"] .live-mic { opacity: 1; background: none; color: var(--white); border: 1px solid var(--hairline); }
+body.reader-ui[data-view="paused"] .live-mic svg { opacity: 0.45; }
+body.reader-ui[data-view="paused"] .live-mic::before, body.reader-ui[data-view="paused"] .live-mic::after { display: none; }
+/* The menus: taller rows with hairlines between them; a switch that is off reads quieter. */
+body.reader-ui .check-menu { gap: 0; min-width: 250px; }
+body.reader-ui .check-menu .switch { min-height: 50px; font-weight: 500; }
+body.reader-ui .check-menu .switch + .switch { border-top: 1px solid var(--hairline); }
+body.reader-ui .switch:has(input:not(:checked)) > span { opacity: 0.6; }
+body.reader-ui .more-menu :is(button, a) { min-height: 48px; }
