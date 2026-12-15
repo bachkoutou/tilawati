@@ -4,11 +4,11 @@ import { PALETTES, setPageStyle, wordInk, type Lights, type Word } from "../src/
 const lights = (over: Partial<Lights> = {}): Lights => ({ said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, hidden: false, revealed: new Set(), ...over });
 const word: Word = { k: "37:3:1", a: "37:3", text: "ذكرا", x0: 0, x1: 10, y: 0, end: false };
 
-describe("the reader's words (the user, 2026-12-15: a take that ended keeps its band, its words go back to the page's ink)", () => {
-  it("are green while recited; once the take ended, its ayahs' words are in the page's ink (the band shows them)", () => {
+describe("the reader's words (the user, 2026-12-14: the green of what was read stays)", () => {
+  it("are green once recited, the ayahs of a take that ended included; the others in the page's ink", () => {
     setPageStyle({ bare: true, dark: true, h: 2000 });
     expect(wordInk(lights(), word)).toBe(PALETTES.dark.INK);
-    expect(wordInk(lights({ lits: new Set(["37:3"]) }), word)).toBe(PALETTES.dark.INK);
+    expect(wordInk(lights({ lits: new Set(["37:3"]) }), word)).toBe(PALETTES.dark.COBALT);
     expect(wordInk(lights({ said: new Set(["37:3:1"]) }), word)).toBe(PALETTES.dark.COBALT);
     expect(wordInk(lights({ current: "37:3:1" }), word)).toBe(PALETTES.dark.COBALT);
   });
@@ -91,20 +91,18 @@ describe("the reader's light mode (the user's report, 2026-12-15)", async () => 
   });
 });
 
-describe("the green under what was read, softer on the reader (the user's yes, 2026-12-15)", () => {
-  it("is lighter on the reader's pages than in the book", async () => {
+describe("what was read, on the reader (the user, 2026-12-15: the words green, no band behind them)", () => {
+  it("has no green band on the reader's pages, light or dark; the book keeps its band", async () => {
     const page = await import("../src/tilawa-demo/mushaf/page");
     page.setPageStyle({ bare: true, dark: false, h: 2000 });
-    expect(page.litMarker()).toBe(0.08);
-    expect(page.litTint()).toBe("11, 107, 82");
-    page.setPageStyle({ bare: true, dark: true, h: 2000 }); // on black: the dark palette's lighter green (review)
-    expect(page.litTint()).toBe("52, 185, 143");
-    expect(page.litMarker()).toBe(0.14);
+    expect(page.litMarker()).toBe(0);
+    page.setPageStyle({ bare: true, dark: true, h: 2000 });
+    expect(page.litMarker()).toBe(0);
     page.setPageStyle({ bare: false, dark: false, h: 1414 });
     expect(page.litMarker()).toBe(0.15);
+    expect(page.litTint()).toBe("11, 107, 82");
   });
 });
-
 describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");

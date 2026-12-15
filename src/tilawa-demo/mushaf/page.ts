@@ -52,8 +52,9 @@ let AYAH = COBALT;
 export type PageStyle = { bare: boolean; dark: boolean; h: number };
 let style: PageStyle = { bare: false, dark: false, h: PH };
 export const pageStyle = (): PageStyle => style;
-/** The green under a finished take's ayahs: lighter on the reader's pages (calmer, the user's yes, 2026-12-15). */
-export const litMarker = (): number => (style.bare ? (style.dark ? 0.14 : 0.08) : 0.15);
+/** The green under a finished take's ayahs: none on the reader's pages, where the green words show what was read
+ * (the user, 2026-12-15); the book keeps its band. */
+export const litMarker = (): number => (style.bare ? 0 : 0.15);
 /** Its green: on the dark reader's black, the dark palette's lighter one (the book's would not show). */
 export const litTint = (): string => (style.bare && style.dark ? "52, 185, 143" : "11, 107, 82");
 export const PALETTES = {
@@ -553,11 +554,11 @@ function paintLines(g: Ctx, lay: Layout, L: number, R: number) {
 }
 
 const plainInk = (w: Word) => (w.end ? AYAH : INK);
-/** A word's ink, mistakes and hifz aside: green while recited (said, the cursor's), else the page's. A take that ended
- * shows its ayahs by the band under them alone (the user, 2026-12-15). Orange where worth a second look. */
+/** A word's ink, mistakes and hifz aside: green once recited (said, the cursor's, and the ayahs of a take that ended:
+ * the user kept them, 2026-12-14), else the page's. Orange where worth a second look. */
 export function wordInk(l: Lights, w: Word): string {
   if ((l.warns.has(w.k) || l.pastWarns.has(w.k)) && w.k !== l.current) return WARN;
-  return w.k === l.current || l.said.has(w.k) ? COBALT : plainInk(w);
+  return w.k === l.current || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : plainInk(w);
 }
 
 /** A page as it's printed: the bare page (for redrawing what a take lights) and the page with its words. */
