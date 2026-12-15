@@ -232,6 +232,7 @@
             <button type="button" role="tab" data-tab="juz" data-i18n="index-juz">الأجزاء</button>
             <button type="button" role="tab" data-tab="athman" data-i18n="index-athman" hidden>الأثمان</button>
           </div>
+          <input class="index-search" type="search" placeholder="ابحث في أسماء السور" data-i18n-placeholder="index-search" aria-label="ابحث في أسماء السور" data-i18n-label="index-search" />
           <p class="index-hint" data-i18n="index-hint">اختر موضعًا لتبدأ منه جلسة جديدة.</p>
           <ol class="index-list"></ol>
         </section>
@@ -303,6 +304,21 @@
             <label class="check"><input type="radio" name="lang" value="fr" /> <span lang="fr">Français</span></label>
             <p id="lang-note" data-i18n="lang-note" hidden>تُغيَّر اللغة بعد انتهاء التلاوة.</p>
           </form>
+        </section>
+        <!-- Experiment (the reader, 2026-12-14): the mushaf light or dark. -->
+        <section class="settings-card">
+          <h3 data-i18n="appearance">المظهر</h3>
+          <form class="passage-form" onsubmit="return false">
+            <label class="check"><input type="radio" name="theme" value="auto" /> <span data-i18n="theme-auto">تلقائي (حسب الهاتف)</span></label>
+            <label class="check"><input type="radio" name="theme" value="light" /> <span data-i18n="theme-light">فاتح</span></label>
+            <label class="check"><input type="radio" name="theme" value="dark" /> <span data-i18n="theme-dark">داكن</span></label>
+          </form>
+        </section>
+        <!-- Experiment (2026-12-14): the mushaf's font, each in a sample (src/quran-font.ts); choosing reloads. -->
+        <section class="settings-card">
+          <h3 data-i18n="mushaf-font">خط المصحف</h3>
+          <form id="font-list" class="passage-form font-list" onsubmit="return false"></form>
+          <p id="font-note" data-i18n="font-note" hidden>يُغيَّر الخط بعد انتهاء التلاوة.</p>
         </section>
         <section class="settings-card">
           <h3 data-i18n="sound">الصوت</h3>

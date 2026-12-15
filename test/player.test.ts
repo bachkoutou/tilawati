@@ -257,7 +257,7 @@ describe("pages wait for the Quran font (the user's report, 2026-12-13: al-Fatih
     const state = { live: false, measured: 0 };
     vi.resetModules();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function () {
-      const c = { font: "", measureText: (t: string) => { state.measured++; return { width: t.length * (state.live && c.font.includes("Amiri") ? 30 : 60) }; } };
+      const c = { font: "", measureText: (t: string) => { state.measured++; return { width: t.length * (state.live && /Amiri|KFGQPC/.test(c.font) ? 30 : 60) }; } };
       return c as unknown as CanvasRenderingContext2D;
     });
     const page = await import("../src/tilawa-demo/mushaf/page");

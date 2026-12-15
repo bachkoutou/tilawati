@@ -19,14 +19,17 @@ export interface Settings {
   maddWarn: boolean;
   /** The interface's language; null: the browser's (see lang.ts). */
   lang: Lang | null;
+  /** Experiment (the reader, 2026-12-14): the mushaf's look, light or dark; "auto": the phone's. */
+  theme: Theme;
 }
+export type Theme = "auto" | "light" | "dark";
 
 const KEY = "tilawati-settings";
 /** 2: the orange warnings became on by default. 3: off by default again (the user's decision, 2026-12-09: they do not
  * work well enough yet); settings saved before version 3 fall back to the new default (off) once, a choice to keep them
  * on included (a stored true cannot tell it from the old default). */
 const VERSION = 3;
-const DEFAULTS: Settings = { beepOn: true, checkOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, maddWarn: true, lang: null };
+const DEFAULTS: Settings = { beepOn: true, checkOn: true, volume: 1, onMistake: "stop", diagnostics: false, harakat: false, hideWords: false, maddWarn: true, lang: null, theme: "auto" };
 
 export function loadSettings(): Settings {
   let raw: Partial<Record<keyof Settings | "v", unknown>> = {};
@@ -46,6 +49,7 @@ export function loadSettings(): Settings {
     hideWords: typeof raw.hideWords === "boolean" ? raw.hideWords : DEFAULTS.hideWords,
     maddWarn: typeof raw.maddWarn === "boolean" ? raw.maddWarn : DEFAULTS.maddWarn,
     lang: isLang(raw.lang) ? raw.lang : DEFAULTS.lang,
+    theme: raw.theme === "light" || raw.theme === "dark" || raw.theme === "auto" ? raw.theme : DEFAULTS.theme,
   };
 }
 

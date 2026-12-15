@@ -1,0 +1,216 @@
+/* Experiment (the reader, 2026-12-14): the mushaf fills the screen, light or dark; the app's bars float over it, glass
+   with gold, and a tap shows or hides them (body.chrome-off). Only under body.reader-ui: `?book` keeps the book. */
+
+:root { --page-bg: #fcfaf4; --page-ink: #16130e; --page-muted: rgb(22 19 14 / 0.55); --page-gold: #a67a22; }
+:root[data-theme="dark"] { --page-bg: #000; --page-ink: #f1ece0; --page-muted: rgb(241 236 224 / 0.6); --page-gold: #c9a24f; }
+
+/* The bars and pages: graphite glass with gold, in both themes (as the mushaf apps' bars). */
+body.reader-ui {
+  --blue: #2a2a2c; --blue-lit: #3a3a3d; --blue-deep: #161618;
+  --glass: rgb(28 28 30 / 0.8); --glass-line: rgb(255 255 255 / 0.1);
+  --gold: #d9b45f;
+  background: var(--page-bg);
+}
+html:has(body.reader-ui) { background: var(--page-bg); }
+
+/* ----------------------------------------------------------------------------------------------- The page */
+.reader {
+  position: fixed; inset: 0; z-index: 0; background: var(--page-bg);
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+}
+.reader-track {
+  height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; outline: none;
+  scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.reader-track::-webkit-scrollbar { display: none; }
+.reader-page {
+  flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
+  display: grid; grid-template-rows: 36px minmax(0, 1fr) 40px; justify-items: center; align-items: center;
+  contain: strict;
+}
+.reader-head {
+  grid-row: 1; width: var(--page-w, 100%); display: flex; justify-content: space-between; align-items: center;
+  padding-inline: 14px; color: var(--page-muted); font: 500 14px/1 "IBM Plex Sans Arabic", var(--sans);
+}
+.reader-surah { color: var(--page-ink); opacity: 0.85; }
+.reader-canvas { grid-row: 2; width: var(--page-w); height: var(--page-h); display: block; }
+.reader-num {
+  grid-row: 3; min-width: 34px; height: 24px; padding: 0 10px; display: grid; place-items: center;
+  border: 1px solid var(--page-gold); border-radius: 999px; color: var(--page-gold);
+  font: 500 13px/1 "IBM Plex Sans Arabic", var(--sans); font-variant-numeric: tabular-nums;
+}
+
+/* Listening with the bars hidden: a small breathing dot at the top says the microphone is on. */
+body.reader-ui.chrome-off[data-view="listening"] .reader::after {
+  content: ""; position: fixed; top: calc(env(safe-area-inset-top) + 13px); left: 50%; width: 8px; height: 8px;
+  margin-left: -4px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 3px rgb(229 72 77 / 0.25);
+  animation: live 1.6s ease-in-out infinite;
+}
+
+/* ----------------------------------------------------------------------------------------------- The app around it */
+body.reader-ui main, body.reader-ui .hero { background: none !important; }
+body.reader-ui .top, body.reader-ui h1, body.reader-ui #example { display: none !important; }
+body.reader-ui .hero { min-height: 100svh; padding: 0 !important; height: auto !important; }
+body.reader-ui .stage { position: static; min-height: 0 !important; margin: 0; }
+body.reader-ui .layer { position: fixed; inset: 0; z-index: 3; padding: 0; }
+
+/* The bars float: the place at the top, the player and the tab bar at the bottom. */
+body.reader-ui .place-row {
+  position: fixed !important; top: calc(env(safe-area-inset-top) + 8px); inset-inline: 12px; z-index: 6;
+  max-width: 560px; margin-inline: auto; min-height: 48px !important; padding: 6px 8px 6px 14px !important;
+  border-radius: 999px; background: var(--glass) !important; border: 1px solid var(--glass-line);
+  backdrop-filter: saturate(1.6) blur(20px); -webkit-backdrop-filter: saturate(1.6) blur(20px);
+  box-shadow: 0 12px 36px -12px rgb(0 0 0 / 0.5); pointer-events: auto;
+}
+body.reader-ui .verse-wrap { position: fixed; inset-inline: 0; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); z-index: 5; }
+body.reader-ui .hint { background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; }
+body.reader-ui .dock {
+  position: fixed; inset-inline: 12px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 65;
+  max-width: 560px; margin-inline: auto; padding: 0 !important;
+}
+body.reader-ui .dock > .view:not([hidden]) {
+  padding: 10px 12px; border-radius: 26px; background: var(--glass); border: 1px solid var(--glass-line);
+  backdrop-filter: saturate(1.6) blur(20px); -webkit-backdrop-filter: saturate(1.6) blur(20px);
+  box-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.55);
+}
+body.reader-ui .dock > .view:empty { display: none; }
+/* Above the tab bar when it shows (reading); alone at the bottom while reciting. */
+body.reader-ui:is([data-view="idle"], [data-view="ready"]) .dock { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--tabbar) + 8px); }
+body.reader-ui .notes-wrap {
+  position: fixed; inset-inline: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); z-index: 64;
+  max-width: 560px; margin-inline: auto; padding: 12px 14px; border-radius: 20px;
+  background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+body.reader-ui .tabbar ul { background: var(--glass); border-color: var(--glass-line); }
+body.reader-ui .tab-play { color: #161618; }
+
+/* Hidden: they slide away (the page stays still under them). */
+body.reader-ui :is(.place-row, .dock, .tabbar, .notes-wrap) { transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.22s; }
+body.reader-ui.chrome-off .place-row { transform: translateY(calc(-100% - env(safe-area-inset-top) - 16px)); opacity: 0; pointer-events: none; }
+body.reader-ui.chrome-off:not(.sessions-open, .index-open) .tabbar, body.reader-ui.chrome-off .notes-wrap { transform: translateY(calc(100% + 120px)); opacity: 0; pointer-events: none; }
+/* The player hides too; what needs an answer (loading, an error, the microphone's question) stays. */
+body.reader-ui.chrome-off:is([data-view="idle"], [data-view="ready"], [data-view="listening"], [data-view="paused"]) .dock { transform: translateY(calc(100% + 120px)); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { body.reader-ui :is(.place-row, .dock, .tabbar, .notes-wrap) { transition: opacity 0.2s; } }
+
+/* Pages over the reader (sessions, settings, the index) cover it. */
+body.reader-ui :is(.sessions-page, .index-page) { background: var(--blue-deep); }
+
+/* Light: the bars and pages light too (ivory glass, ink, a deeper gold). */
+:root[data-theme="light"] body.reader-ui {
+  --blue: #ece7dc; --blue-lit: #f4f0e8; --blue-deep: #f7f4ee; --white: #1d1b17;
+  --glass: rgb(250 248 243 / 0.86); --glass-line: rgb(29 27 23 / 0.1);
+  --gold: #94691a; --heat: #c4282e;
+  color: #1d1b17;
+}
+:root[data-theme="light"] body.reader-ui :is(.settings-card, .session, .install-steps li) { background: rgb(29 27 23 / 0.04); border-color: rgb(29 27 23 / 0.1); }
+:root[data-theme="light"] body.reader-ui .tab { color: rgb(29 27 23 / 0.62); }
+:root[data-theme="light"] body.reader-ui .tab-play { color: #fff; }
+:root[data-theme="light"] body.reader-ui .hint { color: #1d1b17; }
+:root[data-theme="light"] body.reader-ui :is(.tabbar ul, .place-row, .dock > .view:not([hidden])) { box-shadow: 0 12px 32px -14px rgb(60 45 20 / 0.35); }
+
+/* The mushaf font choices: the name, then the basmala in that font. */
+.font-choice { align-items: flex-start !important; padding-block: 4px; }
+.font-choice input { margin-top: 4px; flex: none; }
+.font-text { display: grid; gap: 2px; min-width: 0; }
+.font-sample { font-size: 24px; line-height: 1.9; color: var(--gold); }
+
+/* ----------------------------------------------------------------------------------------------- Menus, sheets, notes
+   One look for everything that floats: glass (graphite, or ivory in light), a hairline, white or ink text, gold icons.
+   The page's green is kept for what Tilawati heard (the user's choice, 2026-12-14); the app around it is gold. */
+body.reader-ui {
+  --panel-solid: #1c1c1e; --hairline: rgb(255 255 255 / 0.1); --press: rgb(255 255 255 / 0.08);
+  --radius: 22px;
+}
+:root[data-theme="light"] body.reader-ui { --panel-solid: #fbf9f4; --hairline: rgb(29 27 23 / 0.1); --press: rgb(29 27 23 / 0.06); }
+body.reader-ui :is(.more-menu, .check-menu) {
+  background: var(--glass); color: var(--white); border: 1px solid var(--hairline); border-radius: var(--radius);
+  backdrop-filter: saturate(1.6) blur(22px); -webkit-backdrop-filter: saturate(1.6) blur(22px);
+  box-shadow: 0 20px 50px -12px rgb(0 0 0 / 0.55);
+}
+body.reader-ui .more-menu :is(button, a) { color: var(--white); font-weight: 500; border-radius: 14px; }
+body.reader-ui .more-menu :is(button, a):active, body.reader-ui .check-menu :is(button, label):active { background: var(--press); }
+body.reader-ui .check-menu { padding: 10px 14px; }
+body.reader-ui .switch input:checked { background: var(--gold); }
+
+/* Buttons: gold for the main action, a hairline for the others. */
+body.reader-ui .primary-btn { background: var(--gold); color: #17150f; }
+body.reader-ui .secondary-btn, body.reader-ui .session-btn { border-color: var(--hairline); background: var(--press); color: var(--white); }
+body.reader-ui .round-btn { border-color: var(--hairline); background: var(--press); color: var(--white); }
+body.reader-ui .round-main { background: var(--gold); color: #17150f; }
+body.reader-ui .round-btn[aria-pressed="true"] { background: var(--gold); color: #17150f; }
+body.reader-ui .tab[aria-current="page"] { background: rgb(217 180 95 / 0.14); }
+body.reader-ui .beta-pill { background: rgb(217 180 95 / 0.16); color: var(--gold); border: 1px solid rgb(217 180 95 / 0.35); }
+
+/* Sheets and dialogs: a solid panel, rounded, with the same hairline. */
+body.reader-ui :is(.welcome, .experimental-note) { background: var(--panel-solid); color: var(--white); border: 1px solid var(--hairline); border-radius: 24px; box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7); }
+body.reader-ui .install-sheet { background: var(--panel-solid); border: 1px solid var(--hairline); }
+body.reader-ui .install-backdrop { background: rgb(0 0 0 / 0.5); }
+body.reader-ui .welcome-card { border-color: var(--hairline); background: var(--press); }
+body.reader-ui .welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(217 180 95 / 0.1); }
+
+/* The pages over the reader: plain panels on the background, hairline cards. */
+body.reader-ui :is(.settings-card, .session) { background: var(--press); border-color: var(--hairline); border-radius: 18px; }
+body.reader-ui .session-body { border-top-color: var(--hairline); }
+body.reader-ui .index-tabs { background: var(--press); }
+body.reader-ui .index-tabs button[aria-selected="true"] { color: #17150f; }
+body.reader-ui .index-entry:active, body.reader-ui .session-mistake:active { background: var(--press); }
+body.reader-ui .new-session-btn { background: var(--gold); color: #17150f; border: 0; }
+body.reader-ui .notes-close { background: var(--press); }
+:root[data-theme="light"] body.reader-ui .note { color: #1d1b17; }
+/* Menus a little more solid than the bars (they sit over the text), and a switch's track visible when off. */
+body.reader-ui :is(.more-menu, .check-menu) { background: rgb(28 28 30 / 0.94); }
+:root[data-theme="light"] body.reader-ui :is(.more-menu, .check-menu) { background: rgb(251 249 244 / 0.96); }
+body.reader-ui .switch input { background: rgb(255 255 255 / 0.18); }
+:root[data-theme="light"] body.reader-ui .switch input { background: rgb(29 27 23 / 0.16); }
+
+/* ----------------------------------------------------------------------------------------------- The index
+   A sheet: the title in the middle with ✕, tabs as a segmented bar, a search field, the surahs under their juz' in
+   rounded rows (the name, its number and ayahs, its page at the far side); the one being read in gold. */
+body.reader-ui .index-page { background: var(--blue-deep); gap: 14px; padding-inline: 16px; }
+body.reader-ui .index-head { position: relative; justify-content: center; min-height: 48px; }
+body.reader-ui .index-head h2 { font-size: 20px; font-weight: 700; color: var(--gold); }
+body.reader-ui #btn-index-close { position: absolute; inset-inline-end: 0; width: 44px; height: 44px; color: var(--gold); }
+body.reader-ui .index-tabs { gap: 4px; padding: 4px; border-radius: 16px; background: var(--press); }
+body.reader-ui .index-tabs button { height: 40px; border-radius: 12px; color: var(--white); opacity: 0.75; font-weight: 600; }
+body.reader-ui .index-tabs button[aria-selected="true"] { background: rgb(217 180 95 / 0.18); color: var(--gold); opacity: 1; }
+.index-search { display: none; }
+body.reader-ui .index-search {
+  display: block; width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: 14px; outline: none;
+  background: var(--press); color: var(--white); font: 500 16px var(--sans);
+}
+body.reader-ui .index-search::placeholder { color: var(--white); opacity: 0.45; }
+body.reader-ui .index-search[hidden] { display: none; }
+body.reader-ui .index-hint { text-align: center; }
+body.reader-ui .index-list { gap: 0; padding-inline: 2px; }
+body.reader-ui .index-group { margin: 18px 6px 8px; font-size: 15px; font-weight: 700; color: var(--gold); }
+body.reader-ui .index-list > li:first-child.index-group { margin-top: 4px; }
+body.reader-ui .index-list > li:not(.index-group) + li:not(.index-group) { margin-top: 6px; }
+body.reader-ui .index-entry {
+  grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; min-height: 64px; padding: 10px 16px;
+  border: 0; border-radius: 18px; background: var(--press); color: var(--white);
+}
+body.reader-ui .index-entry:active { background: rgb(217 180 95 / 0.12); }
+body.reader-ui .index-list[data-showing="surahs"] .index-num { display: none; }
+body.reader-ui .index-num { min-width: 22px; font-size: 14px; font-weight: 600; opacity: 0.6; }
+.index-text { display: grid; min-width: 0; gap: 2px; }
+body.reader-ui .index-list[data-showing="surahs"] .index-label { font: 650 18px/1.5 var(--sans); color: var(--white); }
+body.reader-ui .index-label { color: var(--white); }
+body.reader-ui .index-detail { font-size: 13px; opacity: 0.6; }
+.index-page-num { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+body.reader-ui .index-entry[aria-current="true"] { background: rgb(217 180 95 / 0.12); }
+body.reader-ui .index-entry[aria-current="true"] .index-page-num { background: var(--gold); color: #17150f; }
+
+/* ----------------------------------------------------------------------------------------------- Settings, sessions
+   A large title; each card a rounded group with its name above it, quiet. */
+body.reader-ui .sessions-head h2 { font-size: 32px; font-weight: 800; }
+body.reader-ui .settings-card { gap: 12px; padding: 16px 18px; border: 0; }
+body.reader-ui .settings-card h3 { font-size: 14px; font-weight: 600; color: var(--white); opacity: 0.55; }
+body.reader-ui details.settings-card > summary h3 { font-size: 16px; opacity: 1; }
+body.reader-ui .settings-card label.check { min-height: 40px; }
+body.reader-ui .settings-card label.check + label.check { border-top: 1px solid var(--hairline); padding-top: 8px; }
+body.reader-ui .settings-hint { opacity: 0.6; }
+body.reader-ui .index-list[data-showing="surahs"] .index-entry { grid-template-columns: minmax(0, 1fr) auto; }
+body.reader-ui .index-page-num { justify-self: end; width: 40px; }
+body.reader-ui .index-list { scrollbar-width: none; }
+body.reader-ui .index-list::-webkit-scrollbar { display: none; }

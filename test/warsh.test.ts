@@ -50,14 +50,14 @@ describe("the Warsh mushaf", () => {
     expect(page.FONT).toBe('"Amiri Quran"');
     expect(page.FONT_FILE).toBeNull(); // the app's own (@fontsource), nothing more to download
     expect(page.BASMALA).toBe(data("quran.json")[0].text_uthmani);
-    expect(readFileSync(path.join(__dirname, "../src/tilawa-demo/mushaf/page.ts"), "utf8")).toContain("g.fillText(forFont(BASMALA),"); // its wasl alifs as ٱ, as the text's
+    expect(readFileSync(path.join(__dirname, "../src/tilawa-demo/mushaf/page.ts"), "utf8")).toContain("g.fillText(shape(forFont(BASMALA)),"); // its wasl alifs as ٱ, as the text's
   });
 
   it("ends an ayah with ۝ and its number, the header and the page number in the same font, as Hafs", async () => {
     const page = await warsh<typeof import("../src/tilawa-demo/mushaf/page")>("../src/tilawa-demo/mushaf/page");
     expect(page.ayahEnd(17)).toBe("۝١٧");
     expect(page.HEAD_FONT).toBe('"Amiri Quran"');
-    expect(page.HEAD_FONT_FILE).toBeNull();
+    expect(page.FONT_FILE).toBeNull(); // the header in the page's own font, nothing more to load
   });
 
   it("numbers al-Fatiha as the Warsh mushaf: the basmala unnumbered, then 1 to 7 (the engine counts the basmala as 1:1)", async () => {

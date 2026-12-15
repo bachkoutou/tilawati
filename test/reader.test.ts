@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { PALETTES, setPageStyle, wordInk, type Lights, type Word } from "../src/tilawa-demo/mushaf/page";
+
+const lights = (over: Partial<Lights> = {}): Lights => ({ said: new Set(), marks: new Set(), pasts: new Set(), warns: new Set(), pastWarns: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, hidden: false, revealed: new Set(), ...over });
+const word: Word = { k: "37:3:1", a: "37:3", text: "ذكرا", x0: 0, x1: 10, y: 0, end: false };
+
+describe("the reader's words (the user, 2026-12-14: the green of what was read stays)", () => {
+  it("are green once recited, the ayahs of a take that ended included; the others in the page's ink", () => {
+    setPageStyle({ bare: true, dark: true, h: 2000 });
+    expect(wordInk(lights(), word)).toBe(PALETTES.dark.INK);
+    expect(wordInk(lights({ lits: new Set(["37:3"]) }), word)).toBe(PALETTES.dark.COBALT);
+    expect(wordInk(lights({ said: new Set(["37:3:1"]) }), word)).toBe(PALETTES.dark.COBALT);
+    expect(wordInk(lights({ current: "37:3:1" }), word)).toBe(PALETTES.dark.COBALT);
+  });
+});
+
+describe("the 1405 print page by page (the user's request, 2026-12-14)", () => {
+  it("writes a page's words by their glyph codes in the page's font, measured in it; without codes, in the text's font", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const fonts: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function () {
+      const c = { font: "", measureText: (t: string) => { fonts.push(c.font); return { width: t.length * 40 }; } };
+      return c as unknown as CanvasRenderingContext2D;
+    });
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    const ayah = { surah: 2, ayah: 6, index: 12, words: ["إِنَّ", "ٱلَّذِينَ"], name: "البقرة" };
+    const lay = page.layoutPage(3, [{ ...ayah, glyphs: ["ﭑ", "ﭒ", "ﭓ"], glyphFont: "QCF_P003" }], ["", ""]);
+    expect(lay.wf).toBe('"QCF_P003"');
+    expect([...lay.words.values()].map((w) => w.text)).toEqual(["ﭑ", "ﭒ", "ﭓ"]); // the end's code last
+    expect(fonts.some((f) => f.includes("QCF_P003"))).toBe(true);
+    const plain = page.layoutPage(3, [{ ...ayah, glyphs: ["ﭑ"], glyphFont: "QCF_P003" }], ["", ""]); // codes that don't match
+    expect(plain.wf).toBe(page.FONT);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("the reader's page (the user's report, 2026-12-14: page 20's last line ran into the page number)", () => {
+  it("leaves the last line's marks room above the page's bottom edge", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setPageStyle({ bare: true, dark: true, h: 2000 });
+    const lay = page.layoutPage(20, null, ["", ""]);
+    const last = lay.lines[lay.lines.length - 1];
+    expect(lay.h - last.y).toBeGreaterThanOrEqual(1.4 * lay.f);
+  });
+});
+
+describe("the 1405 print's fallback (review, 2026-12-14)", () => {
+  it("writes what has no glyph codes (the basmala, a page whose font failed) as the King Fahd font needs", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setFont("qcf1");
+    expect(page.shape("۟")).toBe("۠");
+    page.setFont("amiri");
+    expect(page.shape("۟")).toBe("۟");
+  });
+});

@@ -90,6 +90,16 @@ describe("offline", () => {
     expect(swFiles(["index.html", "quran.json", "warsh/quran.json", "warsh/fonts/s.woff2", "qalun/quran.json", "site/index.html"])).toEqual(["/", "/index.html", "/quran.json"]);
   });
 
+  it("leaves the 1405 print's page fonts (46 MB) out of the install, and keeps each page's when it is first shown", async () => {
+    expect(swFiles(["index.html", "qcf/v1/p3.woff2", "qcf/v1-codes.json"])).toEqual(["/", "/index.html"]);
+    const caches = fakeCaches();
+    const v1 = worker("v1", ["/"], caches);
+    await v1.lifecycle("install");
+    expect(await v1.request("https://app.test/qcf/v1/p3.woff2")).toBe("v1 /qcf/v1/p3.woff2");
+    v1.net.online = false;
+    expect(await v1.request("https://app.test/qcf/v1/p3.woff2")).toBe("v1 /qcf/v1/p3.woff2");
+  });
+
   it("keeps Warsh's files the first time Warsh is opened, then serves them offline, across new versions", async () => {
     const caches = fakeCaches();
     const v1 = worker("v1", ["/"], caches);

@@ -13,6 +13,8 @@ import type { LoadProgress, Microphone, Tilawa } from "@tilawa/core/web";
 import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
+import { createReader, type Reader } from "./reader";
+import { appQuranFont, chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -94,15 +96,37 @@ const panelOf = (v: View) => (v === "paused" ? "listening" : v);
 let field: Pick<Field, "index" | "survey" | "search" | "lock" | "progress" | "lit"> | null = null;
 let mushaf: Mushaf | null = null;
 let example: { start(): void; stop(): void } | null = null;
+/** Experiment (the reader, 2026-12-14): the mushaf full screen, sliding page by page, light or dark, the app's bars
+ * shown by a tap. `?book` shows the book instead. */
+const READER = !params.has("book");
+let reader: Reader | null = null;
+/** The theme to show: the setting, or the phone's when it is "auto". */
+const darkTheme = (theme = loadSettings().theme) => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+function applyTheme() {
+  const dark = darkTheme();
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  reader?.restyle(dark);
+}
+if (READER) {
+  document.body.classList.add("reader-ui", "chrome-off");
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+}
+/** The reader's bars: shown by a tap, hidden by the next one, by sliding the pages, and once a recitation starts. */
+function chrome(on: boolean) { if (READER) document.body.classList.toggle("chrome-off", !on); }
 if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
-  void createMushaf($("stage")).then((m) => {
+  void (READER ? createReader($("stage"), darkTheme()).then((r) => {
+    reader = r;
+    r.onTap = () => chrome(document.body.classList.contains("chrome-off"));
+    return r as Mushaf;
+  }) : createMushaf($("stage"))).then((m) => {
     field = mushaf = m;
     if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
     example = createMushafExample(m, { status: $("example-status"), note: $("example-note") });
     // Turning pages by hand: every page gets its text. (The example no longer plays on the mushaf: the first launch
     // rests on al-Fatiha, 2026-12-13; pausing it would start it 15 s later.)
-    m.onUser = () => void loadQuran().then((q) => m.setText(q), () => {});
+    m.onUser = () => { if (READER) chrome(false); void loadQuran().then((q) => m.setText(q), () => {}); };
     syncStage(realView);
     applyHifz();
   }, (e) => {
@@ -191,6 +215,11 @@ function render(next: View) {
   for (const v of VIEWS) if (v === panelOf(v)) $(`view-${v}`).hidden = v !== panelFor(next, standIn);
   $("recitation").hidden = view !== "listening" && view !== "paused" && view !== "ready";
   if (view === "listening" || view === "paused") setPaused(document, view === "paused");
+  // The reader: a recitation starts full screen; a pause brings the bars back (its player).
+  if (view !== document.body.dataset.view) {
+    if (view === "listening") chrome(false);
+    else if (view === "paused" || view === "loading" || view === "mic-error" || view === "load-error") chrome(true);
+  }
   document.body.dataset.view = view;
   closeCheckMenu(document);
   applyHifz();
@@ -1441,7 +1470,7 @@ function openIndex() {
   void indexPromise.then((idx) => renderIndex(pageEl, idx, (e) => {
     closeIndex();
     startFresh(null, e.index); // inside the tap: iOS opens the microphone
-  }), console.error);
+  }, "surahs", reader?.current), console.error);
 }
 function closeIndex() {
   $("index-page").hidden = true;
@@ -1570,6 +1599,71 @@ $("btn-diag-clear").addEventListener("click", () => {
   renderDiagnostics();
 });
 renderDiagnostics();
+
+// Experiment (the reader): light, dark, or as the phone.
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
+  r.checked = r.value === settings.theme;
+  r.addEventListener("change", () => {
+    if (r.value !== "auto" && r.value !== "light" && r.value !== "dark") return;
+    settings.theme = r.value;
+    saveSettings(settings);
+    applyTheme();
+  });
+}
+
+// Experiment: the mushaf's font, each shown in a sample (the basmala). Applied by loading the page again (as the
+// language): never during a recitation. The samples' files load when Settings opens.
+{
+  const list = $("font-list");
+  const current = fontFor(storedFont(), RIWAYAH).id;
+  for (const f of FONTS) {
+    if (f.hafsOnly && RIWAYAH !== "hafs") continue;
+    const label = document.createElement("label");
+    label.className = "check font-choice";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = "font"; input.value = f.id; input.checked = f.id === current;
+    const text = document.createElement("span");
+    text.className = "font-text";
+    const name = document.createElement("span");
+    name.textContent = t(...f.name);
+    const sample = document.createElement("span");
+    sample.className = "font-sample"; sample.lang = "ar"; sample.dir = "rtl";
+    sample.style.fontFamily = `"${f.family}", serif`;
+    sample.textContent = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+    // The print page by page: offered only where its files are served (tools/fetch-qcf.py before the build).
+    if (f.perPage && f.id !== current) {
+      label.hidden = true;
+      void fetch("/qcf/v1-codes.json", { method: "HEAD" }).then((r) => { label.hidden = !r.ok || !(r.headers.get("content-type") ?? "").includes("json"); }, () => {});
+    }
+    // Its sample is al-Fatiha's first ayah as page 1 prints it (its codes, its font).
+    if (f.perPage) $("menu-settings").addEventListener("click", () => void fetch("/qcf/v1-codes.json").then((r) => (r.ok ? r.json() : null)).then((codes: Record<string, string[]> | null) => {
+      const first = codes?.["1:1"];
+      if (!first) return;
+      const { family, url } = pageFont(1);
+      if (![...document.fonts].some((x) => x.family.includes(family))) document.fonts.add(new FontFace(family, `url(${url})`));
+      sample.style.fontFamily = family; // one word: no quotes needed
+      sample.style.fontSize = "32px"; // its glyphs are drawn small
+      sample.textContent = first.join(" ");
+    }, () => {}), { once: true });
+    text.append(name, sample);
+    label.append(input, text);
+    list.append(label);
+    input.addEventListener("change", () => {
+      if (take || starting || switching) {
+        for (const o of list.querySelectorAll<HTMLInputElement>("input")) o.checked = o.value === current;
+        $("font-note").hidden = false;
+        return;
+      }
+      chooseFont(f.id);
+      if (f.id !== current) location.reload();
+    });
+  }
+  $("menu-settings").addEventListener("click", () => { for (const f of FONTS) registerQuranFont(f); });
+  // The Quran in the app's own text (the notes, the index) in the same font as the mushaf.
+  const chosen = fontFor(storedFont(), RIWAYAH);
+  const css = appQuranFont(chosen);
+  if (css) { registerQuranFont(chosen); document.documentElement.style.setProperty("--quran", css); }
+}
 
 // Tilawati: the interface's language. Applied by loading the page again: never during a recitation.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="lang"]')) {

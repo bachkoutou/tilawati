@@ -25,7 +25,7 @@ const ALLOWED: Record<string, string[]> = {
   "src/sessions-ui.ts": ["٠١٢٣٤٥٦٧٨٩", " س ", " د", "تنبيه واحد", "تنبيهان", "تنبيهات", "تنبيهًا", "تنبيه", "بلا أخطاء", "خطأ واحد", "خطآن", "أخطاء", "خطأً", "خطأ"],
   "src/tilawa-demo/example.ts": ["٠١٢٣٤٥٦٧٨٩", "۝"],
   "src/player.ts": ["٠١٢٣٤٥٦٧٨٩"],
-  "src/mushaf-index.ts": ["، ", "٠١٢٣٤٥٦٧٨٩"],
+  "src/mushaf-index.ts": ["، ", "٠١٢٣٤٥٦٧٨٩", "ا"], // and the search's plain alif (the hamza'd and wasl alifs found as it)
   "src/tilawa-demo/field.ts": ["، ", " كلمة"],
   "src/tilawa-demo/main.ts": [
     "الميكروفون محجوب.", "لم نجد ميكروفونًا.", "وصّل ميكروفونًا، أو أغلق التطبيقات التي قد تستخدمه، ثم حاول مرة أخرى.",
@@ -34,6 +34,8 @@ const ALLOWED: Record<string, string[]> = {
     "المتصفحات تسمح بالميكروفون في الصفحات الآمنة (https) فقط. افتح التطبيق من عنوانه الآمن (https).",
   ],
   "src/tilawa-demo/mushaf.ts": ["بسم", "١", "سورة ", "الجزء "], // the mushaf page's header (and a digit for its font)
+  "src/tilawa-demo/reader.ts": ["بسم", "سورة ", "الجزء "], // the reader's page header, as the mushaf's
+  "src/quran-font.ts": ["أميري", "مجمع الملك فهد (حفص)", "مي قرآن (me_quran)"], // the fonts' names, given to t() in Settings (main.ts)
 };
 
 describe("Arabic texts outside t()", () => {
