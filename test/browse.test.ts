@@ -22,3 +22,12 @@ describe("▶ from reading mode", () => {
     expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "paused", active: "s2", latest: "s1", pausedAt: 40 })).toEqual({ fresh: false, session: "s2", at: 40, afterPause: true });
   });
 });
+
+describe("the index's hint", async () => {
+  const { readFileSync } = await import("node:fs");
+  it("says a place is opened to read, and ▶ recites from the page shown", () => {
+    expect(readFileSync("index.html", "utf8")).toMatch(/data-i18n="index-hint">اختر موضعًا لتقرأه، ثم ▶ لتتلو من الصفحة المعروضة\./);
+    const i18n = readFileSync("src/i18n-html.ts", "utf8");
+    expect(i18n).toMatch(/"index-hint": \{ en: "Choose a place to read it; ▶ then recites from the page shown\."/);
+  });
+});
