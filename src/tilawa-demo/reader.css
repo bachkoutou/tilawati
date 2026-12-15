@@ -33,6 +33,18 @@ html:has(body.reader-ui) { background: var(--page-bg); }
   display: grid; grid-template-rows: 36px minmax(0, 1fr) calc(32px + env(safe-area-inset-bottom)); justify-items: center; align-items: center;
   contain: strict;
 }
+/* Which side of the open mushaf the page is on (the user's idea, 2026-12-15): two hairlines at its outer edge, as the
+   edges of the leaves under it: an odd page is a right-hand page, an even one a left-hand page. */
+.reader-page { position: relative; --edge: rgb(22 19 14 / 0.22); }
+:root[data-theme="dark"] .reader-page { --edge: rgb(241 236 224 / 0.2); }
+.reader-page::after {
+  content: ""; position: absolute; top: 48px; bottom: calc(40px + env(safe-area-inset-bottom)); width: 4px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+.reader-page[data-side="right"]::after { right: 2px; background: linear-gradient(to left, var(--edge) 0 1px, transparent 1px 3px, var(--edge) 3px 4px); }
+.reader-page[data-side="left"]::after { left: 2px; background: linear-gradient(to right, var(--edge) 0 1px, transparent 1px 3px, var(--edge) 3px 4px); }
 .reader-head {
   grid-row: 1; width: var(--page-w, 100%); display: flex; justify-content: space-between; align-items: center;
   padding-inline: 14px; color: var(--page-muted); font: 500 14px/1 "IBM Plex Sans Arabic", var(--sans);
@@ -165,8 +177,10 @@ body.reader-ui .notes-close { background: var(--press); }
 /* Menus a little more solid than the bars (they sit over the text), and a switch's track visible when off. */
 body.reader-ui :is(.more-menu, .check-menu) { background: rgb(28 28 30 / 0.94); }
 :root[data-theme="light"] body.reader-ui :is(.more-menu, .check-menu) { background: rgb(251 249 244 / 0.96); }
-body.reader-ui .switch input { background: rgb(255 255 255 / 0.18); }
-:root[data-theme="light"] body.reader-ui .switch input { background: rgb(29 27 23 / 0.16); }
+body.reader-ui .switch input:not(:checked) { background: rgb(255 255 255 / 0.18); }
+:root[data-theme="light"] body.reader-ui .switch input:not(:checked) { background: rgb(29 27 23 / 0.16); }
+/* The eraser, tapped once: red until the second tap (the reader's button look would hide it). */
+body.reader-ui .erase-btn[data-armed] { background: #b3261e; border-color: #b3261e; color: #fff; }
 
 /* ----------------------------------------------------------------------------------------------- The index
    A sheet: the title in the middle with ✕, tabs as a segmented bar, a search field, the surahs under their juz' in
