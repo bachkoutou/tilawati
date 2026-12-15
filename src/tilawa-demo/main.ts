@@ -14,6 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
+import { createAutoHide } from "./auto-hide";
 import { appQuranFont, chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
@@ -112,8 +113,26 @@ if (READER) {
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 }
-/** The reader's bars: shown by a tap, hidden by the next one, by sliding the pages, and once a recitation starts. */
-function chrome(on: boolean) { if (READER) document.body.classList.toggle("chrome-off", !on); }
+/** A menu, sheet or popover open over the reader: the bars stay while it is. */
+function menuOpen(): boolean {
+  if (document.body.matches(".check-open, .index-open, .sessions-open")) return true;
+  if (document.getElementById("notes-wrap")?.hidden === false) return true; // the notes being read (review)
+  if (document.querySelector(".more-menu:not([hidden])")) return true;
+  try { return !!document.querySelector(":popover-open"); } catch { return false; } // older Safari: no :popover-open
+}
+// While reciting, the bars hide by themselves 10 s after they were shown or touched (the user's request, 2026-12-15).
+const autoHide = createAutoHide(10_000, () => READER && document.body.dataset.view === "listening", menuOpen, () => chrome(false));
+/** The reader's bars: shown by a tap, hidden by the next one, by sliding the pages, once a recitation starts, and
+ * 10 s after being shown while it goes on. */
+function chrome(on: boolean) {
+  if (!READER) return;
+  document.body.classList.toggle("chrome-off", !on);
+  if (on) autoHide.arm(); else autoHide.cancel();
+}
+if (READER) document.addEventListener("pointerdown", (e) => {
+  // A touch on the bars or what opens from them: 10 s again.
+  if (!document.body.classList.contains("chrome-off") && (e.target as Element | null)?.closest?.(".dock, .place-row, .tabbar, .notes-wrap, .check-menu, .more-menu")) autoHide.arm();
+}, { capture: true, passive: true });
 if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
   void (READER ? createReader($("stage"), darkTheme()).then((r) => {

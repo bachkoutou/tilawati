@@ -52,6 +52,10 @@ let AYAH = COBALT;
 export type PageStyle = { bare: boolean; dark: boolean; h: number };
 let style: PageStyle = { bare: false, dark: false, h: PH };
 export const pageStyle = (): PageStyle => style;
+/** The green under a finished take's ayahs: lighter on the reader's pages (calmer, the user's yes, 2026-12-15). */
+export const litMarker = (): number => (style.bare ? (style.dark ? 0.14 : 0.08) : 0.15);
+/** Its green: on the dark reader's black, the dark palette's lighter one (the book's would not show). */
+export const litTint = (): string => (style.bare && style.dark ? "52, 185, 143" : "11, 107, 82");
 export const PALETTES = {
   book: { INK: "#1f1a12", COBALT: "#0b6b52", GOLD: "#b48632", GOLD_LIGHT: "#dcbc75", PAPER: "#f5edd9", AYAH: "#0b6b52" },
   light: { INK: "#16130e", COBALT: "#0b6b52", GOLD: "#a67a22", GOLD_LIGHT: "#d8b464", PAPER: "#fcfaf4", AYAH: "#a67a22" },
@@ -654,7 +658,7 @@ export class PageArt {
     // Each word's look: its ink, and the marker under it (a finished take's ayahs, an ayah lighting up on a lock).
     const looks = new Map<Word, { ink: string; marker: number; hover: boolean }>();
     for (const w of lay.words.values()) {
-      let marker = l.lits.has(w.a) ? 0.15 : 0;
+      let marker = l.lits.has(w.a) ? litMarker() : 0;
       const start = l.glows.get(w.a);
       if (start !== undefined) {
         const word = Number(w.k.split(":")[2]);
@@ -731,8 +735,8 @@ export class PageArt {
     for (const [w, look] of touching) {
       if (look.marker > 0.002) {
         const [x, y, bw, bh] = box(w, 0.2, 0.62, 0.42);
-        g.fillStyle = `rgba(11, 107, 82, ${look.marker})`;
-        g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.14); g.fill();
+        g.fillStyle = `rgba(${litTint()}, ${look.marker})`;
+        g.beginPath(); g.roundRect(x, y, bw, bh, f * (style.bare ? 0.3 : 0.14)); g.fill();
       }
       // Tilawati: a word flagged as a mistake gets a red background, from the moment it is suspected.
       if ((l.marks.has(w.k) || l.pasts.has(w.k)) && w.k !== l.current) {

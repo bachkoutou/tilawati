@@ -73,3 +73,43 @@ describe("the screen's height is forced only for iOS's own glitch (review, 2026-
     expect(forcedHeight(true, 1024, 1366, false, 900)).toBeNull(); // an iPad window
   });
 });
+
+describe("the reader's light mode (the user's report, 2026-12-15)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("lets a switch that is on show its gold (the track's colour is for one that is off)", () => {
+    expect(css).toMatch(/:root\[data-theme="light"\] body\.reader-ui \.switch input:not\(:checked\)/);
+    expect(css).not.toMatch(/:root\[data-theme="light"\] body\.reader-ui \.switch input \{/);
+  });
+  it("turns the eraser red once tapped, over the reader's own button look", () => {
+    expect(css).toMatch(/body\.reader-ui \.erase-btn\[data-armed\] \{[^}]*#b3261e/);
+  });
+  it("marks a right-hand page (odd) at its right edge and a left-hand one at its left", () => {
+    expect(css).toMatch(/\.reader-page\[data-side="right"\]::after/);
+    expect(css).toMatch(/\.reader-page\[data-side="left"\]::after/);
+    expect(readFileSync("src/tilawa-demo/reader.ts", "utf8")).toMatch(/s\.dataset\.side = p % 2 \? "right" : "left"/);
+  });
+});
+
+describe("the green under what was read, softer on the reader (the user's yes, 2026-12-15)", () => {
+  it("is lighter on the reader's pages than in the book", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setPageStyle({ bare: true, dark: false, h: 2000 });
+    expect(page.litMarker()).toBe(0.08);
+    expect(page.litTint()).toBe("11, 107, 82");
+    page.setPageStyle({ bare: true, dark: true, h: 2000 }); // on black: the dark palette's lighter green (review)
+    expect(page.litTint()).toBe("52, 185, 143");
+    expect(page.litMarker()).toBe(0.14);
+    page.setPageStyle({ bare: false, dark: false, h: 1414 });
+    expect(page.litMarker()).toBe(0.15);
+  });
+});
+
+describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("draws the paused microphone as an outline and the menus with hairlines between rows", () => {
+    expect(css).toMatch(/\[data-view="paused"\] \.live-mic \{[^}]*background: none/);
+    expect(css).toMatch(/\.check-menu \.switch \+ \.switch \{ border-top: 1px solid var\(--hairline\)/);
+  });
+});

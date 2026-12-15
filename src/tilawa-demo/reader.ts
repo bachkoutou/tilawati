@@ -126,6 +126,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     const s = document.createElement("div");
     s.className = "reader-page";
     s.dataset.page = String(p);
+    s.dataset.side = p % 2 ? "right" : "left"; // the open mushaf: odd pages on the right
     const head = document.createElement("div");
     head.className = "reader-head";
     head.setAttribute("aria-hidden", "true");
