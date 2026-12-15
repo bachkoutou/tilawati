@@ -14,6 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
+import { playFrom } from "./browse";
 import { createAutoHide } from "./auto-hide";
 import { appQuranFont, chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
@@ -33,7 +34,7 @@ import { DEFAULT_ASSET_BASE } from "../asset-base";
 import { useModelFor } from "../warsh-model";
 import { enterPocket, type Pocket } from "../pocket";
 import { clearNotes, panelFor, readingMode, refreshNotes, setPaused, shownView, toggleNotes } from "../player";
-import { buildIndex, renderIndex, type MushafIndex } from "../mushaf-index";
+import { buildIndex, renderIndex, type IndexEntry, type MushafIndex } from "../mushaf-index";
 import { buildReport, clearReports, fullReport, loadReports, saveReport } from "../diagnostics";
 import { decodeEarly, HarakatWatch, parseReference, type Reference } from "../harakat";
 import { riwayahCheckWanted, RiwayahWatch, type Form } from "../riwayah-check";
@@ -96,6 +97,8 @@ const panelOf = (v: View) => (v === "paused" ? "listening" : v);
 // plays on it until a take starts.
 let field: Pick<Field, "index" | "survey" | "search" | "lock" | "progress" | "lit"> | null = null;
 let mushaf: Mushaf | null = null;
+/** The mushaf being made (a place chosen in the index before it's ready waits for it, review 2026-12-15). */
+let mushafMade: Promise<Mushaf> | null = null;
 let example: { start(): void; stop(): void } | null = null;
 /** Experiment (the reader, 2026-12-14): the mushaf full screen, sliding page by page, light or dark, the app's bars
  * shown by a tap. `?book` shows the book instead. */
@@ -135,11 +138,13 @@ if (READER) document.addEventListener("pointerdown", (e) => {
 }, { capture: true, passive: true });
 if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
-  void (READER ? createReader($("stage"), darkTheme()).then((r) => {
+  const made = READER ? createReader($("stage"), darkTheme()).then((r) => {
     reader = r;
     r.onTap = () => chrome(document.body.classList.contains("chrome-off"));
     return r as Mushaf;
-  }) : createMushaf($("stage"))).then((m) => {
+  }) : createMushaf($("stage"));
+  mushafMade = made;
+  void made.then((m) => {
     field = mushaf = m;
     if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
     example = createMushafExample(m, { status: $("example-status"), note: $("example-note") });
@@ -570,6 +575,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
+    browseAt = null; // reciting now (a start that failed keeps the place chosen, review 2026-12-15)
     show("listening");
   } catch (e) {
     prepared?.release();
@@ -1477,7 +1483,28 @@ $("btn-pocket").addEventListener("click", () => {
   t.pocket = enterPocket(document.body, { onExit: () => (t.pocket = null) });
 });
 // Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the bar (it covers the bar, so no tab is marked). A place chosen
-// starts a new session there (a recitation under way is saved first).
+// opens there in reading mode (a recitation under way is saved and ended first); ▶ then recites from it (browse.ts).
+/** The place chosen in the index, while reading on from it. */
+let browseAt: { index: number; surah: number; ayah: number; page: number } | null = null;
+async function readAt(e: IndexEntry) {
+  if (starting || switching) return;
+  if (take) {
+    switching = true;
+    try {
+      await stop(true);
+    } finally {
+      switching = false;
+    }
+  }
+  // Not made yet (a slow first load): opened once it is, so ▶ doesn't take its first page for a swipe (review).
+  const m = mushaf ?? (await mushafMade?.catch(() => null)) ?? null;
+  if (starting || take) return; // a recitation began meanwhile
+  browseAt = { index: e.index, surah: e.surah, ayah: e.ayah, page: m?.page(e.index) ?? e.page }; // as the reader numbers its pages
+  openedFirst = true; // a first launch's al-Fatiha gives way to the place chosen
+  closePages();
+  show(homeView());
+  m?.open(e.index);
+}
 let indexPromise: Promise<MushafIndex> | null = null;
 function openIndex() {
   closeMenu();
@@ -1488,7 +1515,7 @@ function openIndex() {
   document.body.classList.add("index-open");
   void indexPromise.then((idx) => renderIndex(pageEl, idx, (e) => {
     closeIndex();
-    startFresh(null, e.index); // inside the tap: iOS opens the microphone
+    void readAt(e);
   }, "surahs", reader?.current), console.error);
 }
 function closeIndex() {
@@ -1865,6 +1892,7 @@ async function review(id: string, m: SavedMistake) {
   }
   activeSessionId = id; // ▶ then continues this session
   reviewAt = { ...m, session: id };
+  browseAt = null;
   closePages();
   show("ready");
 }
@@ -1881,7 +1909,8 @@ function previewSession() {
   if (!latest) return;
   // The mistake opened from the list, while the session still has it (it may have been erased or deleted since).
   const at = reviewAt?.session === latest.id && [...latest.mistakes, ...latest.warnings].some((x) => x.surah === reviewAt!.surah && x.ayah === reviewAt!.ayah && x.word === reviewAt!.word) ? reviewAt : null;
-  const here = at ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
+  const browsed = at ? null : browseAt;
+  const here = at ?? browsed ?? latest.last ?? (() => { const [s, a] = (latest.ayahs.at(-1) ?? "1:1").split(":").map(Number); return { surah: s, ayah: a }; })();
   void loadQuran().then((q) => {
     if (document.body.dataset.view !== "ready") return;
     const place = `${surahLabel(q.get(ayahKey(here.surah, here.ayah)), here.surah)} ${ayahKey(here.surah, ayahNumber(here.surah, here.ayah))}`;
@@ -1892,7 +1921,10 @@ function previewSession() {
     m.setText(q);
     m.past(latest.mistakes.map(wordKey), latest.warnings.map(wordKey));
     const first = m.index(here.surah, here.ayah);
-    m.lit([first, ...latest.ayahs.map((k) => { const [s, a] = k.split(":").map(Number); return m.index(s, a); }).filter((i) => i !== first)]);
+    const ayahs = latest.ayahs.map((k) => { const [s, a] = k.split(":").map(Number); return m.index(s, a); });
+    // Read on from a place chosen in the index: the session's green stays, the page stays where the reader is.
+    if (browsed) return m.lit(ayahs, false);
+    m.lit([first, ...ayahs.filter((i) => i !== first)]);
   }, () => {});
 }
 
@@ -1945,14 +1977,16 @@ function markTab() {
   }
 }
 
-// ▶ continues the session just recited, or the latest one; on a first launch it starts one.
+// ▶ recites from the place chosen in the index, or continues the session just recited, or the latest one; on a first
+// launch it starts one (browse.ts).
 $("tab-play").addEventListener("click", () => {
   closeMenu();
+  const view = document.body.dataset.view ?? "";
+  const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current) } : null;
+  const play = playFrom({ browseAt: browseAt?.index ?? null, browsePage: browseAt?.page ?? null, inView, view, active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
+  if (play.fresh) return startFresh(null, play.at); // inside the tap: iOS opens the microphone
   closePages();
-  const id = (activeSessionId && getSession(activeSessionId) ? activeSessionId : loadSessions()[0]?.id) ?? null;
-  // Paused on this session: continuing it, as the player's ▶ does (nothing moves).
-  const afterPause = document.body.dataset.view === "paused" && id !== null && id === activeSessionId;
-  void start(undefined, undefined, id, afterPause ? lastStart.at ?? null : null, afterPause); // inside the tap: iOS opens the microphone
+  void start(undefined, undefined, play.session, play.at, play.afterPause); // inside the tap: iOS opens the microphone
 });
 // «جلسة جديدة», at the top of the sessions page, starts a new session at once, straight on the mushaf: Tilawa finds
 // the place from the recitation.

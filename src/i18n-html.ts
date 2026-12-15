@@ -45,7 +45,7 @@ export const HTML_TEXTS: Record<string, { en: string; fr: string }> = {
   "index-surahs": { en: "Surahs", fr: "Sourates" },
   "index-juz": { en: "Juz'", fr: "Juz'" },
   "index-athman": { en: "Athman", fr: "Athman" },
-  "index-hint": { en: "Choose a place to start a new session from.", fr: "Choisissez un passage pour y commencer une nouvelle séance." },
+  "index-hint": { en: "Choose a place to read it; ▶ then recites from the page shown.", fr: "Choisissez un passage pour le lire ; ▶ récite ensuite depuis la page affichée." },
   "erase": { en: "Clear this session's mistakes", fr: "Effacer les erreurs de la séance" },
   "hifz-label": { en: "Hifz mode: hide the words until you recite them", fr: "Mode hifz : masquer les mots jusqu'à ce que vous les récitiez" },
   "hifz": { en: "Hifz mode", fr: "Mode hifz" },

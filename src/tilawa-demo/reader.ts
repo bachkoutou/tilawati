@@ -30,6 +30,8 @@ export interface Reader extends Mushaf {
   readonly current: number;
   /** Goes to a page (1-based). */
   go(page: number): void;
+  /** A page's first ayah (mushaf order). */
+  firstOf(page: number): number;
 }
 
 const PAGES = 604;
@@ -371,6 +373,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     page: pageOf,
     get current() { return at; },
     go(p) { void go(p); },
+    firstOf: (p) => data.pages[Math.max(0, Math.min(data.pages.length - 1, p - 1))],
     onTap: null,
     restyle(d) {
       const s = pageStyle();

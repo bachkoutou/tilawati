@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { playFrom } from "../src/tilawa-demo/browse";
+
+// The user, 2026-12-15: a place chosen in the index opens it in reading mode (it no longer starts a recitation);
+// ▶ then recites from there, as a new session.
+describe("▶ from reading mode", () => {
+  it("starts a new session at the place chosen in the index", () => {
+    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800 }, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 812 });
+    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800 }, view: "idle", active: null, latest: null, pausedAt: null })).toEqual({ fresh: true, at: 812 });
+  });
+  it("swiped to another page since, starts from the page in view (the user, 2026-12-15)", () => {
+    const inView = { page: 5, first: 24 };
+    expect(playFrom({ browseAt: 7, browsePage: 2, inView, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 24 });
+    expect(playFrom({ browseAt: 30, browsePage: 5, inView, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 30 });
+  });
+  it("otherwise continues the session just recited, or the latest one", () => {
+    expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "ready", active: "s2", latest: "s1", pausedAt: null })).toEqual({ fresh: false, session: "s2", at: null, afterPause: false });
+    expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "ready", active: null, latest: "s1", pausedAt: null })).toEqual({ fresh: false, session: "s1", at: null, afterPause: false });
+    expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "idle", active: null, latest: null, pausedAt: null })).toEqual({ fresh: false, session: null, at: null, afterPause: false });
+  });
+  it("paused on that session, picks up where it paused", () => {
+    expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "paused", active: "s2", latest: "s1", pausedAt: 40 })).toEqual({ fresh: false, session: "s2", at: 40, afterPause: true });
+  });
+});
+
+describe("the index's hint", async () => {
+  const { readFileSync } = await import("node:fs");
+  it("says a place is opened to read, and ▶ recites from the page shown", () => {
+    expect(readFileSync("index.html", "utf8")).toMatch(/data-i18n="index-hint">اختر موضعًا لتقرأه، ثم ▶ لتتلو من الصفحة المعروضة\./);
+    const i18n = readFileSync("src/i18n-html.ts", "utf8");
+    expect(i18n).toMatch(/"index-hint": \{ en: "Choose a place to read it; ▶ then recites from the page shown\."/);
+  });
+});
