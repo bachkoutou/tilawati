@@ -156,3 +156,12 @@ describe("the reader to the screen's edges (the user's request, 2026-12-15, afte
     expect(dark).toMatch(/201 162 79 \/ 0\.(7|8|9)/); // --page-gold, dark
   });
 });
+
+describe("the reader holds still under the finger (the user's report, 2026-12-15: a drag down moved the bars, a black band showed)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("doesn't let the document scroll or bounce: only the pages slide, and the sheets over them scroll on their own", () => {
+    expect(css).toMatch(/html:has\(body\.reader-ui\), body\.reader-ui \{[^}]*height: 100%;[^}]*overflow: hidden;[^}]*overscroll-behavior: none;/);
+    expect(css).toMatch(/\.reader-track \{[^}]*touch-action: pan-x;/);
+  });
+});
