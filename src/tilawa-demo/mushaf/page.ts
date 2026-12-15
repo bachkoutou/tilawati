@@ -52,8 +52,9 @@ let AYAH = COBALT;
 export type PageStyle = { bare: boolean; dark: boolean; h: number };
 let style: PageStyle = { bare: false, dark: false, h: PH };
 export const pageStyle = (): PageStyle => style;
-/** The green under a finished take's ayahs: lighter on the reader's pages (calmer, the user's yes, 2026-12-15). */
-export const litMarker = (): number => (style.bare ? (style.dark ? 0.14 : 0.08) : 0.15);
+/** The green under a finished take's ayahs: none on the reader's pages, where the green words show what was read
+ * (the user, 2026-12-15); the book keeps its band. */
+export const litMarker = (): number => (style.bare ? 0 : 0.15);
 /** Its green: on the dark reader's black, the dark palette's lighter one (the book's would not show). */
 export const litTint = (): string => (style.bare && style.dark ? "52, 185, 143" : "11, 107, 82");
 export const PALETTES = {

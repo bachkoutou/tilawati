@@ -91,20 +91,18 @@ describe("the reader's light mode (the user's report, 2026-12-15)", async () => 
   });
 });
 
-describe("the green under what was read, softer on the reader (the user's yes, 2026-12-15)", () => {
-  it("is lighter on the reader's pages than in the book", async () => {
+describe("what was read, on the reader (the user, 2026-12-15: the words green, no band behind them)", () => {
+  it("has no green band on the reader's pages, light or dark; the book keeps its band", async () => {
     const page = await import("../src/tilawa-demo/mushaf/page");
     page.setPageStyle({ bare: true, dark: false, h: 2000 });
-    expect(page.litMarker()).toBe(0.08);
-    expect(page.litTint()).toBe("11, 107, 82");
-    page.setPageStyle({ bare: true, dark: true, h: 2000 }); // on black: the dark palette's lighter green (review)
-    expect(page.litTint()).toBe("52, 185, 143");
-    expect(page.litMarker()).toBe(0.14);
+    expect(page.litMarker()).toBe(0);
+    page.setPageStyle({ bare: true, dark: true, h: 2000 });
+    expect(page.litMarker()).toBe(0);
     page.setPageStyle({ bare: false, dark: false, h: 1414 });
     expect(page.litMarker()).toBe(0.15);
+    expect(page.litTint()).toBe("11, 107, 82");
   });
 });
-
 describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
