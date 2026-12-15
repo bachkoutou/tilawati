@@ -15,10 +15,13 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 
 /* ----------------------------------------------------------------------------------------------- The page */
 .reader {
-  /* The whole screen (lvh: under Safari's bars too, as a home-screen app's); the page number sits above the home bar. */
-  position: fixed; inset: 0; bottom: auto; height: var(--screen-h, 100lvh); /* --screen-h: a home-screen app (reader.ts) */ z-index: 0; background: var(--page-bg);
+  /* The visible area (a browser tab: above its bars); the page number sits above the home bar. */
+  position: fixed; inset: 0; z-index: 0; background: var(--page-bg);
   padding-top: env(safe-area-inset-top);
 }
+/* An iPhone home-screen app opened one status bar short (reader.ts, fitScreen): the screen's own height. */
+@supports (height: 100lvh) { :root.ios-app .reader { bottom: auto; height: 100lvh; } }
+:root.screen-fit .reader { bottom: auto; height: var(--screen-h); }
 .reader-track {
   height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; outline: none;
   scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none;

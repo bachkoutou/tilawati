@@ -63,3 +63,13 @@ describe("the reader's height on a home-screen app (the user's report, 2026-12-1
     expect(screenHeight(932, 430, false)).toBe(932);
   });
 });
+
+describe("the screen's height is forced only for iOS's own glitch (review, 2026-12-14)", () => {
+  it("on an iPhone home-screen app one status bar short; never in a browser tab, an Android app or a smaller window", async () => {
+    const { forcedHeight } = await import("../src/tilawa-demo/reader");
+    expect(forcedHeight(true, 430, 932, false, 873)).toBe(932); // iPhone app, opened 59 px short
+    expect(forcedHeight(true, 430, 932, false, 932)).toBeNull(); // already right
+    expect(forcedHeight(false, 412, 915, false, 843)).toBeNull(); // Android app: its bars are real
+    expect(forcedHeight(true, 1024, 1366, false, 900)).toBeNull(); // an iPad window
+  });
+});
