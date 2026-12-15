@@ -54,3 +54,12 @@ describe("the 1405 print's fallback (review, 2026-12-14)", () => {
     expect(page.shape("۟")).toBe("۟");
   });
 });
+
+describe("the reader's height on a home-screen app (the user's report, 2026-12-14: right only after a drag)", () => {
+  it("is the screen's own height, in the orientation shown (iOS keeps the screen's size portrait)", async () => {
+    const { screenHeight } = await import("../src/tilawa-demo/reader");
+    expect(screenHeight(430, 932, false)).toBe(932);
+    expect(screenHeight(430, 932, true)).toBe(430);
+    expect(screenHeight(932, 430, false)).toBe(932);
+  });
+});

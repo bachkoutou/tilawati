@@ -38,8 +38,27 @@ const AROUND = 2;
 /** How long the page's last word is current before the page turns: time to say it (as the book). */
 const TURN_DELAY = 750;
 
+
+/** A home-screen app's height: the screen's own, in the orientation shown (iOS keeps screen.width/height portrait).
+ * iOS can open such an app reporting a viewport one status bar short, until the page is dragged (the user's report,
+ * 2026-12-14): the reader takes the screen's height instead. */
+export const screenHeight = (w: number, h: number, landscape: boolean): number => (landscape ? Math.min(w, h) : Math.max(w, h));
+function fitScreen() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (!standalone) return; // in Safari: the CSS's 100lvh
+  const set = () => {
+    const h = screenHeight(screen.width, screen.height, matchMedia("(orientation: landscape)").matches);
+    // Only the status bar's shortfall (an iPad's split view is a window, not the screen: its own height then).
+    if (h - innerHeight >= 0 && h - innerHeight <= 100) document.documentElement.style.setProperty("--screen-h", `${h}px`);
+    else document.documentElement.style.removeProperty("--screen-h");
+  };
+  set();
+  addEventListener("resize", set);
+}
+
 export async function createReader(stage: HTMLElement, dark: boolean): Promise<Reader> {
   registerFont();
+  fitScreen();
   const root = document.createElement("div");
   root.className = "reader";
   const track = document.createElement("div");
