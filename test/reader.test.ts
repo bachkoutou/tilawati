@@ -34,3 +34,13 @@ describe("the 1405 print page by page (the user's request, 2026-12-14)", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("the reader's page (the user's report, 2026-12-14: page 20's last line ran into the page number)", () => {
+  it("leaves the last line's marks room above the page's bottom edge", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setPageStyle({ bare: true, dark: true, h: 2000 });
+    const lay = page.layoutPage(20, null, ["", ""]);
+    const last = lay.lines[lay.lines.length - 1];
+    expect(lay.h - last.y).toBeGreaterThanOrEqual(1.4 * lay.f);
+  });
+});
