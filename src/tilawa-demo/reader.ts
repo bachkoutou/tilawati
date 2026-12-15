@@ -232,8 +232,10 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   function layout() {
     const r = track.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const head = slides[0].querySelector(".reader-head")!.getBoundingClientRect().height || 36;
-    const room = r.height - head - 40; // the header above, the page number below
+    // The rows above and below the page (the header; the page number, with the home bar's room): as the CSS sets them.
+    const rows = getComputedStyle(slides[0]).gridTemplateRows.split(" ").map((v) => parseFloat(v));
+    const head = rows[0] || 36, foot = rows.length > 2 && rows[2] ? rows[2] : 32;
+    const room = r.height - head - foot;
     // The page's shape is the screen's (a phone), but never wider than a printed page's (a tablet or a computer).
     const h = Math.round(Math.max(1350, Math.min(2300, (PW * room) / r.width)));
     const cssW = Math.min(r.width, (room * PW) / h);

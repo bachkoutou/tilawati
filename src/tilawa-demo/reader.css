@@ -15,8 +15,9 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 
 /* ----------------------------------------------------------------------------------------------- The page */
 .reader {
-  position: fixed; inset: 0; z-index: 0; background: var(--page-bg);
-  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  /* The whole screen (lvh: under Safari's bars too, as a home-screen app's); the page number sits above the home bar. */
+  position: fixed; inset: 0; bottom: auto; height: 100lvh; z-index: 0; background: var(--page-bg);
+  padding-top: env(safe-area-inset-top);
 }
 .reader-track {
   height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; outline: none;
@@ -26,7 +27,7 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 .reader-track::-webkit-scrollbar { display: none; }
 .reader-page {
   flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
-  display: grid; grid-template-rows: 36px minmax(0, 1fr) 40px; justify-items: center; align-items: center;
+  display: grid; grid-template-rows: 36px minmax(0, 1fr) calc(32px + env(safe-area-inset-bottom)); justify-items: center; align-items: center;
   contain: strict;
 }
 .reader-head {
@@ -36,7 +37,7 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 .reader-surah { color: var(--page-ink); opacity: 0.85; }
 .reader-canvas { grid-row: 2; width: var(--page-w); height: var(--page-h); display: block; }
 .reader-num {
-  grid-row: 3; min-width: 34px; height: 24px; padding: 0 10px; display: grid; place-items: center;
+  grid-row: 3; align-self: start; margin-top: 4px; min-width: 34px; height: 24px; padding: 0 10px; display: grid; place-items: center;
   border: 1px solid var(--page-gold); border-radius: 999px; color: var(--page-gold);
   font: 500 13px/1 "IBM Plex Sans Arabic", var(--sans); font-variant-numeric: tabular-nums;
 }
