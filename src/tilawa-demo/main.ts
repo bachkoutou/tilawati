@@ -1481,7 +1481,7 @@ $("btn-pocket").addEventListener("click", () => {
 // Tilawati: the index (src/mushaf-index.ts), from the top of reading mode and from the bar (it covers the bar, so no tab is marked). A place chosen
 // opens there in reading mode (a recitation under way is saved and ended first); ▶ then recites from it (browse.ts).
 /** The place chosen in the index, while reading on from it. */
-let browseAt: { index: number; surah: number; ayah: number } | null = null;
+let browseAt: { index: number; surah: number; ayah: number; page: number } | null = null;
 async function readAt(e: IndexEntry) {
   if (starting || switching) return;
   if (take) {
@@ -1492,7 +1492,7 @@ async function readAt(e: IndexEntry) {
       switching = false;
     }
   }
-  browseAt = { index: e.index, surah: e.surah, ayah: e.ayah };
+  browseAt = { index: e.index, surah: e.surah, ayah: e.ayah, page: mushaf?.page(e.index) ?? e.page }; // as the reader numbers its pages
   openedFirst = true; // a first launch's al-Fatiha gives way to the place chosen
   closePages();
   show(homeView());
@@ -1975,7 +1975,8 @@ function markTab() {
 $("tab-play").addEventListener("click", () => {
   closeMenu();
   const view = document.body.dataset.view ?? "";
-  const play = playFrom({ browseAt: browseAt?.index ?? null, view, active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
+  const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current) } : null;
+  const play = playFrom({ browseAt: browseAt?.index ?? null, browsePage: browseAt?.page ?? null, inView, view, active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
   if (play.fresh) return startFresh(null, play.at); // inside the tap: iOS opens the microphone
   closePages();
   void start(undefined, undefined, play.session, play.at, play.afterPause); // inside the tap: iOS opens the microphone
