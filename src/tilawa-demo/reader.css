@@ -30,18 +30,21 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 .reader-track::-webkit-scrollbar { display: none; }
 .reader-page {
   flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
-  display: grid; grid-template-rows: 36px minmax(0, 1fr) calc(32px + env(safe-area-inset-bottom)); justify-items: center; align-items: center;
+  /* The page down to the home bar (the user's request, 2026-12-15, as al-Mushaf al-Dhahabi): the bottom row is the home
+     bar's band, the page number in it at the outer corner; 30px where there is no home bar (Android, older iPhones). */
+  display: grid; grid-template-rows: 30px minmax(0, 1fr) max(30px, env(safe-area-inset-bottom)); justify-items: center; align-items: center;
   contain: strict;
 }
 /* Which side of the open mushaf the page is on (the user's idea, 2026-12-15): two hairlines at its outer edge, as the
    edges of the leaves under it: an odd page is a right-hand page, an even one a left-hand page. */
-.reader-page { position: relative; --edge: rgb(22 19 14 / 0.22); }
-:root[data-theme="dark"] .reader-page { --edge: rgb(241 236 224 / 0.2); }
+/* In the page's gold, brighter in dark mode, deeper in light (the user's request, 2026-12-15). */
+.reader-page { position: relative; --edge: rgb(166 122 34 / 0.6); }
+:root[data-theme="dark"] .reader-page { --edge: rgb(201 162 79 / 0.8); }
 .reader-page::after {
-  content: ""; position: absolute; top: 48px; bottom: calc(40px + env(safe-area-inset-bottom)); width: 4px;
+  content: ""; position: absolute; top: 34px; bottom: calc(max(30px, env(safe-area-inset-bottom)) + 4px); width: 4px;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
 }
 .reader-page[data-side="right"]::after { right: 2px; background: linear-gradient(to left, var(--edge) 0 1px, transparent 1px 3px, var(--edge) 3px 4px); }
 .reader-page[data-side="left"]::after { left: 2px; background: linear-gradient(to right, var(--edge) 0 1px, transparent 1px 3px, var(--edge) 3px 4px); }
@@ -52,10 +55,12 @@ html:has(body.reader-ui) { background: var(--page-bg); }
 .reader-surah { color: var(--page-ink); opacity: 0.85; }
 .reader-canvas { grid-row: 2; width: var(--page-w); height: var(--page-h); display: block; }
 .reader-num {
-  grid-row: 3; align-self: start; margin-top: 4px; min-width: 34px; height: 24px; padding: 0 10px; display: grid; place-items: center;
+  position: absolute; bottom: max(3px, calc((env(safe-area-inset-bottom) - 24px) / 2)); min-width: 34px; height: 24px; padding: 0 10px; display: grid; place-items: center;
   border: 1px solid var(--page-gold); border-radius: 999px; color: var(--page-gold);
   font: 500 13px/1 "IBM Plex Sans Arabic", var(--sans); font-variant-numeric: tabular-nums;
 }
+.reader-page[data-side="right"] .reader-num { right: 14px; }
+.reader-page[data-side="left"] .reader-num { left: 14px; }
 
 /* Listening with the bars hidden: a small breathing dot at the top says the microphone is on. */
 body.reader-ui.chrome-off[data-view="listening"] .reader::after {

@@ -264,7 +264,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     // Unread (not laid out): the page number's place says where the bottom row begins.
     const rows = getComputedStyle(slides[0]).gridTemplateRows.split(" ").map((v) => parseFloat(v));
     const s0 = slides[0].getBoundingClientRect(), n0 = slides[0].querySelector(".reader-num")!.getBoundingClientRect();
-    const head = rows[0] || 36, foot = rows.length > 2 && rows[2] ? rows[2] : n0.height ? s0.bottom - n0.top + 4 : 66;
+    const head = rows[0] || 30, foot = rows.length > 2 && rows[2] ? rows[2] : n0.height ? s0.bottom - n0.top + 4 : 66;
     const room = r.height - head - foot;
     // The page's shape is the screen's (a phone), but never wider than a printed page's (a tablet or a computer).
     const h = Math.round(Math.max(1350, Math.min(2300, (PW * room) / r.width)));

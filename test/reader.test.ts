@@ -139,3 +139,20 @@ describe("the reader's messages stay off the page (the user's report, 2026-12-16
     expect(css).toMatch(/body\.reader-ui\.chrome-off\[data-view="listening"\] \.hint::before \{[^}]*background: #e5484d;[^}]*animation: live/);
   });
 });
+
+describe("the reader to the screen's edges (the user's request, 2026-12-15, after al-Mushaf al-Dhahabi)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("gives the page the screen down to the home bar: the page number sits in the home bar's band, at the page's outer corner", () => {
+    expect(css).toMatch(/grid-template-rows: 30px minmax\(0, 1fr\) max\(30px, env\(safe-area-inset-bottom\)\)/);
+    expect(css).toMatch(/\.reader-num \{[^}]*position: absolute/);
+    expect(css).toMatch(/\.reader-page\[data-side="right"\] \.reader-num \{[^}]*right:/);
+    expect(css).toMatch(/\.reader-page\[data-side="left"\] \.reader-num \{[^}]*left:/);
+  });
+  it("draws the side lines in the page's gold, brighter in dark mode, darker in light", () => {
+    const light = css.match(/\.reader-page \{ position: relative; --edge: ([^;]+);/)?.[1] ?? "";
+    const dark = css.match(/:root\[data-theme="dark"\] \.reader-page \{ --edge: ([^;]+);/)?.[1] ?? "";
+    expect(light).toMatch(/166 122 34 \/ 0\.(5|6|7)/); // --page-gold, light
+    expect(dark).toMatch(/201 162 79 \/ 0\.(7|8|9)/); // --page-gold, dark
+  });
+});
