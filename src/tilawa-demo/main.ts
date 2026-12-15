@@ -1543,6 +1543,15 @@ function closeIndex() {
   document.body.classList.remove("index-open");
 }
 $("btn-index").addEventListener("click", openIndex);
+// The reader: the place line (the surah's name) opens the index, in place of its icon (the user's request, 2026-12-15).
+if (READER) {
+  const place = $("place");
+  place.setAttribute("role", "button");
+  place.tabIndex = 0;
+  place.setAttribute("aria-haspopup", "dialog");
+  $("place").addEventListener("click", openIndex);
+  place.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIndex(); } });
+}
 $("tab-index").addEventListener("click", openIndex);
 $("btn-index-close").addEventListener("click", closeIndex);
 // ✕, listening or paused: the take is saved and reading mode left for the screen with the bar, where a new session is

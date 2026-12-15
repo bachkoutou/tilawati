@@ -31,3 +31,14 @@ describe("the index's hint", async () => {
     expect(i18n).toMatch(/"index-hint": \{ en: "Choose a place to read it; ▶ then recites from the page shown\."/);
   });
 });
+
+describe("the index from the top bar (the user's request, 2026-12-15)", async () => {
+  const { readFileSync } = await import("node:fs");
+  it("opens from the surah's name; the reader has no index icon", () => {
+    const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+    expect(css).toMatch(/body\.reader-ui #btn-index \{ display: none; \}/);
+    expect(css).toMatch(/body\.reader-ui \.place::after/); // the chevron that says it opens something
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).toMatch(/\$\("place"\)\.addEventListener\("click", openIndex\)/);
+  });
+});

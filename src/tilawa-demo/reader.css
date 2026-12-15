@@ -267,6 +267,15 @@ body.reader-ui .place, body.reader-ui .beta-pill, body.reader-ui .switch, body.r
 }
 /* The top bar: the place in medium weight, the level in a quieter ink, a softer shadow. */
 body.reader-ui .place { font-weight: 500; letter-spacing: 0.01em; }
+/* The surah's name opens the index (the user's request, 2026-12-15): no index icon; a small gold chevron after the name. */
+body.reader-ui #btn-index { display: none; }
+body.reader-ui .place { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body.reader-ui .place::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-start: 9px; vertical-align: 0.12em;
+  border-inline-start: 1.6px solid var(--page-gold); border-block-end: 1.6px solid var(--page-gold);
+  transform: rotate(45deg); opacity: 0.9;
+}
+:root[dir="ltr"] body.reader-ui .place::after, body.reader-ui:dir(ltr) .place::after { transform: rotate(-135deg); }
 body.reader-ui .level { opacity: 0.55; }
 body.reader-ui .place-row { box-shadow: 0 10px 28px -16px rgb(0 0 0 / 0.45); }
 :root[data-theme="light"] body.reader-ui :is(.tabbar ul, .place-row, .dock > .view:not([hidden])) { box-shadow: 0 10px 28px -16px rgb(60 45 20 / 0.28); }
