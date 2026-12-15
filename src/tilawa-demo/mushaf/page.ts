@@ -28,7 +28,7 @@ export function setFont(id: FontId): void {
   font = f; FONT = `"${f.family}"`; FONT_FILE = f.file; HEAD_FONT = FONT;
   live = false; widths.clear();
 }
-const KING_FAHD = () => font.id === "kfgqpc";
+const KING_FAHD = () => font.family === "KFGQPC Hafs"; // the King Fahd font, and the 1405 print's fallback (no codes)
 /** Signs written as the King Fahd font draws them (display only): the round zero over a silent letter (U+06DF, a blot
  * in this font) as U+06E0, and the sukun as the printed mushaf's (U+06E1). */
 export const shape = (text: string): string => (KING_FAHD() ? text.replace(/\u06DF/g, "\u06E0").replace(/\u0652/g, "\u06E1") : text);

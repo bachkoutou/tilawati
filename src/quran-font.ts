@@ -8,7 +8,8 @@
  * - The King Fahd Complex's Uthmanic Hafs (v18): Hafs only (Warsh and Qalun are drawn in Amiri then).
  * - me_quran: another Uthmani font (from quran.com's repository), Hafs only.
  * - The 1405 Madinah print (QCF v1): the King Fahd Complex's page fonts, one a page, each word written by its glyph
- *   code (public/qcf/, tools/fetch-qcf.py; the bench only): the printed page itself. Hafs only.
+ *   code (public/qcf/, not in git: tools/fetch-qcf.py before a build; offered only where served): the printed
+ *   page itself. Hafs only.
  */
 
 import scheherazade from "./tilawa-demo/fonts/scheherazade-new-regular.woff2?url";
@@ -64,3 +65,7 @@ export function register(f: QuranFont): void {
   if ([...document.fonts].some((x) => x.family.replace(/"/g, "") === f.family)) return;
   document.fonts.add(new FontFace(f.family, `url(${f.file})`));
 }
+
+/** The font of the Quran in the app's own text (notes, index), or null for Amiri: the King Fahd fonts draw some signs
+ * wrong unless mapped (page.ts shape(), the mushaf only), so the app's text stays in Amiri with them. */
+export const appQuranFont = (f: QuranFont): string | null => (f.file && f.family !== "KFGQPC Hafs" ? `"${f.family}", "Amiri Quran", serif` : null);

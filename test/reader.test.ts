@@ -44,3 +44,13 @@ describe("the reader's page (the user's report, 2026-12-14: page 20's last line 
     expect(lay.h - last.y).toBeGreaterThanOrEqual(1.4 * lay.f);
   });
 });
+
+describe("the 1405 print's fallback (review, 2026-12-14)", () => {
+  it("writes what has no glyph codes (the basmala, a page whose font failed) as the King Fahd font needs", async () => {
+    const page = await import("../src/tilawa-demo/mushaf/page");
+    page.setFont("qcf1");
+    expect(page.shape("۟")).toBe("۠");
+    page.setFont("amiri");
+    expect(page.shape("۟")).toBe("۟");
+  });
+});

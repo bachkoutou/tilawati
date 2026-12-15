@@ -13,7 +13,7 @@
  * - Warsh's and Qalun's files (/warsh/…, /qalun/…, ~15 MB each): not kept at install, so Hafs readers never download
  *   them. The network first, each answer kept in "tilawati-warsh" (kept across versions), so each works offline once
  *   it has been opened.
- * - The 1405 print's page fonts and codes (/qcf/…, 46 MB, the bench's experiment): kept as Warsh's files are, each
+ * - The 1405 print's page fonts and codes (/qcf/…, 46 MB): kept as Warsh's files are, each
  *   when first shown.
  * - The model and its reference are not touched: Tilawa keeps them itself (the "tilawa-models" cache).
  * - No skipWaiting: a new version takes over at the next launch. Old app and runtime copies are deleted then.

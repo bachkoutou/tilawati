@@ -27,4 +27,13 @@ describe("the mushaf's font (the user's request, 2026-12-14: choose it, seeing e
     expect(fontFor("kfgqpc", "warsh").id).toBe("amiri");
     expect(fontFor("scheherazade", "qalun").id).toBe("scheherazade");
   });
+
+  it("leaves the app's own Quran text (notes, index) in Amiri with the King Fahd fonts, whose signs only the mushaf maps (review)", async () => {
+    const { appQuranFont } = await import("../src/quran-font");
+    const by = (id: string) => FONTS.find((f) => f.id === id)!;
+    expect(appQuranFont(by("kfgqpc"))).toBeNull();
+    expect(appQuranFont(by("qcf1"))).toBeNull();
+    expect(appQuranFont(by("amiri"))).toBeNull();
+    expect(appQuranFont(by("me_quran"))).toBe('"me_quran", "Amiri Quran", serif');
+  });
 });

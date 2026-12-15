@@ -14,7 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
-import { chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
+import { appQuranFont, chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
 import { EXPLAIN, isShown, ruleLabel } from "./lib/explain";
 import { ayahKey, displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -1630,7 +1630,12 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]
     sample.className = "font-sample"; sample.lang = "ar"; sample.dir = "rtl";
     sample.style.fontFamily = `"${f.family}", serif`;
     sample.textContent = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
-    // The print page by page: its sample is al-Fatiha's first ayah as page 1 prints it (its codes, its font).
+    // The print page by page: offered only where its files are served (tools/fetch-qcf.py before the build).
+    if (f.perPage && f.id !== current) {
+      label.hidden = true;
+      void fetch("/qcf/v1-codes.json", { method: "HEAD" }).then((r) => { label.hidden = !r.ok || !(r.headers.get("content-type") ?? "").includes("json"); }, () => {});
+    }
+    // Its sample is al-Fatiha's first ayah as page 1 prints it (its codes, its font).
     if (f.perPage) $("menu-settings").addEventListener("click", () => void fetch("/qcf/v1-codes.json").then((r) => (r.ok ? r.json() : null)).then((codes: Record<string, string[]> | null) => {
       const first = codes?.["1:1"];
       if (!first) return;
@@ -1656,7 +1661,8 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]
   $("menu-settings").addEventListener("click", () => { for (const f of FONTS) registerQuranFont(f); });
   // The Quran in the app's own text (the notes, the index) in the same font as the mushaf.
   const chosen = fontFor(storedFont(), RIWAYAH);
-  if (chosen.file) { registerQuranFont(chosen); document.documentElement.style.setProperty("--quran", `"${chosen.family}", "Amiri Quran", serif`); }
+  const css = appQuranFont(chosen);
+  if (css) { registerQuranFont(chosen); document.documentElement.style.setProperty("--quran", css); }
 }
 
 // Tilawati: the interface's language. Applied by loading the page again: never during a recitation.

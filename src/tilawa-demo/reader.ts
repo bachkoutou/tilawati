@@ -47,12 +47,12 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   track.dir = "rtl"; // the next page is to the left
   track.tabIndex = 0;
   root.append(track);
-  // The 1405 print, page by page: each word's glyph code in its page's font (public/qcf/, the bench only).
+  // The 1405 print, page by page: each word's glyph code in its page's font (public/qcf/).
   const printed = fontFor(storedFont(), RIWAYAH).perPage;
   const [data, meta, glyphs] = await Promise.all([
     fetch(dataUrl("/mushaf.json")).then((r) => r.json() as Promise<Data>),
     fetch(dataUrl("/field.json")).then((r) => r.json() as Promise<Meta>),
-    printed ? fetch("/qcf/v1-codes.json").then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : null), () => null) : Promise.resolve(null),
+    printed ? fetch("/qcf/v1-codes.json").then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : null)).catch(() => null) : Promise.resolve(null), // not served (the app's page instead): the King Fahd font
     document.fonts.load(`100px ${FONT}`, "بسم").catch(() => {}).then(() => fontReady(800)),
   ]);
   stage.append(root);
@@ -78,13 +78,14 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     const text = lines?.[i] ?? data.verses[`${s}:${a}`];
     return text ? (split[i] = splitDisplayWords(text, s, a)) : null;
   };
+  const plain = new Set<number>(); // the 1405 print: pages whose font didn't load on this thread, drawn without codes
   const ayahsOf = (p: number): Ayah[] | null => {
     const out: Ayah[] = [];
     for (let i = pageStart[p - 1]; i < pageStart[p]; i++) {
       const words = wordsOf(i);
       if (!words) return null;
       const [surah, ayah] = ref(i);
-      const g = glyphs?.[`${surah}:${ayah}`]; // without a worker (no page fonts there): the text's font
+      const g = plain.has(p) ? undefined : glyphs?.[`${surah}:${ayah}`]; // without a worker (no page fonts there), or a page whose font failed here: the text's font
       out.push({ surah, ayah, index: i, words, name: meta.namesAr[surah - 1], ...(g && worker ? { glyphs: g, glyphFont: pageFont(p).family } : {}) });
     }
     return out;
@@ -142,7 +143,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     const r = e.data as { id: number; unsupported?: boolean; lay: PageArt["lay"]; inked: ImageBitmap; base: ImageBitmap | null };
     if (r.unsupported) { worker?.terminate(); worker = null; asked.clear(); return wake(); }
     const p = r.lay.page;
-    if (r.id !== generation || arts.has(p)) { r.inked.close(); r.base?.close(); return; }
+    if (r.id !== generation || arts.has(p) || (plain.has(p) && r.lay.wf.includes("QCF_P"))) { r.inked.close(); r.base?.close(); if (plain.has(p)) { asked.delete(p); wake(); } return; }
     asked.delete(p);
     arts.set(p, new PageArt(r.lay, scale, r.base ?? r.inked, r.inked));
     if (r.lay.wf.includes("QCF_P")) mainFont(p);
@@ -156,7 +157,8 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     const { family, url } = pageFont(p);
     const face = new FontFace(family, `url(${url})`);
     document.fonts.add(face);
-    void face.load().then(() => { mainFonts.set(p, true); bump(); }, () => {});
+    // Not here (offline, evicted): the page is drawn again in the text's font, so what a take lights still shows.
+    void face.load().then(() => { mainFonts.set(p, true); bump(); }, () => { plain.add(p); arts.get(p)?.close(); arts.delete(p); asked.delete(p); wake(); });
   }
   const drawable = (a: PageArt) => !a.lay.wf.includes("QCF_P") || mainFonts.get(a.lay.page) === true;
   function prepare(p: number) {
@@ -175,8 +177,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     generation++;
     asked.clear();
     for (const [p, a] of arts) if (!ghostsOnly || a.lay.lines.some((l) => l.kind === "ghost")) { a.close(); arts.delete(p); }
-    for (const [p, s] of shown) if (!arts.has(p)) { s.canvas.remove(); shown.delete(p); }
-    wake();
+    wake(); // the canvases shown stay until their new art comes (no blank page meanwhile)
   }
 
   // The full text, when the page has a moment.
@@ -249,14 +250,18 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     }
     if (moved) jump(at);
   }
-  new ResizeObserver(() => layout()).observe(track);
+  let resized = 0; // as the book: one layout once the size has stopped changing (iOS's bars animate it)
+  new ResizeObserver(() => { clearTimeout(resized); resized = window.setTimeout(layout, 50); }).observe(track);
 
   // ------------------------------------------------------------------------------------------- Going to pages
   const scrolled = () => Math.round(Math.abs(track.scrollLeft) / (track.clientWidth || 1)) + 1;
   let auto = 0; // a slide the app asked for is under way (not the reader's own)
   let arriving: (() => void)[] = [];
+  let target: number | null = null; // the page an app-driven turn goes to, until it has arrived
+  let turns = 0;
   function jump(p: number) {
     auto = performance.now();
+    target = null;
     track.scrollTo({ left: -(p - 1) * track.clientWidth, behavior: "instant" as ScrollBehavior });
     settle();
   }
@@ -265,12 +270,19 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     if (p === at && scrolled() === p) return Promise.resolve();
     auto = performance.now();
     const far = Math.abs(p - at) > 2 || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    at = p; wake();
+    at = p; target = p; wake();
+    const turn = ++turns;
     track.scrollTo({ left: -(p - 1) * track.clientWidth, behavior: smooth && !far ? "smooth" : ("instant" as ScrollBehavior) });
-    return new Promise((done) => { arriving.push(done); window.setTimeout(settle, far ? 30 : 700); });
+    return new Promise((done) => {
+      arriving.push(done);
+      window.setTimeout(() => settle(), far ? 30 : 700); // arrived by then, mostly (else the scroll's end settles it)
+      window.setTimeout(() => { if (turn === turns && target !== null) settle(true); }, 2000); // a scroll that never ends
+    });
   }
-  function settle() {
+  /** The page in view, once a slide has stopped; an app-driven one only once it has arrived (or `force`). */
+  function settle(force = false) {
     const p = scrolled();
+    if (target !== null) { if (p !== target && !force) return; target = null; }
     if (p !== at) { at = p; wake(); }
     edges();
     api.onTurn?.(at);
@@ -280,7 +292,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   let settleTimer = 0;
   track.addEventListener("scroll", () => {
     const p = scrolled();
-    if (p !== at) { at = p; wake(); }
+    if (target === null && p !== at) { at = p; wake(); } // an app-driven turn keeps its page while it slides
     clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
       settle();
@@ -298,7 +310,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   });
   // A tap (not a slide) shows or hides the app's bars.
   let press: { x: number; y: number; t: number } | null = null;
-  track.addEventListener("pointerdown", (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  track.addEventListener("pointerdown", (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; target = null; }); // the reader's hand takes over
   track.addEventListener("pointerup", (e) => {
     const p = press; press = null;
     if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10 || performance.now() - p.t > 500) return;
