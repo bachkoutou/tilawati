@@ -53,7 +53,9 @@ export type PageStyle = { bare: boolean; dark: boolean; h: number };
 let style: PageStyle = { bare: false, dark: false, h: PH };
 export const pageStyle = (): PageStyle => style;
 /** The green under a finished take's ayahs: lighter on the reader's pages (calmer, the user's yes, 2026-12-15). */
-export const litMarker = (): number => (style.bare ? 0.08 : 0.15);
+export const litMarker = (): number => (style.bare ? (style.dark ? 0.14 : 0.08) : 0.15);
+/** Its green: on the dark reader's black, the dark palette's lighter one (the book's would not show). */
+export const litTint = (): string => (style.bare && style.dark ? "52, 185, 143" : "11, 107, 82");
 export const PALETTES = {
   book: { INK: "#1f1a12", COBALT: "#0b6b52", GOLD: "#b48632", GOLD_LIGHT: "#dcbc75", PAPER: "#f5edd9", AYAH: "#0b6b52" },
   light: { INK: "#16130e", COBALT: "#0b6b52", GOLD: "#a67a22", GOLD_LIGHT: "#d8b464", PAPER: "#fcfaf4", AYAH: "#a67a22" },
@@ -733,7 +735,7 @@ export class PageArt {
     for (const [w, look] of touching) {
       if (look.marker > 0.002) {
         const [x, y, bw, bh] = box(w, 0.2, 0.62, 0.42);
-        g.fillStyle = `rgba(11, 107, 82, ${look.marker})`;
+        g.fillStyle = `rgba(${litTint()}, ${look.marker})`;
         g.beginPath(); g.roundRect(x, y, bw, bh, f * (style.bare ? 0.3 : 0.14)); g.fill();
       }
       // Tilawati: a word flagged as a mistake gets a red background, from the moment it is suspected.

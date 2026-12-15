@@ -23,4 +23,9 @@ describe("the bars hide by themselves while reciting (the user's request, 2026-1
     s.listening = true; h.arm(); h.cancel(); vi.advanceTimersByTime(30_000);
     expect(s.hidden).toBe(2);
   });
+
+  it("counts the open notes list as a menu (review)", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/tilawa-demo/main.ts", "utf8")).toMatch(/function menuOpen[\s\S]{0,200}notes-wrap/);
+  });
 });

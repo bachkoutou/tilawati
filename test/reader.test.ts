@@ -96,6 +96,10 @@ describe("the green under what was read, softer on the reader (the user's yes, 2
     const page = await import("../src/tilawa-demo/mushaf/page");
     page.setPageStyle({ bare: true, dark: false, h: 2000 });
     expect(page.litMarker()).toBe(0.08);
+    expect(page.litTint()).toBe("11, 107, 82");
+    page.setPageStyle({ bare: true, dark: true, h: 2000 }); // on black: the dark palette's lighter green (review)
+    expect(page.litTint()).toBe("52, 185, 143");
+    expect(page.litMarker()).toBe(0.14);
     page.setPageStyle({ bare: false, dark: false, h: 1414 });
     expect(page.litMarker()).toBe(0.15);
   });

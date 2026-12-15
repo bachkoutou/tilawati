@@ -116,6 +116,7 @@ if (READER) {
 /** A menu, sheet or popover open over the reader: the bars stay while it is. */
 function menuOpen(): boolean {
   if (document.body.matches(".check-open, .index-open, .sessions-open")) return true;
+  if (document.getElementById("notes-wrap")?.hidden === false) return true; // the notes being read (review)
   if (document.querySelector(".more-menu:not([hidden])")) return true;
   try { return !!document.querySelector(":popover-open"); } catch { return false; } // older Safari: no :popover-open
 }
