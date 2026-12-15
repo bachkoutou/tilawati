@@ -97,6 +97,8 @@ const panelOf = (v: View) => (v === "paused" ? "listening" : v);
 // plays on it until a take starts.
 let field: Pick<Field, "index" | "survey" | "search" | "lock" | "progress" | "lit"> | null = null;
 let mushaf: Mushaf | null = null;
+/** The mushaf being made (a place chosen in the index before it's ready waits for it, review 2026-12-15). */
+let mushafMade: Promise<Mushaf> | null = null;
 let example: { start(): void; stop(): void } | null = null;
 /** Experiment (the reader, 2026-12-14): the mushaf full screen, sliding page by page, light or dark, the app's bars
  * shown by a tap. `?book` shows the book instead. */
@@ -136,11 +138,13 @@ if (READER) document.addEventListener("pointerdown", (e) => {
 }, { capture: true, passive: true });
 if (params.get("hero") !== "field") {
   document.body.classList.add("hero-mushaf");
-  void (READER ? createReader($("stage"), darkTheme()).then((r) => {
+  const made = READER ? createReader($("stage"), darkTheme()).then((r) => {
     reader = r;
     r.onTap = () => chrome(document.body.classList.contains("chrome-off"));
     return r as Mushaf;
-  }) : createMushaf($("stage"))).then((m) => {
+  }) : createMushaf($("stage"));
+  mushafMade = made;
+  void made.then((m) => {
     field = mushaf = m;
     if (params.has("debug")) Object.assign(window, { tilawatiMushaf: m, tilawatiShow: show }); // Tilawati: for checking by hand
     example = createMushafExample(m, { status: $("example-status"), note: $("example-note") });
@@ -459,7 +463,6 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     return;
   }
   starting = true;
-  browseAt = null; // reciting now: reading mode later is on this session's place
   disarmErase(); // an erase armed while paused doesn't carry into the take
   continuing = standIn = afterPause && !passage && !!sessionId;
   if (standIn) stillTimer = window.setTimeout(() => {
@@ -572,6 +575,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     }, 20_000);
     // iOS stops the microphone when the screen auto-locks: keep it awake for the whole take.
     current.awake = keepAwake();
+    browseAt = null; // reciting now (a start that failed keeps the place chosen, review 2026-12-15)
     show("listening");
   } catch (e) {
     prepared?.release();
@@ -1492,11 +1496,14 @@ async function readAt(e: IndexEntry) {
       switching = false;
     }
   }
-  browseAt = { index: e.index, surah: e.surah, ayah: e.ayah, page: mushaf?.page(e.index) ?? e.page }; // as the reader numbers its pages
+  // Not made yet (a slow first load): opened once it is, so ▶ doesn't take its first page for a swipe (review).
+  const m = mushaf ?? (await mushafMade?.catch(() => null)) ?? null;
+  if (starting || take) return; // a recitation began meanwhile
+  browseAt = { index: e.index, surah: e.surah, ayah: e.ayah, page: m?.page(e.index) ?? e.page }; // as the reader numbers its pages
   openedFirst = true; // a first launch's al-Fatiha gives way to the place chosen
   closePages();
   show(homeView());
-  mushaf?.open(e.index);
+  m?.open(e.index);
 }
 let indexPromise: Promise<MushafIndex> | null = null;
 function openIndex() {
