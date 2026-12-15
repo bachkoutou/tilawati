@@ -38,8 +38,33 @@ const AROUND = 2;
 /** How long the page's last word is current before the page turns: time to say it (as the book). */
 const TURN_DELAY = 750;
 
+
+/** A home-screen app's height: the screen's own, in the orientation shown (iOS keeps screen.width/height portrait).
+ * iOS can open such an app reporting a viewport one status bar short, until the page is dragged (the user's report,
+ * 2026-12-14): the reader takes the screen's height instead. */
+export const screenHeight = (w: number, h: number, landscape: boolean): number => (landscape ? Math.min(w, h) : Math.max(w, h));
+/** The height to force, or null: only an iPhone home-screen app (navigator.standalone is iOS's own) shown less than a
+ * status bar short of its screen; an Android app's bars and an iPad's windows are real. */
+export function forcedHeight(iosApp: boolean, sw: number, sh: number, landscape: boolean, inner: number): number | null {
+  const h = screenHeight(sw, sh, landscape), short = h - inner;
+  return iosApp && short > 0 && short <= 80 ? h : null;
+}
+function fitScreen() {
+  const iosApp = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (!iosApp) return;
+  document.documentElement.classList.add("ios-app");
+  const set = () => {
+    const h = forcedHeight(iosApp, screen.width, screen.height, matchMedia("(orientation: landscape)").matches, innerHeight);
+    document.documentElement.classList.toggle("screen-fit", h !== null);
+    if (h !== null) document.documentElement.style.setProperty("--screen-h", `${h}px`);
+  };
+  set();
+  addEventListener("resize", set);
+}
+
 export async function createReader(stage: HTMLElement, dark: boolean): Promise<Reader> {
   registerFont();
+  fitScreen();
   const root = document.createElement("div");
   root.className = "reader";
   const track = document.createElement("div");
@@ -232,8 +257,12 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   function layout() {
     const r = track.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const head = slides[0].querySelector(".reader-head")!.getBoundingClientRect().height || 36;
-    const room = r.height - head - 40; // the header above, the page number below
+    // The rows above and below the page (the header; the page number, with the home bar's room): as the CSS sets them.
+    // Unread (not laid out): the page number's place says where the bottom row begins.
+    const rows = getComputedStyle(slides[0]).gridTemplateRows.split(" ").map((v) => parseFloat(v));
+    const s0 = slides[0].getBoundingClientRect(), n0 = slides[0].querySelector(".reader-num")!.getBoundingClientRect();
+    const head = rows[0] || 36, foot = rows.length > 2 && rows[2] ? rows[2] : n0.height ? s0.bottom - n0.top + 4 : 66;
+    const room = r.height - head - foot;
     // The page's shape is the screen's (a phone), but never wider than a printed page's (a tablet or a computer).
     const h = Math.round(Math.max(1350, Math.min(2300, (PW * room) / r.width)));
     const cssW = Math.min(r.width, (room * PW) / h);

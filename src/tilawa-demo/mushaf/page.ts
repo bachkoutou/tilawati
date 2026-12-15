@@ -254,7 +254,7 @@ export function layoutPage(page: number, ayahs: Ayah[] | null, head: [string, st
   wordFont = glyphs ? wf : null;
   // The reader's bare page: the text edge to edge, the opening pages larger, in the middle of the screen.
   const [L, R, top, bottom, slots] = style.bare
-    ? opening ? [90, 910, h * 0.3, h * 0.86, 8] : [22, 978, 24, h - 64, 15] // room below the last line's marks, above the page number
+    ? opening ? [90, 910, h * 0.3, h * 0.86, 8] : [22, 978, 20, h - 36, 15] // room below the last line's marks, above the page number
     : opening ? [250, 750, 470, 1110, 8] : [112, 888, 154, 1312, 15];
   const W = R - L, slot = (bottom - top) / slots;
   const lines: Line[] = [], words = new Map<string, Word>();
