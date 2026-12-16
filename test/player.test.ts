@@ -118,7 +118,8 @@ describe("the code review's points (2026-12-08)", () => {
   it("keeps the place chosen in the index for a retry and for continuing after a pause", () => {
     expect(main).toContain("lastStart = { passage, sessionId, at };");
     expect(main).toContain('$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));');
-    expect(main).toContain("getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true)"); // true: ▶ after a pause, nothing moves
+    // ▶ after a pause: from where it paused, nothing moving (browse.ts; its tests), unless swiped to another page since.
+    expect(main).toMatch(/view: "paused", active: activeSessionId && getSession\(activeSessionId\) \? activeSessionId : null, latest: [^,]+, pausedAt: lastStart\.at \?\? null/);
   });
 });
 

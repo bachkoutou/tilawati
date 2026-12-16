@@ -165,3 +165,14 @@ describe("the reader holds still under the finger (the user's report, 2026-12-15
     expect(css).toMatch(/\.reader-track \{[^}]*touch-action: pan-x;/);
   });
 });
+
+describe("the page number above what iOS leaves undrawn (the user's report, 2026-12-15: no page number at the bottom)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  const ts = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("on a home-screen app iOS draws one status bar short, the bottom row and the page number rise by what it leaves out", () => {
+    expect(ts).toMatch(/setProperty\("--screen-short", `\$\{h - innerHeight\}px`\)/);
+    expect(css).toMatch(/:root\.screen-fit \.reader-page \{[^}]*grid-template-rows: 30px minmax\(0, 1fr\) calc\(var\(--screen-short\) \+ 30px\)/);
+    expect(css).toMatch(/:root\.screen-fit \.reader-num \{ bottom: calc\(var\(--screen-short\) \+ 3px\); \}/);
+  });
+});

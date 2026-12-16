@@ -65,6 +65,11 @@ html:has(body.reader-ui), body.reader-ui { height: 100%; overflow: hidden; overs
 }
 .reader-page[data-side="right"] .reader-num { right: 14px; }
 .reader-page[data-side="left"] .reader-num { left: 14px; }
+/* An iPhone home-screen app opened one status bar short (reader.ts, fitScreen): iOS doesn't draw the fixed reader below
+   its short viewport (the user's report, 2026-12-15: no page number), so the bottom row and the number rise above that. */
+:root.screen-fit .reader-page { grid-template-rows: 30px minmax(0, 1fr) calc(var(--screen-short) + 30px); }
+:root.screen-fit .reader-num { bottom: calc(var(--screen-short) + 3px); }
+:root.screen-fit .reader-page::after { bottom: calc(var(--screen-short) + 34px); }
 
 /* Listening with the bars hidden: a small breathing dot at the top says the microphone is on. */
 body.reader-ui.chrome-off[data-view="listening"] .reader::after {

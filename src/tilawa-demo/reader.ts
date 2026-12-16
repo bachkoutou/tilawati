@@ -32,6 +32,8 @@ export interface Reader extends Mushaf {
   go(page: number): void;
   /** A page's first ayah (mushaf order). */
   firstOf(page: number): number;
+  /** The page the app last put in view (not the reader's own swipes). */
+  readonly placed: number;
 }
 
 const PAGES = 604;
@@ -59,6 +61,8 @@ function fitScreen() {
     const h = forcedHeight(iosApp, screen.width, screen.height, matchMedia("(orientation: landscape)").matches, innerHeight);
     document.documentElement.classList.toggle("screen-fit", h !== null);
     if (h !== null) document.documentElement.style.setProperty("--screen-h", `${h}px`);
+    // What iOS leaves undrawn at the bottom (fixed content past its short viewport, iOS 26): the page number rises above it.
+    if (h !== null) document.documentElement.style.setProperty("--screen-short", `${h - innerHeight}px`);
   };
   set();
   addEventListener("resize", set);
@@ -218,6 +222,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
 
   // ------------------------------------------------------------------------------------------- Drawing
   let at = 1; // the page in view
+  let placed = 1; // the page the app last put in view
   let frame = 0;
   function wake() { if (!frame) frame = requestAnimationFrame(tick); }
   function tick() {
@@ -299,6 +304,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   }
   function go(p: number, smooth = true): Promise<void> {
     p = Math.max(1, Math.min(PAGES, p));
+    placed = p;
     if (p === at && scrolled() === p) return Promise.resolve();
     auto = performance.now();
     const far = Math.abs(p - at) > 2 || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -372,6 +378,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     index,
     page: pageOf,
     get current() { return at; },
+    get placed() { return placed; },
     go(p) { void go(p); },
     firstOf: (p) => data.pages[Math.max(0, Math.min(data.pages.length - 1, p - 1))],
     onTap: null,

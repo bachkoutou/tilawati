@@ -972,8 +972,6 @@ class RecitationView {
   private spans: HTMLSpanElement[] = [];
   private readonly marks = new Map<string, CheckerEvent>();
   private readonly ayah = $("ayah");
-  /** Tilawati: ▶ after a pause began this take with the hint hidden (see the constructor). */
-  private startedStill = false;
   /** Tilawati: the last word Tilawa locked on, where a resumed session picks up. */
   last: WordRef | null = null;
   /** Tilawati: keeps the take on the reciter's place; a jump elsewhere is a mistake (see PlaceGuard). */
@@ -1010,7 +1008,6 @@ class RecitationView {
     else if (!still) $("place").textContent = passage ? `${this.surahName(passage.surah)} ${passage.surah}:${passage.fromAyah}–${passage.toAyah}` : t("Listening", "جارٍ الاستماع", "À l'écoute");
     $("hint").textContent = passage ? t("Begin the passage when you're ready.", "ابدأ المقطع متى شئت.", "Commencez le passage quand vous voulez.") : t("Recite a few words. Tilawa will find your place.", "اقرأ بضع كلمات، وسيعرف تلاوة موضعك.", "Récitez quelques mots, et Tilawa trouvera votre passage.");
     $("hint").hidden = still;
-    this.startedStill = still;
     delete $("hint").dataset.tone; // a new take starts calm
     $("live-title").textContent = t("Listening", "جارٍ الاستماع", "À l'écoute");
   }
@@ -1179,7 +1176,7 @@ class RecitationView {
     if (this.holding) { /* the "go back" hint stays */ }
     else if (e.state === "lost") {
       $("hint").textContent = t("Lost your place. Keep reciting and Tilawa will find it again.", "ضاع الموضع. واصل القراءة وسيجده تلاوة من جديد.", "Passage perdu. Continuez à réciter et Tilawa le retrouvera.");
-      if (this.startedStill) $("hint").hidden = false; // ▶ started without a hint: a lost place is still said
+      $("hint").hidden = false; // said, whatever the start (a lock hides it again)
     }
     else if (e.state === "acquiring" && !this.shown) $("hint").textContent = t("Finding your place…", "جارٍ تحديد موضعك…", "Recherche de votre passage…");
     if (e.state === "ambiguous" && !this.holding) {
@@ -1189,6 +1186,9 @@ class RecitationView {
     // Only a locked position moves the display: ambiguous candidates would flicker between ayahs.
     // The field shows them instead: every candidate flashes where it is in the Quran.
     const locked = !!top && e.state === "locked";
+    // Found: «recite a few words» (or «finding your place») goes, the green words say it (the user's report,
+    // 2026-12-15: it stayed over the page). A mistake's hint stays.
+    if (locked && !this.holding && $("hint").dataset.tone !== "error") $("hint").hidden = true;
     // Said only when it changes: the badge is a live region.
     const live = locked ? t("Following you", "يتابعك", "Vous suit") : t("Listening", "جارٍ الاستماع", "À l'écoute");
     if ($("live-title").textContent !== live) $("live-title").textContent = live;
@@ -1226,7 +1226,6 @@ class RecitationView {
     field?.lock(field.index(top.word.surah, top.word.ayah));
     $("hint").hidden = true;
     delete $("hint").dataset.tone;
-    this.startedStill = false; // found: from here on, as any take
     this.last = top.word;
     this.showWord(top.word);
     return true;
@@ -1488,11 +1487,16 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 
 $("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
 $("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
-// Pause, then ▶ continues the same session from where it stopped (inside the tap: iOS opens the microphone).
+// Pause, then ▶ continues the same session from where it stopped, or from the page swiped to since (browse.ts; inside
+// the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
   if (switching) return;
   if (take) void stop();
-  else if (document.body.dataset.view === "paused") void start(undefined, undefined, activeSessionId && getSession(activeSessionId) ? activeSessionId : null, lastStart.at, true);
+  else if (document.body.dataset.view === "paused") {
+    const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current), placed: r.placed } : null;
+    const play = playFrom({ browseAt: null, browsePage: null, inView, view: "paused", active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
+    if (!play.fresh) void start(undefined, undefined, play.session, play.at, play.afterPause);
+  }
 });
 $("btn-notes").addEventListener("click", () => { closeCheckMenu(document); toggleNotes(document); });
 $("btn-notes-close").addEventListener("click", () => toggleNotes(document));
@@ -2054,7 +2058,7 @@ function markTab() {
 $("tab-play").addEventListener("click", () => {
   closeMenu();
   const view = document.body.dataset.view ?? "";
-  const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current) } : null;
+  const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current), placed: r.placed } : null;
   const play = playFrom({ browseAt: browseAt?.index ?? null, browsePage: browseAt?.page ?? null, inView, view, active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
   if (play.fresh) return startFresh(null, play.at); // inside the tap: iOS opens the microphone
   closePages();

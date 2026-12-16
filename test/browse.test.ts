@@ -5,11 +5,11 @@ import { playFrom } from "../src/tilawa-demo/browse";
 // ▶ then recites from there, as a new session.
 describe("▶ from reading mode", () => {
   it("starts a new session at the place chosen in the index", () => {
-    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800 }, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 812 });
-    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800 }, view: "idle", active: null, latest: null, pausedAt: null })).toEqual({ fresh: true, at: 812 });
+    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800, placed: 140 }, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 812 });
+    expect(playFrom({ browseAt: 812, browsePage: 140, inView: { page: 140, first: 800, placed: 140 }, view: "idle", active: null, latest: null, pausedAt: null })).toEqual({ fresh: true, at: 812 });
   });
   it("swiped to another page since, starts from the page in view (the user, 2026-12-15)", () => {
-    const inView = { page: 5, first: 24 };
+    const inView = { page: 5, first: 24, placed: 2 };
     expect(playFrom({ browseAt: 7, browsePage: 2, inView, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 24 });
     expect(playFrom({ browseAt: 30, browsePage: 5, inView, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: true, at: 30 });
   });
@@ -20,6 +20,20 @@ describe("▶ from reading mode", () => {
   });
   it("paused on that session, picks up where it paused", () => {
     expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "paused", active: "s2", latest: "s1", pausedAt: 40 })).toEqual({ fresh: false, session: "s2", at: 40, afterPause: true });
+  });
+});
+
+describe("▶ after swiping away from the session's page (the user's report, 2026-12-15)", () => {
+  // placed: the page the app last put in view; page: the one in view now.
+  const swiped = { page: 9, first: 60, placed: 4 };
+  it("continues the session from the top of the page in view, reading or paused", () => {
+    expect(playFrom({ browseAt: null, browsePage: null, inView: swiped, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: false, session: "s1", at: 60, afterPause: false });
+    expect(playFrom({ browseAt: null, browsePage: null, inView: swiped, view: "paused", active: "s1", latest: "s1", pausedAt: 33 })).toEqual({ fresh: false, session: "s1", at: 60, afterPause: false });
+  });
+  it("not swiped away (or back to it), continues where the session was", () => {
+    const still = { page: 4, first: 20, placed: 4 };
+    expect(playFrom({ browseAt: null, browsePage: null, inView: still, view: "paused", active: "s1", latest: "s1", pausedAt: 33 })).toEqual({ fresh: false, session: "s1", at: 33, afterPause: true });
+    expect(playFrom({ browseAt: null, browsePage: null, inView: still, view: "ready", active: "s1", latest: "s1", pausedAt: null })).toEqual({ fresh: false, session: "s1", at: null, afterPause: false });
   });
 });
 
@@ -40,5 +54,13 @@ describe("the index from the top bar (the user's request, 2026-12-15)", async ()
     expect(css).toMatch(/body\.reader-ui \.place::after/); // the chevron that says it opens something
     const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
     expect(main).toMatch(/\$\("place"\)\.addEventListener\("click", openIndex\)/);
+  });
+});
+
+describe("«recite a few words» (the user's report, 2026-12-15: it stayed over the page)", async () => {
+  const { readFileSync } = await import("node:fs");
+  it("goes once the place is found (a mistake's hint stays)", () => {
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    expect(main).toMatch(/if \(locked && !this\.holding && \$\("hint"\)\.dataset\.tone !== "error"\) \$\("hint"\)\.hidden = true;/);
   });
 });
