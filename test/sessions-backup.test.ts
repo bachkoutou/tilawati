@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { applySitting, backupName, exportSessions, getSession, importSessions, listedSessions, loadSessions, newSession, putSession, setSessionOrder, type SessionRecord } from "../src/sessions";
 
@@ -18,7 +18,7 @@ describe("the sessions' backup (the user, 2026-12-16: a reinstall erased them)",
 
     localStorage.clear(); // the icon deleted and added again
     expect(loadSessions()).toEqual([]);
-    expect(importSessions(file)).toEqual({ added: 3, updated: 0 });
+    expect(importSessions(file)).toEqual({ added: 3, updated: 0, saved: true });
     expect(getSession(a.id)).toEqual(a);
     expect(getSession(b.id)?.name).toBe("البقرة");
     expect(JSON.parse(localStorage.getItem("tilawati-sessions")!).some((s: SessionRecord) => s.id === w.id && s.riwayah === "warsh")).toBe(true);
@@ -32,13 +32,13 @@ describe("the sessions' backup (the user, 2026-12-16: a reinstall erased them)",
     putSession({ ...a, updatedAt: 9000, seconds: 999 }); // a recited again since the backup
     const c = session(4000);
     putSession(c);
-    expect(importSessions(file)).toEqual({ added: 0, updated: 0 });
+    expect(importSessions(file)).toEqual({ added: 0, updated: 0, saved: true });
     expect(getSession(a.id)?.seconds).toBe(999);
     expect(loadSessions()).toHaveLength(3);
 
     localStorage.clear();
     putSession({ ...b, updatedAt: 1500, seconds: 1 }); // an older copy than the file's
-    expect(importSessions(file)).toEqual({ added: 1, updated: 1 });
+    expect(importSessions(file)).toEqual({ added: 1, updated: 1, saved: true });
     expect(getSession(b.id)?.seconds).toBe(b.seconds);
   });
 
@@ -48,7 +48,7 @@ describe("the sessions' backup (the user, 2026-12-16: a reinstall erased them)",
     expect(importSessions(JSON.stringify([session(1)]))).toBeNull();
     const file = JSON.parse(exportSessions(1));
     file.sessions = [session(1000), { id: 7 }];
-    expect(importSessions(JSON.stringify(file))).toEqual({ added: 1, updated: 0 });
+    expect(importSessions(JSON.stringify(file))).toEqual({ added: 1, updated: 0, saved: true });
   });
 
   it("names the file by its date, to find it in Files", () => {
@@ -60,5 +60,28 @@ describe("the sessions' backup (the user, 2026-12-16: a reinstall erased them)",
     expect(html).toMatch(/<button id="btn-backup"[^>]*data-i18n="backup-save"/);
     expect(html).toMatch(/<button id="btn-restore"[^>]*data-i18n="backup-restore"/);
     expect(html).toMatch(/<input id="restore-file" type="file"/);
+  });
+
+  it("says when the phone couldn't keep what was restored (review, 2026-12-16: full storage, private mode)", () => {
+    putSession(session(1000));
+    const file = exportSessions(5000);
+    localStorage.clear();
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    try {
+      expect(importSessions(file)).toMatchObject({ added: 1, saved: false });
+    } finally { set.mockRestore(); }
+    expect(loadSessions()).toEqual([]);
+  });
+
+  it("claims a saved file only once the share sheet saved it, and restores only between recitations (review, 2026-12-16)", () => {
+    const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+    const save = main.slice(main.indexOf('$("btn-backup")'), main.indexOf('$("btn-restore")'));
+    expect(save).toMatch(/await navigator\.share\(\{ files: \[file\] \}\); return done\(\);/);
+    expect(save).not.toMatch(/\n  done\(\);/); // the download offered instead is not reported as saved
+    expect(save).toMatch(/offered/);
+    const restore = main.slice(main.indexOf('$("restore-file")'));
+    expect(restore.indexOf("if (take)")).toBeGreaterThan(-1);
+    expect(restore.indexOf("if (take)")).toBeLessThan(restore.indexOf("importSessions("));
+    expect(restore).toMatch(/if \(!r\.saved\)/);
   });
 });

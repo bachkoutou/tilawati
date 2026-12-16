@@ -132,16 +132,20 @@ function readAll(): SessionRecord[] {
   }
 }
 
-function writeAll(all: SessionRecord[]): void {
+/** Whether the phone kept them (a restore says so, review 2026-12-16). */
+function writeAll(all: SessionRecord[]): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(all));
+    return true;
   } catch {
     // Full: sessions come first, so diagnostics reports (see diagnostics.ts) make room, then one more try.
     try {
       localStorage.removeItem("tilawati-diagnostics");
       localStorage.setItem(KEY, JSON.stringify(all));
+      return true;
     } catch {
       /* private mode or still full: the session lives on in memory for this take */
+      return false;
     }
   }
 }
@@ -237,9 +241,10 @@ export const backupName = (now: number): string => `${BACKUP}-${new Date(now).to
 
 /**
  * Reads a backup back in, adding to what is there: a session on both sides keeps its newer copy, a broken one is
- * skipped. Each list's order comes back after the sessions already in it. Null: not a Tilawati backup.
+ * skipped. Each list's order comes back after the sessions already in it. Null: not a Tilawati backup. `saved`
+ * false: the phone couldn't keep them (full, or private mode), and nothing changed.
  */
-export function importSessions(text: string): { added: number; updated: number } | null {
+export function importSessions(text: string): { added: number; updated: number; saved: boolean } | null {
   let file: unknown;
   try { file = JSON.parse(text); } catch { return null; }
   const f = file as Record<string, unknown> | null;
@@ -252,12 +257,12 @@ export function importSessions(text: string): { added: number; updated: number }
     if (i === undefined) { at.set(s.id, all.length); all.push(s); added++; }
     else if (s.updatedAt > all[i].updatedAt) { all[i] = s; updated++; }
   }
-  writeAll(all);
+  if (!writeAll(all)) return { added, updated, saved: false };
   const order = (f.order && typeof f.order === "object" ? f.order : {}) as Record<string, unknown>;
   for (const r of RIWAYAHS) {
     const theirs = Array.isArray(order[r]) ? (order[r] as unknown[]).filter((x): x is string => typeof x === "string") : [];
     const mine = readOrder(r);
     if (theirs.some((id) => !mine.includes(id))) setSessionOrder([...mine, ...theirs.filter((id) => !mine.includes(id))], r);
   }
-  return { added, updated };
+  return { added, updated, saved: true };
 }

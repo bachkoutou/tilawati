@@ -1658,20 +1658,29 @@ $("btn-backup").addEventListener("click", async () => {
   } catch (e) {
     if ((e as Error)?.name === "AbortError") return backupStatus(""); // the share sheet closed
   }
+  // No share sheet (or it failed): a download is offered, which a home-screen app may not save, so it isn't reported
+  // as saved (review, 2026-12-16).
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  done();
+  backupStatus(t(
+    `The file was offered as a download (${file.name}): check it is in Files before deleting the app.`,
+    `عُرض الملف للتنزيل (${file.name}): تأكّد أنه في «الملفات» قبل حذف التطبيق.`,
+    `Le fichier a été proposé au téléchargement (${file.name}) : vérifiez qu'il est dans Fichiers avant de supprimer l'app.`,
+  ));
 });
 $("btn-restore").addEventListener("click", () => $<HTMLInputElement>("restore-file").click());
 $("restore-file").addEventListener("change", async () => {
   const input = $<HTMLInputElement>("restore-file"), f = input.files?.[0];
   input.value = ""; // the same file can be chosen again
   if (!f) return;
+  // A take writes its session from where its sitting began, over a newer copy restored meanwhile (review, 2026-12-16).
+  if (take) return backupStatus(t("Restore your sessions once the recitation has ended.", "استرجع جلساتك بعد انتهاء التلاوة.", "Restaurez vos séances une fois la récitation terminée."));
   const r = importSessions(await f.text());
   if (!r) return backupStatus(t("This file isn't a Tilawati sessions backup.", "هذا الملف ليس نسخة من جلسات تلاوتي.", "Ce fichier n'est pas une sauvegarde des séances de Tilawati."));
+  if (!r.saved) return backupStatus(t("The phone couldn't keep them (its storage is full, or private browsing): nothing was restored.", "تعذّر حفظها على الهاتف (الذاكرة ممتلئة، أو تصفّح خاص): لم يُسترجع شيء.", "Le téléphone n'a pas pu les garder (stockage plein, ou navigation privée) : rien n'a été restauré."));
   markTab();
   backupStatus(r.added + r.updated
     ? t(`Restored: ${r.added} added, ${r.updated} updated.`, `استُرجعت الجلسات: ${toArabicDigits(r.added)} جديدة، و${toArabicDigits(r.updated)} محدَّثة.`, `Restauré : ${r.added} ajoutées, ${r.updated} mises à jour.`)
