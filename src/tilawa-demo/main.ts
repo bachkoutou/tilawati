@@ -520,7 +520,8 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     show("mic-pending");
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
     // Swiped away from the session's page: the take goes on from the page in view (browse.ts).
-    const place = resumePlace(base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null, at, afterPause);
+    const lastAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
+    const place = resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || Math.abs(reader.page(lastAt) - reader.current) <= 1));
     const resumeAt = place.at;
     const shownAt = resumeAt ?? at;
     // ▶ after a pause: no turn and no glow; the page stays as the reciter left it.

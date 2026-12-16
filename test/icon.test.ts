@@ -40,3 +40,17 @@ describe("the app's icon (the user, 2026-12-16: not green, as Riwayat's with ت)
     expect(readFileSync("src/tilawa-demo/reader.css", "utf8")).toMatch(/body\.reader-ui \.install-app \{ background: #f5edd9; color: #a67a22;/);
   });
 });
+
+describe("the iPhone app's own launch screen and icon (the release review, 2026-12-16: still the old green)", () => {
+  it("opens on the reader's page colour, and its icon is the cream one with no transparency (Apple refuses it)", () => {
+    const files = ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"].map((f) => `ios/App/App/Assets.xcassets/Splash.imageset/${f}`);
+    for (const f of files) for (const [x, y] of [[0.02, 0.02], [0.5, 0.5]]) expect(decode(f).px(x, y), f).toBe("fcfaf4");
+    const icon = "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png";
+    expect(readFileSync(icon)[25], "RGB, no alpha").toBe(2);
+    const { px } = decode(icon);
+    for (const [x, y] of [[0.02, 0.02], [0.5, 0.5], [0.97, 0.6]]) {
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(px(x, y).slice(i, i + 2), 16));
+      expect([r, g, b].every((v) => v >= 0xc8) && r >= g && g >= b, `${x},${y}: ${px(x, y)}`).toBe(true);
+    }
+  });
+});

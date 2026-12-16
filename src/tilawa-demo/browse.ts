@@ -30,12 +30,15 @@ export function playFrom(o: {
 }
 
 /**
- * Where a take resumes a session (the release review, 2026-12-16): the place asked for when the reader swiped away from
- * the session's page, otherwise the session's last word. `fromLast`: the take goes on from that word (its «go back»
- * names it). A new session (no last word) has no such place: Tilawa finds it.
+ * Where a take resumes a session (the release review, 2026-12-16): the session's last word, the take going on from it
+ * (`fromLast`: its «go back» names it), unless the reader swiped away from it, or after a pause the page in view is no
+ * longer its page (a take begun on a page swiped to, paused before Tilawa found the place): then none, the page in view
+ * stays and Tilawa finds the place on it. A new session (no last word) has none either.
  */
-export function resumePlace(last: number | null, at: number | null, afterPause: boolean): { at: number | null; fromLast: boolean } {
-  if (last === null) return { at: null, fromLast: false };
-  if (at !== null && !afterPause) return { at, fromLast: false };
+export function resumePlace(last: number | null, at: number | null, afterPause: boolean, lastOnView: boolean): { at: number | null; fromLast: boolean } {
+  const none = { at: null, fromLast: false };
+  if (last === null) return none;
+  if (!afterPause && at !== null) return none; // swiped: start() shows `at`
+  if (afterPause && !lastOnView) return none;
   return { at: last, fromLast: true };
 }

@@ -70,12 +70,15 @@ describe("the release review (2026-12-16): ▶ after a swipe, through start()", 
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
   it("the take resumes at the page swiped to, not the session's last word", () => {
-    // last: the session's last word (mushaf index); at: the place asked for; afterPause: ▶ right after a pause, unswiped.
-    expect(resumePlace(40, 60, false)).toEqual({ at: 60, fromLast: false });
-    expect(resumePlace(40, 33, true)).toEqual({ at: 40, fromLast: true });
-    expect(resumePlace(40, null, false)).toEqual({ at: 40, fromLast: true });
-    expect(resumePlace(null, 60, false)).toEqual({ at: null, fromLast: false }); // a new session: Tilawa finds the place
-    expect(main).toMatch(/resumePlace\(base\.last && mushaf \? mushaf\.index\(base\.last\.surah, base\.last\.ayah\) : null, at, afterPause\)/);
+    // last: the session's last word (mushaf index); at: the place asked for; afterPause: ▶ right after a pause, unswiped;
+    // lastOnView: that word's page is the one in view. Swiped: the page in view only, Tilawa finds the place on it (review 2).
+    expect(resumePlace(40, 60, false, false)).toEqual({ at: null, fromLast: false });
+    expect(resumePlace(40, 33, true, true)).toEqual({ at: 40, fromLast: true });
+    expect(resumePlace(40, null, false, true)).toEqual({ at: 40, fromLast: true });
+    expect(resumePlace(null, 60, false, false)).toEqual({ at: null, fromLast: false }); // a new session: Tilawa finds the place
+    // Review 2: paused on a page swiped to before Tilawa found the place: ▶ stays on it, never back to the old word.
+    expect(resumePlace(40, 60, true, false)).toEqual({ at: null, fromLast: false });
+    expect(main).toContain("resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || Math.abs(reader.page(lastAt) - reader.current) <= 1));");
     expect(main).toMatch(/start\(lastStart\.passage, undefined, lastStart\.sessionId, lastStart\.at, lastStart\.afterPause\)/);
   });
   it("▶ after a pause resumes only that session, never an older one", () => {
