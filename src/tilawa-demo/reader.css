@@ -88,6 +88,8 @@ body.reader-ui .verse-wrap {
   display: grid; place-items: center; align-content: center; padding: 0 12px; overflow: visible; mask-image: none; -webkit-mask-image: none; pointer-events: none;
 }
 body.reader-ui:not(.chrome-off) .verse-wrap { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); }
+/* The mistakes' list open over the player would cover it: under the top bar then, over the list's own page (review 3). */
+body.reader-ui:not(.chrome-off):has(#notes-wrap:not([hidden])) .verse-wrap { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; }
 body.reader-ui[data-view="paused"] .verse-wrap { display: none; }
 body.reader-ui .hint {
   background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff;

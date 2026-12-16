@@ -124,12 +124,15 @@ describe("the reader's messages stay off the page (the user's report, 2026-12-16
   it("shrinks a long one to fit that line rather than cut it (review 2: the word to go back to comes last)", () => {
     expect(main).toMatch(/function fitHint\(\)/);
     expect(main).toMatch(/new MutationObserver\(fitHint\)/);
+    expect(main).toMatch(/px > 10\)/); // review 3: room for the longest on a 360px phone
+    expect(main).toMatch(/document\.fonts\?\.ready\.then\(fitHint\)/); // refitted once the fonts arrive
     expect(main).toMatch(/fit\.observe\(document\.body, \{ attributes: true, attributeFilter: \["class", "data-view"\] \}\)/); // the bars toggled: the dot comes and goes
     expect(main).toMatch(/fit\.observe\(document\.body, \{ attributes: true, attributeFilter: \["class", "data-view"\] \}\)/);
   });
   it("with the bars shown, sits above the player, by the buttons that answer it, leaving the top bar whole (review 2)", () => {
     expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: auto;[^}]*bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 92px\);/);
     expect(css).not.toMatch(/z-index: 7;/);
+    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\):has\(#notes-wrap:not\(\[hidden\]\)\) \.verse-wrap \{ top: calc\(env\(safe-area-inset-top\) \+ 64px\); bottom: auto; \}/); // the list open (review 3)
   });
   it("hides once paused, and carries the microphone's dot it covers (review)", () => {
     expect(css).toMatch(/body\.reader-ui\[data-view="paused"\] \.verse-wrap \{ display: none; \}/);
