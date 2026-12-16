@@ -162,6 +162,8 @@ body.reader-ui .beta-pill { background: rgb(217 180 95 / 0.16); color: var(--gol
 body.reader-ui :is(.welcome, .experimental-note) { background: var(--panel-solid); color: var(--white); border: 1px solid var(--hairline); border-radius: 24px; box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7); }
 body.reader-ui .install-sheet { background: var(--panel-solid); border: 1px solid var(--hairline); }
 body.reader-ui .install-backdrop { background: rgb(0 0 0 / 0.5); }
+/* The icon's ت in the steps, as the icon itself: cream and gold (the user, 2026-12-16). */
+body.reader-ui .install-app { background: #f5edd9; color: #a67a22; border-color: rgb(166 122 34 / 0.5); }
 body.reader-ui .welcome-card { border-color: var(--hairline); background: var(--press); }
 body.reader-ui .welcome-card[aria-pressed="true"] { border-color: var(--gold); background: rgb(217 180 95 / 0.1); }
 
