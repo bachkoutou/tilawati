@@ -84,6 +84,8 @@ describe("the release review (2026-12-16): ▶ after a swipe, through start()", 
     expect(main).toMatch(/start\(lastStart\.passage, undefined, lastStart\.sessionId, lastStart\.at, lastStart\.afterPause\)/);
   });
   it("▶ after a pause resumes only that session, never an older one", () => {
+    // Review 4: paused before anything was saved (no session yet), ▶ keeps the place chosen in the index.
+    expect(playFrom({ browseAt: null, browsePage: null, inView: null, view: "paused", active: null, latest: null, pausedAt: 812 })).toEqual({ fresh: false, session: null, at: 812, afterPause: true });
     expect(main).toMatch(/view: "paused", active: activeSessionId && getSession\(activeSessionId\) \? activeSessionId : null, latest: null,/);
   });
   it("pages turned with the arrow keys count as the reader's own", () => {

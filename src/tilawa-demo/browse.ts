@@ -25,7 +25,8 @@ export function playFrom(o: {
   // page in view, reading or paused.
   const resting = o.view === "ready" || o.view === "idle" || o.view === "paused";
   if (resting && o.inView && o.inView.page !== o.inView.placed) return { fresh: false, session, at: o.inView.first, afterPause: false };
-  const afterPause = o.view === "paused" && session !== null && session === o.active;
+  // Paused on that session, or on a take that saved nothing yet (none, review 4): where it paused.
+  const afterPause = o.view === "paused" && session === o.active;
   return { fresh: false, session, at: afterPause ? o.pausedAt : null, afterPause };
 }
 
