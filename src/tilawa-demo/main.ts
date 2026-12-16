@@ -1676,8 +1676,9 @@ $("restore-file").addEventListener("change", async () => {
   const input = $<HTMLInputElement>("restore-file"), f = input.files?.[0];
   input.value = ""; // the same file can be chosen again
   if (!f) return;
-  // A take writes its session from where its sitting began, over a newer copy restored meanwhile (review, 2026-12-16).
-  if (take) return backupStatus(t("Restore your sessions once the recitation has ended.", "استرجع جلساتك بعد انتهاء التلاوة.", "Restaurez vos séances une fois la récitation terminée."));
+  // A take writes its session from where its sitting began, over a newer copy restored meanwhile; one starting has
+  // already read it (review, 2026-12-16).
+  if (take || starting) return backupStatus(t("Restore your sessions once the recitation has ended.", "استرجع جلساتك بعد انتهاء التلاوة.", "Restaurez vos séances une fois la récitation terminée."));
   const r = importSessions(await f.text());
   if (!r) return backupStatus(t("This file isn't a Tilawati sessions backup.", "هذا الملف ليس نسخة من جلسات تلاوتي.", "Ce fichier n'est pas une sauvegarde des séances de Tilawati."));
   if (!r.saved) return backupStatus(t("The phone couldn't keep them (its storage is full, or private browsing): nothing was restored.", "تعذّر حفظها على الهاتف (الذاكرة ممتلئة، أو تصفّح خاص): لم يُسترجع شيء.", "Le téléphone n'a pas pu les garder (stockage plein, ou navigation privée) : rien n'a été restauré."));
