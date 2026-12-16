@@ -117,7 +117,7 @@ describe("the reader's messages stay off the page (the user's report, 2026-12-16
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
   it("shows them on one line in the page's top row (no Quran text there) while the bars are hidden", () => {
-    expect(css).toMatch(/body\.reader-ui \.verse-wrap \{[^}]*top: env\(safe-area-inset-top\);[^}]*height: 30px;/);
+    expect(css).toMatch(/body\.reader-ui\.hero-mushaf \.verse-wrap \{[^}]*top: env\(safe-area-inset-top\);[^}]*height: 30px;/); // the mushaf only: ?hero=field keeps its live verse (review 4)
     const hint = css.match(/body\.reader-ui \.hint \{[^}]*\}/)![0];
     expect(hint).toMatch(/white-space: nowrap;/); // two lines would reach the first line of text (review 2)
   });
@@ -130,9 +130,9 @@ describe("the reader's messages stay off the page (the user's report, 2026-12-16
     expect(main).toMatch(/fit\.observe\(document\.body, \{ attributes: true, attributeFilter: \["class", "data-view"\] \}\)/);
   });
   it("with the bars shown, sits above the player, by the buttons that answer it, leaving the top bar whole (review 2)", () => {
-    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: auto;[^}]*bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 92px\);/);
+    expect(css).toMatch(/body\.reader-ui\.hero-mushaf:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: auto;[^}]*bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 92px\);/);
     expect(css).not.toMatch(/z-index: 7;/);
-    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\):has\(#notes-wrap:not\(\[hidden\]\)\) \.verse-wrap \{ top: calc\(env\(safe-area-inset-top\) \+ 64px\); bottom: auto; \}/); // the list open (review 3)
+    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\):has\(#notes-wrap:not\(\[hidden\]\)\) \.verse-wrap \{ display: none; \}/); // the list open says the same (review 4)
   });
   it("hides once paused, and carries the microphone's dot it covers (review)", () => {
     expect(css).toMatch(/body\.reader-ui\[data-view="paused"\] \.verse-wrap \{ display: none; \}/);

@@ -83,13 +83,14 @@ body.reader-ui .place-row {
    are written, never over the Quran's text (the user's report, 2026-12-16); a long one shrinks to fit (main.ts,
    fitHint). With the bars shown, above the player, by the buttons that answer them, the top bar left whole; paused,
    none (reviews). */
-body.reader-ui .verse-wrap {
-  position: fixed; inset-inline: 0; top: env(safe-area-inset-top); height: 30px; z-index: 5;
+body.reader-ui .verse-wrap { position: fixed; inset-inline: 0; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); z-index: 5; } /* ?hero=field: the live verse */
+body.reader-ui.hero-mushaf .verse-wrap {
+  bottom: auto; top: env(safe-area-inset-top); height: 30px;
   display: grid; place-items: center; align-content: center; padding: 0 12px; overflow: visible; mask-image: none; -webkit-mask-image: none; pointer-events: none;
 }
-body.reader-ui:not(.chrome-off) .verse-wrap { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); }
-/* The mistakes' list open over the player would cover it: under the top bar then, over the list's own page (review 3). */
-body.reader-ui:not(.chrome-off):has(#notes-wrap:not([hidden])) .verse-wrap { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; }
+body.reader-ui.hero-mushaf:not(.chrome-off) .verse-wrap { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); }
+/* The mistakes' list open: it says the same (the mistake, its word), and would cover the message (review 4). */
+body.reader-ui:not(.chrome-off):has(#notes-wrap:not([hidden])) .verse-wrap { display: none; }
 body.reader-ui[data-view="paused"] .verse-wrap { display: none; }
 body.reader-ui .hint {
   background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff;
