@@ -153,20 +153,20 @@ export function loadSessions(): SessionRecord[] {
 
 // The reciter's own order of the list (the user's request, 2026-12-13), per mushaf: ids, top first. Kept as set:
 // continuing a session doesn't move it. Sessions not in it (new ones) come first, most recent first.
-const orderKey = () => `tilawati-session-order-${RIWAYAH}`;
+const orderKey = (r: Riwayah = RIWAYAH) => `tilawati-session-order-${r}`;
 
-function readOrder(): string[] {
+function readOrder(r: Riwayah = RIWAYAH): string[] {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(orderKey()) ?? "[]");
+    const raw: unknown = JSON.parse(localStorage.getItem(orderKey(r)) ?? "[]");
     return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return [];
   }
 }
 
-export function setSessionOrder(ids: string[]): void {
+export function setSessionOrder(ids: string[], r: Riwayah = RIWAYAH): void {
   try {
-    localStorage.setItem(orderKey(), JSON.stringify(ids));
+    localStorage.setItem(orderKey(r), JSON.stringify(ids));
   } catch {
     /* full or private mode: the order lasts until the page closes */
   }
@@ -217,4 +217,47 @@ export function ayahRuns(keys: string[]): { surah: number; from: number; to: num
     else runs.push({ surah, from: ayah, to: ayah });
   }
   return runs;
+}
+
+// ------------------------------------------------------------------------------------------------ Backup
+// The sessions live in the home-screen app's own storage, which iOS erases with its icon (the user, 2026-12-16: a
+// reinstall lost them). A file the reciter keeps (Files, iCloud Drive, a message to themselves) brings them back: it
+// never goes anywhere by itself.
+const RIWAYAHS: Riwayah[] = ["hafs", "warsh", "qalun"];
+const BACKUP = "tilawati-sessions";
+
+/** Every session, of every mushaf, with each list's order: the backup file's text. */
+export function exportSessions(now: number): string {
+  const order = Object.fromEntries(RIWAYAHS.map((r) => [r, readOrder(r)]));
+  return JSON.stringify({ app: "tilawati", kind: BACKUP, v: 1, at: now, sessions: readAll(), order });
+}
+
+/** The backup's file name, by its date. */
+export const backupName = (now: number): string => `${BACKUP}-${new Date(now).toISOString().slice(0, 10)}.json`;
+
+/**
+ * Reads a backup back in, adding to what is there: a session on both sides keeps its newer copy, a broken one is
+ * skipped. Each list's order comes back after the sessions already in it. Null: not a Tilawati backup.
+ */
+export function importSessions(text: string): { added: number; updated: number } | null {
+  let file: unknown;
+  try { file = JSON.parse(text); } catch { return null; }
+  const f = file as Record<string, unknown> | null;
+  if (!f || typeof f !== "object" || f.app !== "tilawati" || f.kind !== BACKUP || !Array.isArray(f.sessions)) return null;
+  const all = readAll(), at = new Map(all.map((s, i) => [s.id, i]));
+  let added = 0, updated = 0;
+  for (const r of f.sessions.filter(valid)) {
+    const s: SessionRecord = { ...r, riwayah: isRiwayah(r.riwayah) ? r.riwayah : "hafs", warnings: Array.isArray(r.warnings) ? r.warnings.filter((m) => isPlace(m) && typeof m.errorClass === "string") : [] };
+    const i = at.get(s.id);
+    if (i === undefined) { at.set(s.id, all.length); all.push(s); added++; }
+    else if (s.updatedAt > all[i].updatedAt) { all[i] = s; updated++; }
+  }
+  writeAll(all);
+  const order = (f.order && typeof f.order === "object" ? f.order : {}) as Record<string, unknown>;
+  for (const r of RIWAYAHS) {
+    const theirs = Array.isArray(order[r]) ? (order[r] as unknown[]).filter((x): x is string => typeof x === "string") : [];
+    const mine = readOrder(r);
+    if (theirs.some((id) => !mine.includes(id))) setSessionOrder([...mine, ...theirs.filter((id) => !mine.includes(id))], r);
+  }
+  return { added, updated };
 }

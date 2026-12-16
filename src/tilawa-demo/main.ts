@@ -43,7 +43,7 @@ import { said } from "../readable";
 import { passed, type At } from "../hifz";
 import { MistakeLog } from "../mistake-log";
 import { MistakeStop, type Place } from "../mistake-stop";
-import { applySitting, clearMistakes, getSession, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
+import { applySitting, backupName, clearMistakes, exportSessions, getSession, importSessions, loadSessions, newSession, putSession, type SavedMistake, type SessionRecord } from "../sessions";
 import { renderSessions, type SessionsDeps } from "../sessions-ui";
 import { renderTune } from "../tune-ui";
 import { canInstall, offerInstall, showInstallSheet } from "../install";
@@ -1645,6 +1645,38 @@ $("btn-diag-clear").addEventListener("click", () => {
   renderDiagnostics();
 });
 renderDiagnostics();
+
+// The sessions' backup (the user, 2026-12-16: a reinstall erased them): a file through the share sheet (Files, iCloud
+// Drive…), or a download where there is none; read back in with a file picker. Nothing is sent anywhere.
+const backupStatus = (text: string) => { $("backup-status").textContent = text; };
+$("btn-backup").addEventListener("click", async () => {
+  const now = Date.now(), text = exportSessions(now), n = (JSON.parse(text) as { sessions: unknown[] }).sessions.length;
+  const file = new File([text], backupName(now), { type: "application/json" });
+  const done = () => backupStatus(t(`Saved: ${n} sessions.`, `حُفظت الجلسات: ${toArabicDigits(n)}.`, `Enregistré : ${n} séances.`));
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return done(); }
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError") return backupStatus(""); // the share sheet closed
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  done();
+});
+$("btn-restore").addEventListener("click", () => $<HTMLInputElement>("restore-file").click());
+$("restore-file").addEventListener("change", async () => {
+  const input = $<HTMLInputElement>("restore-file"), f = input.files?.[0];
+  input.value = ""; // the same file can be chosen again
+  if (!f) return;
+  const r = importSessions(await f.text());
+  if (!r) return backupStatus(t("This file isn't a Tilawati sessions backup.", "هذا الملف ليس نسخة من جلسات تلاوتي.", "Ce fichier n'est pas une sauvegarde des séances de Tilawati."));
+  markTab();
+  backupStatus(r.added + r.updated
+    ? t(`Restored: ${r.added} added, ${r.updated} updated.`, `استُرجعت الجلسات: ${toArabicDigits(r.added)} جديدة، و${toArabicDigits(r.updated)} محدَّثة.`, `Restauré : ${r.added} ajoutées, ${r.updated} mises à jour.`)
+    : t("Nothing new in this file: your sessions are already here.", "لا جديد في هذا الملف: جلساتك موجودة.", "Rien de nouveau dans ce fichier : vos séances sont déjà là."));
+});
 
 // Experiment (the reader): light, dark, or as the phone.
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {

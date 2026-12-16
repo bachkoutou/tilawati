@@ -329,6 +329,17 @@
             <p data-i18n="pocket-detail">وضع الجيب (زرّ القمر): شاشة سوداء والاستماع مستمر. اضغط مرتين أو اضغط مطوّلًا للخروج. لا تقفل الهاتف بالزر الجانبي: سيتوقف الميكروفون.</p>
           </form>
         </section>
+        <!-- The sessions' backup (the user, 2026-12-16: a reinstall erased them): a file the reciter keeps, never sent. -->
+        <section class="settings-card">
+          <h3 data-i18n="backup-title">جلساتك</h3>
+          <form class="passage-form" onsubmit="return false">
+            <p data-i18n="backup-detail">جلساتك محفوظة على هذا الهاتف فقط، وتُمحى إن حذفت أيقونة التطبيق. احفظها في ملف (في «الملفات» أو iCloud)، واسترجعها منه متى شئت.</p>
+            <button id="btn-backup" class="secondary-btn" type="button" data-i18n="backup-save">احفظ جلساتي في ملف</button>
+            <button id="btn-restore" class="secondary-btn" type="button" data-i18n="backup-restore">استرجع جلساتي من ملف</button>
+            <input id="restore-file" type="file" accept="application/json,.json" hidden />
+            <p id="backup-status" role="status"></p>
+          </form>
+        </section>
         <!-- The test bench only: the sensitivity panel (src/tune-ui.ts). -->
         <section id="tune-card" class="settings-card" hidden></section>
         <details class="settings-card tech">
