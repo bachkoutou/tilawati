@@ -115,18 +115,24 @@ describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
 describe("the reader's messages stay off the page (the user's report, 2026-12-16: «توقّف عند الخطأ» covered the mushaf)", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
-  it("shows them in the page's top row (no Quran text there), or under the top bar when it shows", () => {
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  it("shows them on one line in the page's top row (no Quran text there) while the bars are hidden", () => {
     expect(css).toMatch(/body\.reader-ui \.verse-wrap \{[^}]*top: env\(safe-area-inset-top\);[^}]*height: 30px;/);
-    expect(css).not.toMatch(/body\.reader-ui \.verse-wrap \{[^}]*bottom: calc/);
-    // With the bars shown it takes the top bar's place, never the page (review, 2026-12-16).
-    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: calc\(env\(safe-area-inset-top\) \+ 8px\);[^}]*height: 48px;[^}]*z-index: 7;/);
-    expect(css).not.toMatch(/\+ 64px/);
-  });
-  it("hides once paused, keeps the whole text (two lines at most, never cut), and carries the microphone's dot it covers (review)", () => {
-    expect(css).toMatch(/body\.reader-ui\[data-view="paused"\] \.verse-wrap \{ display: none; \}/);
     const hint = css.match(/body\.reader-ui \.hint \{[^}]*\}/)![0];
-    expect(hint).not.toMatch(/nowrap|ellipsis/);
-    expect(hint).toMatch(/font-size: 13px; line-height: 1\.2;/);
+    expect(hint).toMatch(/white-space: nowrap;/); // two lines would reach the first line of text (review 2)
+  });
+  it("shrinks a long one to fit that line rather than cut it (review 2: the word to go back to comes last)", () => {
+    expect(main).toMatch(/function fitHint\(\)/);
+    expect(main).toMatch(/new MutationObserver\(fitHint\)/);
+    expect(main).toMatch(/fit\.observe\(document\.body, \{ attributes: true, attributeFilter: \["class", "data-view"\] \}\)/); // the bars toggled: the dot comes and goes
+    expect(main).toMatch(/fit\.observe\(document\.body, \{ attributes: true, attributeFilter: \["class", "data-view"\] \}\)/);
+  });
+  it("with the bars shown, sits above the player, by the buttons that answer it, leaving the top bar whole (review 2)", () => {
+    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: auto;[^}]*bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 92px\);/);
+    expect(css).not.toMatch(/z-index: 7;/);
+  });
+  it("hides once paused, and carries the microphone's dot it covers (review)", () => {
+    expect(css).toMatch(/body\.reader-ui\[data-view="paused"\] \.verse-wrap \{ display: none; \}/);
     expect(css).toMatch(/body\.reader-ui\.chrome-off\[data-view="listening"\] \.hint::before \{[^}]*background: #e5484d;[^}]*animation: live/);
   });
 });

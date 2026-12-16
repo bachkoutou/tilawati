@@ -116,6 +116,24 @@ if (READER) {
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 }
+/**
+ * The reader's messages hold one line in the page's top row (two would reach the first line of text): a long one
+ * shrinks, down to 11px, rather than lose its end, where the word to go back to is (reviews, 2026-12-16).
+ */
+function fitHint() {
+  const h = document.getElementById("hint");
+  if (!READER || !h || h.hidden) return;
+  let px = 13;
+  h.style.fontSize = "";
+  while (h.scrollWidth > h.clientWidth && px > 11) h.style.fontSize = `${(px -= 0.5)}px`;
+}
+if (READER) {
+  const h = document.getElementById("hint");
+  const fit = new MutationObserver(fitHint);
+  if (h) fit.observe(h, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  fit.observe(document.body, { attributes: true, attributeFilter: ["class", "data-view"] }); // the bars shown or hidden: the dot comes and goes
+  addEventListener("resize", fitHint);
+}
 /** A menu, sheet or popover open over the reader: the bars stay while it is. */
 function menuOpen(): boolean {
   if (document.body.matches(".check-open, .index-open, .sessions-open")) return true;
