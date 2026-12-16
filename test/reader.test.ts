@@ -111,3 +111,14 @@ describe("the reader's polish pass (the user's yes, 2026-12-15)", async () => {
     expect(css).toMatch(/\.check-menu \.switch \+ \.switch \{ border-top: 1px solid var\(--hairline\)/);
   });
 });
+
+describe("the reader's messages stay off the page (the user's report, 2026-12-16: «توقّف عند الخطأ» covered the mushaf)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("shows them in the page's top row (no Quran text there), or under the top bar when it shows", () => {
+    expect(css).toMatch(/body\.reader-ui \.verse-wrap \{[^}]*top: env\(safe-area-inset-top\);[^}]*height: 30px;/);
+    expect(css).not.toMatch(/body\.reader-ui \.verse-wrap \{[^}]*bottom: calc/);
+    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{ top: calc\(env\(safe-area-inset-top\) \+ 64px\); \}/);
+    expect(css).toMatch(/body\.reader-ui \.hint \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/);
+  });
+});
