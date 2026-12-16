@@ -104,6 +104,8 @@ let example: { start(): void; stop(): void } | null = null;
  * shown by a tap. `?book` shows the book instead. */
 const READER = !params.has("book");
 let reader: Reader | null = null;
+/** Tilawati: the last take knew the reciter's place when it ended (a page ahead of the last word is still its page). */
+let lastFound = true;
 /** The theme to show: the setting, or the phone's when it is "auto". */
 const darkTheme = (theme = loadSettings().theme) => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
 function applyTheme() {
@@ -521,7 +523,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
     // Swiped away from the session's page: the take goes on from the page in view (browse.ts).
     const lastAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
-    const place = resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || Math.abs(reader.page(lastAt) - reader.current) <= 1));
+    const place = resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || (lastFound ? Math.abs(reader.page(lastAt) - reader.current) <= 1 : reader.page(lastAt) === reader.current)));
     const resumeAt = place.at;
     const shownAt = resumeAt ?? at;
     // ▶ after a pause: no turn and no glow; the page stays as the reciter left it.
@@ -870,6 +872,7 @@ async function stop(quiet = false, save = true, micFree?: () => void): Promise<b
     micFree();
   }
   take = null;
+  lastFound = t.view.last !== null;
   disarmErase();
   clearInterval(t.saveTimer);
   // The last words, once the take is over (the Hafs readings before saving: they are mistakes).

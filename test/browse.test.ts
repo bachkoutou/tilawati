@@ -78,7 +78,9 @@ describe("the release review (2026-12-16): ▶ after a swipe, through start()", 
     expect(resumePlace(null, 60, false, false)).toEqual({ at: null, fromLast: false }); // a new session: Tilawa finds the place
     // Review 2: paused on a page swiped to before Tilawa found the place: ▶ stays on it, never back to the old word.
     expect(resumePlace(40, 60, true, false)).toEqual({ at: null, fromLast: false });
-    expect(main).toContain("resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || Math.abs(reader.page(lastAt) - reader.current) <= 1));");
+    // Review 3: a page away counts as the last word's (shown a page ahead at a page's end) only if the take found its place.
+    expect(main).toContain("resumePlace(lastAt, at, afterPause, lastAt !== null && (reader === null || (lastFound ? Math.abs(reader.page(lastAt) - reader.current) <= 1 : reader.page(lastAt) === reader.current)));");
+    expect(main).toMatch(/take = null;\n  lastFound = t\.view\.last !== null;/);
     expect(main).toMatch(/start\(lastStart\.passage, undefined, lastStart\.sessionId, lastStart\.at, lastStart\.afterPause\)/);
   });
   it("▶ after a pause resumes only that session, never an older one", () => {
