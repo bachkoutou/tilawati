@@ -22,9 +22,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>تلاوتي</title>
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#17795f" />
+    <!-- The reader's page colour, light or dark (the user, 2026-12-15: no green before the app turns). -->
+    <meta name="theme-color" content="#fcfaf4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <!-- The reader's theme before the first paint, as main.ts picks it (darkTheme: change both together). -->
+    <script id="theme-boot">
+      (function () {
+        var theme = "auto";
+        try { theme = (JSON.parse(localStorage.getItem("tilawati-settings") || "{}") || {}).theme || "auto"; } catch (e) {}
+        var dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- Tilawati: the app draws under the status bar, so the green runs to the top edge. -->
+    <!-- Tilawati: the app draws under the status bar, so the page runs to the top edge. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="تلاوتي" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -33,6 +44,11 @@
   </head>
   <!-- The Arabic page. Same structure and ids as ../index.html: change both together. -->
   <body data-view="idle">
+    <!-- The reader's look from the first frame, as main.ts puts it on (READER: change both together): before the app's
+         code has loaded the page showed the old green home for a moment (the user, 2026-12-15). `?book` keeps the book. -->
+    <script id="reader-boot">
+      if (!/[?&]book(=|&|$)/.test(location.search)) document.body.classList.add("reader-ui", "chrome-off");
+    </script>
     <!-- The app is in beta (the user's decision, 2026-12-04): «تجريبي» after the name and in the bar above the page. -->
     <p id="experimental-note" class="experimental-note" popover data-i18n="experimental-note">تلاوتي في مرحلة تجريبية. وأحكام ورش وقالون مسودّة حتى يراجعها القرّاء. التطبيق يتابع الكلمات، لا أوجه الرواية.</p>
     <!-- The welcome (src/welcome.ts): on first open, again from About. -->

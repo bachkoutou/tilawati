@@ -176,3 +176,37 @@ describe("the page number above what iOS leaves undrawn (the user's report, 2026
     expect(css).toMatch(/:root\.screen-fit \.reader-num \{ bottom: calc\(var\(--screen-short\) \+ 3px\); \}/);
   });
 });
+
+describe("the first frame is already the reader (the user, 2026-12-15: the app opens on the old green, then turns)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync("index.html", "utf8");
+  const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
+  /** Runs the inline boot script `id` as the browser would, before the app's code: what it set on <html> and <body>. */
+  function boot(id: string, { search = "", theme, dark = false }: { search?: string; theme?: string; dark?: boolean }) {
+    const src = html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))?.[1];
+    expect(src, id).toBeTruthy();
+    const classes = new Set<string>();
+    const root = { dataset: {} as Record<string, string> };
+    const document = { documentElement: root, body: { classList: { add: (...c: string[]) => c.forEach((x) => classes.add(x)) } } };
+    const localStorage = { getItem: () => (theme ? JSON.stringify({ theme }) : null) };
+    const matchMedia = (q: string) => ({ matches: dark && q.includes("dark") });
+    new Function("document", "localStorage", "matchMedia", "location", src!)(document, localStorage, matchMedia, { search });
+    return { classes, theme: root.dataset.theme };
+  }
+  it("puts on the reader's look and its theme before the first paint, as main.ts does; ?book keeps the book", () => {
+    expect(html.indexOf('<script id="reader-boot">')).toBeLessThan(html.indexOf('<div id="app">'));
+    expect(boot("reader-boot", {}).classes).toEqual(new Set(["reader-ui", "chrome-off"]));
+    expect(boot("reader-boot", { search: "?book" }).classes.size).toBe(0);
+    expect(boot("theme-boot", {}).theme).toBe("light");
+    expect(boot("theme-boot", { dark: true }).theme).toBe("dark");
+    expect(boot("theme-boot", { theme: "light", dark: true }).theme).toBe("light");
+    expect(boot("theme-boot", { theme: "dark" }).theme).toBe("dark");
+  });
+  it("opens on the page's colour, not green: the launch screen and the browser's bar", () => {
+    expect(manifest.background_color).toBe("#fcfaf4");
+    expect(manifest.theme_color).toBe("#fcfaf4");
+    expect(html).toMatch(/<meta name="theme-color" content="#fcfaf4" media="\(prefers-color-scheme: light\)" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#000000" media="\(prefers-color-scheme: dark\)" \/>/);
+    expect(html).not.toMatch(/#17795f/);
+  });
+});
