@@ -14,7 +14,7 @@ import { createExample, createMushafExample } from "./example";
 import { createField, type Field } from "./field";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { createReader, type Reader } from "./reader";
-import { playFrom } from "./browse";
+import { playFrom, resumePlace } from "./browse";
 import { createAutoHide } from "./auto-hide";
 import { appQuranFont, chooseFont, fontFor, FONTS, pageFont, register as registerQuranFont, storedFont } from "../quran-font";
 import { AR, LANG, t } from "./i18n";
@@ -472,7 +472,7 @@ function audioState(s: Sound, beepCtx: AudioContext | null): string {
 }
 /** Tilawati: the session last recited (▶ after Stop continues it), and the last start, for the retry buttons. */
 let activeSessionId: string | null = null;
-let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null } = { sessionId: null };
+let lastStart: { passage?: MemorizationPassage; sessionId: string | null; at?: number | null; afterPause?: boolean } = { sessionId: null };
 let starting = false;
 
 /** `at`: a place chosen in the index (mushaf order): the new session's page, held there until Tilawa finds the reciter. */
@@ -491,7 +491,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     // Still loading or waiting for the microphone: its own panel now (progress, Cancel), the page left as it is.
     render(realView);
   }, STILL_MS);
-  lastStart = { passage, sessionId, at };
+  lastStart = { passage, sessionId, at, afterPause };
   // Before any await: keeps the tap's user gesture for iOS audio (listen() takes ownership).
   let prepared = ready ? ready.prepared : prepareMic();
   // Tilawati: the beep's own context, also resumed inside the tap. Not the microphone's: listen() closes that one
@@ -519,7 +519,9 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     mushaf?.past(base.mistakes.map(wordKey), base.warnings.map(wordKey));
     show("mic-pending");
     // After mic-pending (which clears the stage): the mushaf rests on the page where the reciter stopped, lit.
-    const resumeAt = base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null;
+    // Swiped away from the session's page: the take goes on from the page in view (browse.ts).
+    const place = resumePlace(base.last && mushaf ? mushaf.index(base.last.surah, base.last.ayah) : null, at, afterPause);
+    const resumeAt = place.at;
     const shownAt = resumeAt ?? at;
     // ▶ after a pause: no turn and no glow; the page stays as the reciter left it.
     if (shownAt !== null && mushaf) void mushaf.lock(shownAt, continuing && resumeAt !== null);
@@ -527,7 +529,7 @@ async function start(passage?: MemorizationPassage, ready?: Ready, sessionId: st
     const confirmMs = tuned("app.confirmMs");
     const policy = { confirm: confirmMs ? { after: "delay" as const, ms: confirmMs } : { after: "next-word" as const }, minConfidence: tuned("app.minConfidence") };
     const session = passage ? tilawa.startMemorization(passage, policy) : tilawa.startFreeRecitation(policy);
-    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, base.last, shownAt !== null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
+    const current: Take = { session, mic: null, events: [], view: new RecitationView(quran, passage ?? null, resumeAt, place.fromLast ? base.last : null, shownAt !== null), audio, awake: null, pocket: null, passage: passage ?? null, base, startedAt: 0, saveTimer: 0, seen: new Map(),
       sound: { levels: 0, loud: 0, maxDb: -100, context: null, track: null, start: "", end: "" },
       harakat: evidenceOn && reference ? { watch: new HarakatWatch(reference), reference, carry: { prev: -1, open: null } } : null,
       evidenceSeen: 0,
@@ -1188,7 +1190,7 @@ class RecitationView {
     const locked = !!top && e.state === "locked";
     // Found: «recite a few words» (or «finding your place») goes, the green words say it (the user's report,
     // 2026-12-15: it stayed over the page). A mistake's hint stays.
-    if (locked && !this.holding && $("hint").dataset.tone !== "error") $("hint").hidden = true;
+    if (locked && !this.holding && !this.guard.isAway && $("hint").dataset.tone !== "error") $("hint").hidden = true; // away: the «go back» hint stays
     // Said only when it changes: the badge is a live region.
     const live = locked ? t("Following you", "يتابعك", "Vous suit") : t("Listening", "جارٍ الاستماع", "À l'écoute");
     if ($("live-title").textContent !== live) $("live-title").textContent = live;
@@ -1485,8 +1487,8 @@ const num = (n: number) => (AR ? toArabicDigits(n) : String(n));
 // ---------------------------------------------------------------------------------------------------------------
 // Buttons
 
-$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
-$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at));
+$("btn-retry-load").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
+$("btn-retry-mic").addEventListener("click", () => void start(lastStart.passage, undefined, lastStart.sessionId, lastStart.at, lastStart.afterPause));
 // Pause, then ▶ continues the same session from where it stopped, or from the page swiped to since (browse.ts; inside
 // the tap: iOS opens the microphone).
 $("btn-stop").addEventListener("click", () => {
@@ -1494,7 +1496,7 @@ $("btn-stop").addEventListener("click", () => {
   if (take) void stop();
   else if (document.body.dataset.view === "paused") {
     const r = reader, inView = r ? { page: r.current, first: r.firstOf(r.current), placed: r.placed } : null;
-    const play = playFrom({ browseAt: null, browsePage: null, inView, view: "paused", active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: loadSessions()[0]?.id ?? null, pausedAt: lastStart.at ?? null });
+    const play = playFrom({ browseAt: null, browsePage: null, inView, view: "paused", active: activeSessionId && getSession(activeSessionId) ? activeSessionId : null, latest: null, pausedAt: lastStart.at ?? null });
     if (!play.fresh) void start(undefined, undefined, play.session, play.at, play.afterPause);
   }
 });

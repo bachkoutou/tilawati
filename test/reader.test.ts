@@ -162,7 +162,7 @@ describe("the reader holds still under the finger (the user's report, 2026-12-15
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   it("doesn't let the document scroll or bounce: only the pages slide, and the sheets over them scroll on their own", () => {
     expect(css).toMatch(/html:has\(body\.reader-ui\), body\.reader-ui \{[^}]*height: 100%;[^}]*overflow: hidden;[^}]*overscroll-behavior: none;/);
-    expect(css).toMatch(/\.reader-track \{[^}]*touch-action: pan-x;/);
+    expect(css).toMatch(/\.reader-track \{[^}]*touch-action: pan-x pinch-zoom;/); // review: a pinch still enlarges the text
   });
 });
 
@@ -208,5 +208,18 @@ describe("the first frame is already the reader (the user, 2026-12-15: the app o
     expect(html).toMatch(/<meta name="theme-color" content="#fcfaf4" media="\(prefers-color-scheme: light\)" \/>/);
     expect(html).toMatch(/<meta name="theme-color" content="#000000" media="\(prefers-color-scheme: dark\)" \/>/);
     expect(html).not.toMatch(/#17795f/);
+  });
+});
+
+describe("the release review (2026-12-16): the screen's size and the native app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("lays the page out again when iOS stops drawing short (the track's own size may not change)", () => {
+    expect(reader).toMatch(/fitScreen\(\(\) => \{ clearTimeout\(resized\); resized = window\.setTimeout\(layout, 50\); \}\)/);
+  });
+  it("the iPhone app's WebView opens on the reader's page colour, never the old green", () => {
+    const cap = readFileSync("capacitor.config.ts", "utf8");
+    expect(cap).not.toMatch(/06332a/);
+    expect(cap.match(/backgroundColor: "#fcfaf4"/g)?.length).toBe(2);
   });
 });

@@ -28,3 +28,14 @@ export function playFrom(o: {
   const afterPause = o.view === "paused" && session !== null && session === o.active;
   return { fresh: false, session, at: afterPause ? o.pausedAt : null, afterPause };
 }
+
+/**
+ * Where a take resumes a session (the release review, 2026-12-16): the place asked for when the reader swiped away from
+ * the session's page, otherwise the session's last word. `fromLast`: the take goes on from that word (its «go back»
+ * names it). A new session (no last word) has no such place: Tilawa finds it.
+ */
+export function resumePlace(last: number | null, at: number | null, afterPause: boolean): { at: number | null; fromLast: boolean } {
+  if (last === null) return { at: null, fromLast: false };
+  if (at !== null && !afterPause) return { at, fromLast: false };
+  return { at: last, fromLast: true };
+}

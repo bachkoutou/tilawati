@@ -53,7 +53,7 @@ export function forcedHeight(iosApp: boolean, sw: number, sh: number, landscape:
   const h = screenHeight(sw, sh, landscape), short = h - inner;
   return iosApp && short > 0 && short <= 80 ? h : null;
 }
-function fitScreen() {
+function fitScreen(refit: () => void) {
   const iosApp = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (!iosApp) return;
   document.documentElement.classList.add("ios-app");
@@ -65,12 +65,13 @@ function fitScreen() {
     if (h !== null) document.documentElement.style.setProperty("--screen-short", `${h - innerHeight}px`);
   };
   set();
-  addEventListener("resize", set);
+  // The page is laid out again: the bottom row's height follows --screen-short, the track's own size may not change.
+  addEventListener("resize", () => { set(); refit(); });
 }
 
 export async function createReader(stage: HTMLElement, dark: boolean): Promise<Reader> {
   registerFont();
-  fitScreen();
+  fitScreen(() => { clearTimeout(resized); resized = window.setTimeout(layout, 50); });
   const root = document.createElement("div");
   root.className = "reader";
   const track = document.createElement("div");
@@ -302,9 +303,9 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     track.scrollTo({ left: -(p - 1) * track.clientWidth, behavior: "instant" as ScrollBehavior });
     settle();
   }
-  function go(p: number, smooth = true): Promise<void> {
+  function go(p: number, smooth = true, byApp = true): Promise<void> {
     p = Math.max(1, Math.min(PAGES, p));
-    placed = p;
+    if (byApp) placed = p;
     if (p === at && scrolled() === p) return Promise.resolve();
     auto = performance.now();
     const far = Math.abs(p - at) > 2 || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -344,7 +345,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   track.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    void go(at + (e.key === "ArrowLeft" ? 1 : -1)); // the next page is to the left
+    void go(at + (e.key === "ArrowLeft" ? 1 : -1), true, false); // the next page is to the left; the reader's own turn
   });
   // A tap (not a slide) shows or hides the app's bars.
   let press: { x: number; y: number; t: number } | null = null;

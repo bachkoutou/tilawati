@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { playFrom } from "../src/tilawa-demo/browse";
+import { playFrom, resumePlace } from "../src/tilawa-demo/browse";
 
 // The user, 2026-12-15: a place chosen in the index opens it in reading mode (it no longer starts a recitation);
 // ▶ then recites from there, as a new session.
@@ -61,6 +61,31 @@ describe("«recite a few words» (the user's report, 2026-12-15: it stayed over 
   const { readFileSync } = await import("node:fs");
   it("goes once the place is found (a mistake's hint stays)", () => {
     const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
-    expect(main).toMatch(/if \(locked && !this\.holding && \$\("hint"\)\.dataset\.tone !== "error"\) \$\("hint"\)\.hidden = true;/);
+    expect(main).toMatch(/if \(locked && !this\.holding && !this\.guard\.isAway && \$\("hint"\)\.dataset\.tone !== "error"\) \$\("hint"\)\.hidden = true;/);
+  });
+});
+
+describe("the release review (2026-12-16): ▶ after a swipe, through start()", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync("src/tilawa-demo/main.ts", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("the take resumes at the page swiped to, not the session's last word", () => {
+    // last: the session's last word (mushaf index); at: the place asked for; afterPause: ▶ right after a pause, unswiped.
+    expect(resumePlace(40, 60, false)).toEqual({ at: 60, fromLast: false });
+    expect(resumePlace(40, 33, true)).toEqual({ at: 40, fromLast: true });
+    expect(resumePlace(40, null, false)).toEqual({ at: 40, fromLast: true });
+    expect(resumePlace(null, 60, false)).toEqual({ at: null, fromLast: false }); // a new session: Tilawa finds the place
+    expect(main).toMatch(/resumePlace\(base\.last && mushaf \? mushaf\.index\(base\.last\.surah, base\.last\.ayah\) : null, at, afterPause\)/);
+    expect(main).toMatch(/start\(lastStart\.passage, undefined, lastStart\.sessionId, lastStart\.at, lastStart\.afterPause\)/);
+  });
+  it("▶ after a pause resumes only that session, never an older one", () => {
+    expect(main).toMatch(/view: "paused", active: activeSessionId && getSession\(activeSessionId\) \? activeSessionId : null, latest: null,/);
+  });
+  it("pages turned with the arrow keys count as the reader's own", () => {
+    expect(reader).toMatch(/void go\(at \+ \(e\.key === "ArrowLeft" \? 1 : -1\), true, false\)/);
+    expect(reader).toMatch(/if \(byApp\) placed = p;/);
+  });
+  it("away with checking off, the calm «go back» hint stays until the reciter returns", () => {
+    expect(main).toMatch(/if \(locked && !this\.holding && !this\.guard\.isAway && \$\("hint"\)\.dataset\.tone !== "error"\) \$\("hint"\)\.hidden = true;/);
   });
 });

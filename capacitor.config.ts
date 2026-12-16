@@ -6,10 +6,10 @@ const config: CapacitorConfig = {
   appId: "io.github.bachkoutou.tilawati",
   appName: "تلاوتي",
   webDir: "dist",
-  backgroundColor: "#06332a",
+  backgroundColor: "#fcfaf4",
   ios: {
     contentInset: "never", // the page handles the notch itself (env(safe-area-inset-*))
-    backgroundColor: "#06332a",
+    backgroundColor: "#fcfaf4",
   },
 };
 
