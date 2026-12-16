@@ -118,7 +118,15 @@ describe("the reader's messages stay off the page (the user's report, 2026-12-16
   it("shows them in the page's top row (no Quran text there), or under the top bar when it shows", () => {
     expect(css).toMatch(/body\.reader-ui \.verse-wrap \{[^}]*top: env\(safe-area-inset-top\);[^}]*height: 30px;/);
     expect(css).not.toMatch(/body\.reader-ui \.verse-wrap \{[^}]*bottom: calc/);
-    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{ top: calc\(env\(safe-area-inset-top\) \+ 64px\); \}/);
-    expect(css).toMatch(/body\.reader-ui \.hint \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/);
+    // With the bars shown it takes the top bar's place, never the page (review, 2026-12-16).
+    expect(css).toMatch(/body\.reader-ui:not\(\.chrome-off\) \.verse-wrap \{[^}]*top: calc\(env\(safe-area-inset-top\) \+ 8px\);[^}]*height: 48px;[^}]*z-index: 7;/);
+    expect(css).not.toMatch(/\+ 64px/);
+  });
+  it("hides once paused, keeps the whole text (two lines at most, never cut), and carries the microphone's dot it covers (review)", () => {
+    expect(css).toMatch(/body\.reader-ui\[data-view="paused"\] \.verse-wrap \{ display: none; \}/);
+    const hint = css.match(/body\.reader-ui \.hint \{[^}]*\}/)![0];
+    expect(hint).not.toMatch(/nowrap|ellipsis/);
+    expect(hint).toMatch(/font-size: 13px; line-height: 1\.2;/);
+    expect(css).toMatch(/body\.reader-ui\.chrome-off\[data-view="listening"\] \.hint::before \{[^}]*background: #e5484d;[^}]*animation: live/);
   });
 });
