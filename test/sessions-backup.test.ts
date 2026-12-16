@@ -80,8 +80,10 @@ describe("the sessions' backup (the user, 2026-12-16: a reinstall erased them)",
     expect(save).not.toMatch(/\n  done\(\);/); // the download offered instead is not reported as saved
     expect(save).toMatch(/offered/);
     const restore = main.slice(main.indexOf('$("restore-file")'));
-    expect(restore.indexOf("if (take || starting)")).toBeGreaterThan(-1); // a take starting reads its session before it is set (review 2)
-    expect(restore.indexOf("if (take || starting)")).toBeLessThan(restore.indexOf("importSessions("));
+    // Any take running, starting or switching, checked once the file is read, just before it is written (reviews 2, 3).
+    const guard = restore.indexOf("if (take || starting || switching)");
+    expect(guard).toBeGreaterThan(restore.indexOf("await f.text()"));
+    expect(guard).toBeLessThan(restore.indexOf("importSessions("));
     expect(restore).toMatch(/if \(!r\.saved\)/);
   });
 });
