@@ -15,13 +15,13 @@ export type Segment = { i: number; from: number; to: number };
  * Verses packed into slides, in mushaf order: whole verses together up to `max` words; a surah starts a slide of its
  * own; a verse longer than `max` is split into even parts, each a slide.
  */
-export function packSlides(total: number, words: (i: number) => number, surahStart: (i: number) => boolean, max: number): Segment[][] {
+export function packSlides(total: number, words: (i: number) => number, surahStart: (i: number) => boolean, max: number, head = 0): Segment[][] {
   const slides: Segment[][] = [];
   let cur: Segment[] = [], n = 0;
   const flush = () => { if (cur.length) slides.push(cur); cur = []; n = 0; };
   for (let i = 0; i < total; i++) {
     const w = Math.max(1, words(i));
-    if (surahStart(i)) flush();
+    if (surahStart(i)) { flush(); n = head; } // a surah's title and basmala take room too
     if (w > max) {
       flush();
       const parts = Math.ceil(w / max), size = Math.ceil(w / parts);
@@ -54,10 +54,10 @@ export function wordsFit(width: number, height: number, size: number): number {
 }
 
 /** The letters' size and the words a slide holds, for a screen held sideways (its long side across). */
-export function plan(sw: number, sh: number): { fs: number; max: number } {
+export function plan(sw: number, sh: number, padX = 64, padY = 72): { fs: number; max: number } {
   const w = Math.max(sw, sh), h = Math.min(sw, sh);
   const fs = Math.round(Math.max(28, Math.min(64, h * 0.12)));
-  return { fs, max: wordsFit(w - 64, h - 72, fs) };
+  return { fs, max: wordsFit(w - padX, h - padY, fs) };
 }
 
 /** The word is the last one on its slide: the next slide comes up a moment later (see AHEAD_MS). */
@@ -83,6 +83,8 @@ export interface VerseStrip {
   reset(): void;
   /** Packed ahead, while the phone is still upright, so turning it shows the verses at once. */
   prepare(): void;
+  /** The verse the app opened (null: none, the page in view's first). */
+  target(i: number | null): void;
 }
 
 type Deps = {
@@ -106,6 +108,8 @@ type Deps = {
   /** The text is loaded (until then the verses' words aren't known: nothing is packed). */
   ready: () => boolean;
   wantText: () => void;
+  /** The reader draws again (render runs): after a touch, what waited for it. */
+  wake: () => void;
   /** A take is under way (the page turns ahead only then too). */
   reading: () => boolean;
 };
@@ -137,12 +141,25 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let askedAt = -Infinity; // when the text was last asked for (asked again if it hasn't come)
   let held: string | null = null; // the word being recited when the reader slid away: the strip stays until the next
   let aheadTimer = 0;
+  let target: number | null = null; // the verse the app opened (a mistake from the sessions, the index)
   let pendingReset = false; // the text came during a slide: applied once it has settled
   let resized = false; // a browser's bars came or went: back to the same slide at the new width
 
+  /** The slides for `max` words each; a surah's first keeps about a line for its title and basmala. */
+  const packing = (max: number) => packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, max, Math.ceil(max / 3));
+  /** A slide's margins as the CSS gives them (a notch's side included). */
+  const probe = document.createElement("div");
+  probe.className = "verse-slide";
+  probe.style.cssText = "position: absolute; visibility: hidden; pointer-events: none;";
+  strip.append(probe);
+  function padding() {
+    const cs = getComputedStyle(probe), px = (v: string) => parseFloat(v) || 0;
+    return { x: px(cs.paddingLeft) + px(cs.paddingRight), y: px(cs.paddingTop) + px(cs.paddingBottom) };
+  }
   /** Packs the slides for `max` words each, and makes their (empty) places. */
   function pack(max: number) {
-    slides = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, max);
+    slides = packing(max);
+    clearTimeout(aheadTimer); // its slide was the old packing's
     track.replaceChildren(); // the slides packed before go, spacers too (put back by windowAround)
     els = new Map();
     filled = new Map();
@@ -162,7 +179,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
     if (!r.width || !r.height) return false;
     if (!d.ready()) { if (performance.now() - askedAt > 5000) { askedAt = performance.now(); d.wantText(); } strip.classList.remove("ready"); return false; }
     strip.classList.add("ready");
-    const p = plan(r.width, r.height);
+    const pad = padding();
+    const p = plan(r.width, r.height, pad.x, pad.y);
     sized(p.fs);
     // Prepared for a size close to this one (a browser's bars): kept, a long slide's letters shrink to fit.
     if (!packed || Math.abs(packed - p.max) > Math.max(2, packed * 0.2)) pack(p.max);
@@ -245,7 +263,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
     // Too long for the slide at this size (long words): smaller letters, never cut.
     const cs = getComputedStyle(e), room = e.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     let scale = 1;
-    while (box.scrollHeight > room && scale > 0.6) box.style.fontSize = `${(scale -= 0.06) * size.fs}px`;
+    while (box.scrollHeight > room && scale > 0.45) box.style.fontSize = `${(scale -= 0.06) * size.fs}px`;
   }
 
   function paint(n: number, l: Lights) {
@@ -283,7 +301,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let lifted = false;
   track.addEventListener("touchstart", () => { handled = true; touching = true; lifted = false; }, { passive: true });
   // Heard on the window: a slide rebuilt under the finger would keep its touchend from the track.
-  for (const t of ["touchend", "touchcancel"]) addEventListener(t, () => { if (touching) { lifted = true; arm(); } }, { passive: true });
+  // Only the last finger lifting ends the touch (a pinch, or a finger resting while another slides).
+  for (const t of ["touchend", "touchcancel"]) addEventListener(t, (e) => { if (touching && (e as TouchEvent).touches.length === 0) { lifted = true; arm(); } }, { passive: true });
   track.addEventListener("pointerdown", () => { handled = true; });
   track.addEventListener("wheel", () => { handled = true; }, { passive: true }); // a wheel is no finger: nothing to wait for
   /** Back to the slide in view, at once: a move the reader didn't make. */
@@ -297,20 +316,23 @@ export function createVerseStrip(d: Deps): VerseStrip {
     clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
       if (touching && !lifted) return arm();
+      const wasTouch = touching;
       touching = lifted = false;
-      if (pendingReset) { pendingReset = false; api.reset(); }
       const k = scrolled();
-      if (k === at || at < 0) { handled = false; return; }
-      if (!handled) { restore(); return; }
-      handled = false;
-      at = k;
-      around();
-      // The reader's own slide: the page turns under it, and the strip stays where the reader put it.
-      // The finger's slide (handled): the page turns under it.
-      const p = d.pageOf(slides[k][0].i);
-      anchor = `p:${p}`;
-      held = lastLights?.current ?? null;
-      d.onView(p);
+      if (k === at || at < 0) handled = false;
+      else if (!handled) restore();
+      else {
+        handled = false;
+        at = k;
+        around();
+        // The finger's slide (handled): the page turns under it, and the strip stays where the reader put it.
+        const p = d.pageOf(slides[k][0].i);
+        anchor = `p:${p}`;
+        held = lastLights?.current ?? null;
+        d.onView(p);
+      }
+      if (pendingReset) { pendingReset = false; api.reset(); }
+      if (wasTouch) d.wake(); // what waited for the finger: moved and painted now
     }, 120);
   }
   /** The slides around the one passing under the finger, written as it slides (never a blank slide). */
@@ -350,7 +372,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
       if (touching) { pendingReset = true; return; }
       // Packed on the text's lines: the same words, nothing moves; otherwise packed again.
       if (!packed) return;
-      const again = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, packed);
+      const again = packing(packed);
       if (JSON.stringify(again) !== JSON.stringify(slides)) {
         // Packed again: back to the verse that was in view, the reader's own slide kept.
         const keep = at >= 0 ? slides[at][0] : null, was = { anchor, held };
@@ -362,6 +384,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
         if (at >= 0) around();
       }
     },
+    target(i) { target = i; },
     prepare() {
       if (packed || !d.ready()) return;
       const p = plan(screen.width, screen.height);
@@ -378,11 +401,14 @@ export function createVerseStrip(d: Deps): VerseStrip {
       if (l.current) {
         const [s, a, w] = l.current.split(":").map(Number), i = d.index(s, a);
         key = l.current; want = slideFor(slides, i, w); last = endsSlide(slides, want, i, w);
+      } else if (target !== null) {
+        key = `t:${target}`; want = slideFor(slides, target, 0);
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
       // No word recited any more (a pause, a take ended): the slide stays while it shows that page or what was lit.
-      const stays = !l.current && at >= 0 && slides[at].some((g) => d.pageOf(g.i) === page || l.lits.has(d.ref(g.i).join(":")));
+      const stays = !l.current && at >= 0 && (target !== null ? slides[at].some((g) => g.i === target)
+        : slides[at].some((g) => d.pageOf(g.i) === page || l.lits.has(d.ref(g.i).join(":"))));
       if (!touching && resized && at >= 0) { resized = false; around(); restore(); }
       if (touching) { /* the finger's: the app's moves wait */ }
       else if (at < 0) { anchor = key; held = null; goTo(want); }

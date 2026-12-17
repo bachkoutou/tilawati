@@ -85,7 +85,7 @@ describe("the sideways view slides only under the finger (the user's report, 202
   const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
   it("a move the finger didn't make (the browser snapping again) is put back, never taken as the reader's", () => {
     expect(v).toMatch(/track\.addEventListener\("touchstart", \(\) => \{ handled = true; touching = true;/);
-    expect(v).toMatch(/if \(!handled\) \{ restore\(\); return; \}/);
+    expect(v).toMatch(/else if \(!handled\) restore\(\);/);
   });
   it("keeps the slide in view in the document, adding and removing only at the edges, and only near them", () => {
     expect(v).not.toMatch(/track\.replaceChildren\(before, \.\.\.kept, after\)/);
@@ -160,12 +160,12 @@ describe("the sideways view, the release review round 4 (2026-12-17)", async () 
   const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   it("a pause (no word recited any more) keeps the verses just recited in view", () => {
-    expect(v).toMatch(/const stays = !l\.current && at >= 0 && slides\[at\]\.some\(\(g\) => d\.pageOf\(g\.i\) === page \|\| l\.lits\.has\(d\.ref\(g\.i\)\.join\(":"\)\)\);/);
+    expect(v).toMatch(/const stays = !l\.current && at >= 0 && \(target !== null/);
     expect(v).toMatch(/else if \(key !== anchor && stays\) anchor = key;/);
   });
   it("a slide is settled only once the finger has lifted", () => {
     expect(v).toMatch(/if \(touching && !lifted\) return arm\(\);/);
-    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(\) => \{ if \(touching\) \{ lifted = true; arm\(\); \} \}/);
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(e\) => \{ if \(touching/);
   });
   it("the microphone's dot shows over the verses", () => {
     expect(css).toMatch(/\.reader::after \{[^}]*z-index: 2;/);
@@ -188,8 +188,8 @@ describe("the sideways view, the release review round 5 (2026-12-17)", async () 
   const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
   it("the finger is followed by its touches (the browsers cancel the pointer once a slide begins); a wheel is no finger", () => {
     expect(v).toMatch(/track\.addEventListener\("touchstart", \(\) => \{ handled = true; touching = true; lifted = false; \}, \{ passive: true \}\);/);
-    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(\) => \{ if \(touching\) \{ lifted = true; arm\(\); \} \}, \{ passive: true \}\);/);
-    expect(v).toMatch(/if \(touching && !lifted\) return arm\(\);\n\s*touching = lifted = false;/); // the app's moves wait until the slide has settled
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(e\) => \{ if \(touching && \(e as TouchEvent\)\.touches\.length === 0\) \{ lifted = true; arm\(\); \} \}, \{ passive: true \}\);/);
+    expect(v).toMatch(/if \(touching && !lifted\) return arm\(\);\n\s*const wasTouch = touching;\n\s*touching = lifted = false;/); // the app's moves wait until the slide has settled
     expect(v).toMatch(/track\.addEventListener\("wheel", \(\) => \{ handled = true; \}, \{ passive: true \}\);/);
     expect(v).not.toMatch(/"pointercancel"/);
   });
@@ -209,7 +209,7 @@ describe("the sideways view, the release review round 6 (2026-12-17)", async () 
     expect(v).toMatch(/function ahead\(c: number\) \{ grow\(c\);/);
   });
   it("a lifted finger is heard wherever its touch ends (a slide rebuilt under it), and a turn forgets it", () => {
-    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(\) => \{ if \(touching\) \{ lifted = true; arm\(\); \} \}, \{ passive: true \}\);/);
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) addEventListener\(t, \(e\) => \{ if \(touching && \(e as TouchEvent\)\.touches\.length === 0\) \{ lifted = true; arm\(\); \} \}, \{ passive: true \}\);/);
     expect(v).toMatch(/const again = \(\) => \{ anchor = ""; at = -1; held = null; touching = lifted = resized = false; \};/);
   });
   it("after a resize, the move to the recited word still comes", () => {
@@ -246,5 +246,30 @@ describe("the sideways view, the release review round 8 (2026-12-17)", async () 
   it("the page stays for screen readers and the keyboard sideways (only hidden from the eye)", () => {
     expect(css).toMatch(/\.reader:has\(\.verse-strip\.ready\) \.reader-track \{ opacity: 0; pointer-events: none; \}/);
     expect(css).not.toMatch(/\.reader-track \{ visibility: hidden; \}/);
+  });
+});
+
+describe("the sideways view, the release review round 9 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("a surah's first slide keeps room for its title and basmala; the real margins (a notch) are counted", () => {
+    const counts = [4, 5, 3];
+    expect(packSlides(3, (i) => counts[i], (i) => i === 0, 12, 4)).toEqual([[{ i: 0, from: 0, to: 4 }], [{ i: 1, from: 0, to: 5 }, { i: 2, from: 0, to: 3 }]]); // 4 + 4 + 5 > 12
+    expect(plan(390, 844, 120, 72).max).toBeLessThan(plan(390, 844).max);
+    expect(v).toMatch(/const pad = padding\(\);/);
+  });
+  it("the finger's slide is taken before a waiting rebuild; only the last finger lifting ends the touch", () => {
+    expect(v).toMatch(/d\.onView\(p\);\n\s*\}\n\s*if \(pendingReset\) \{ pendingReset = false; api\.reset\(\); \}/);
+    expect(v).toMatch(/addEventListener\(t, \(e\) => \{ if \(touching && \(e as TouchEvent\)\.touches\.length === 0\) \{ lifted = true; arm\(\); \} \}/);
+  });
+  it("a new packing drops the timer of the old; a settled touch draws again at once", () => {
+    expect(v).toMatch(/clearTimeout\(aheadTimer\);[^\n]*\n\s*track\.replaceChildren\(\);/);
+    expect(v).toMatch(/d\.wake\(\); \/\/ what waited for the finger/);
+  });
+  it("goes to the verse the app opens (a mistake from the sessions), not its page's first", () => {
+    expect(reader).toMatch(/strip\.target\(move && indexes\.length \? indexes\[0\] : null\);/);
+    expect(reader).toMatch(/open\(i\) \{ api\.survey\(\); strip\.target\(i\); void show\(i\); \}/);
+    expect(v).toMatch(/\} else if \(target !== null\) \{\n\s*key = `t:\$\{target\}`; want = slideFor\(slides, target, 0\);/);
   });
 });

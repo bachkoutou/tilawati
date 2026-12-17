@@ -394,6 +394,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     ready: () => full !== null || lines !== null,
     wantText: () => api.wantText?.(),
     reading: () => readingOn,
+    wake: () => wake(),
   });
   matchMedia(SIDEWAYS).addEventListener("change", () => wake());
   addEventListener("resize", () => wake());
@@ -416,8 +417,9 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       setPageStyle({ ...s, bare: true, dark: d });
       forget();
     },
-    survey() { mode = "rest"; clear(); lights.revealed.clear(); followedAt = null; },
+    survey() { mode = "rest"; clear(); lights.revealed.clear(); followedAt = null; strip.target(null); },
     settle() {
+      strip.target(null);
       mode = "rest";
       lights.said.clear(); lights.glows.clear();
       lights.current = lights.from = null;
@@ -430,6 +432,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       if (candidates.length) void go(pageOf(candidates[0]));
     },
     lock(i, still = false) {
+      strip.target(null);
       const first = mode !== "lock";
       mode = "lock";
       if (still && i + 1 < total && pageOf(i + 1) !== pageOf(i) && pageOf(i + 1) === at) {
@@ -452,6 +455,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       mode = "rest";
       lights.said.clear(); lights.lits.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
+      strip.target(move && indexes.length ? indexes[0] : null); // sideways: the verse the app opens
       bump();
       if (!move) {
         clearTimeout(aheadTimer); aheadKey = "";
@@ -497,7 +501,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     onTurn: null,
     onUser: null,
     reading(on) { readingOn = on; },
-    open(i) { api.survey(); void show(i); },
+    open(i) { api.survey(); strip.target(i); void show(i); },
   };
 
   setPageStyle({ ...pageStyle(), bare: true, dark });
