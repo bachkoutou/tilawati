@@ -36,6 +36,12 @@ export const shape = (text: string): string => (KING_FAHD() ? text.replace(/\u06
 export function registerFont(): void { register(font); }
 /** An ayah's end: ۝ and its number. */
 export const ayahEnd = (n: number) => `۝${arabicDigits(n)}`;
+/** An ayah's end as the page writes it in the text's font (the King Fahd font frames the number itself); none for
+ * al-Fatiha's basmala in the Warsh build. */
+export function endMark(surah: number, ayah: number): string | null {
+  const shown = shownAyah(surah, ayah);
+  return shown ? (KING_FAHD() ? arabicDigits(shown) : ayahEnd(shown)) : null;
+}
 
 let INK = "#1f1a12";
 let COBALT = "#0b6b52"; // Tilawati: emerald (upstream cobalt #1c2ad2)

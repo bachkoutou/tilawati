@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { packSlides, slideFor, wordsFit } from "../src/tilawa-demo/verses";
+
+// The user, 2026-12-17: the phone turned sideways shows two or three verses in big letters, sliding sideways as the
+// recitation goes on: easier to read from a distance.
+describe("the verses' slides", () => {
+  // Ayahs 0..5: surah 1 is 0..2, surah 2 starts at 3. Word counts per ayah.
+  const counts = [4, 5, 3, 30, 6, 7];
+  const surahStart = (i: number) => i === 0 || i === 3;
+  const slides = packSlides(counts.length, (i) => counts[i], surahStart, 12);
+  it("puts whole verses together up to the words that fit", () => {
+    expect(slides[0]).toEqual([{ i: 0, from: 0, to: 4 }, { i: 1, from: 0, to: 5 }, { i: 2, from: 0, to: 3 }]);
+  });
+  it("starts each surah on a slide of its own, and splits a verse too long for one into even parts", () => {
+    expect(slides[1]).toEqual([{ i: 3, from: 0, to: 10 }]);
+    expect(slides[2]).toEqual([{ i: 3, from: 10, to: 20 }]);
+    expect(slides[3]).toEqual([{ i: 3, from: 20, to: 30 }]);
+    expect(slides[4]).toEqual([{ i: 4, from: 0, to: 6 }]); // 6 + 7 > 12
+    expect(slides[5]).toEqual([{ i: 5, from: 0, to: 7 }]);
+    expect(slides.length).toBe(6);
+  });
+  it("finds the slide of a word", () => {
+    expect(slideFor(slides, 1, 2)).toBe(0);
+    expect(slideFor(slides, 3, 0)).toBe(1);
+    expect(slideFor(slides, 3, 15)).toBe(2);
+    expect(slideFor(slides, 3, 29)).toBe(3);
+    expect(slideFor(slides, 5, 0)).toBe(5);
+  });
+  it("fits as many words as the lines hold at the size chosen", () => {
+    // 844 × 300 for the text at 44px: 3 lines of 8 words, kept a little short of full.
+    expect(wordsFit(844, 300, 44)).toBe(21);
+    expect(wordsFit(600, 200, 44)).toBeGreaterThanOrEqual(6); // never fewer than a short verse's words
+  });
+});
+
+describe("the sideways view in the app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("shows on a phone held sideways only (not a tablet or a computer), in place of the page", () => {
+    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[^@]*body\.reader-ui \.reader-track \{ visibility: hidden; \}[^@]*body\.reader-ui \.verse-strip \{ display: block; \}/);
+    expect(reader).toMatch(/matchMedia\(SIDEWAYS\)/);
+    expect(reader).toMatch(/export const SIDEWAYS = "\(orientation: landscape\) and \(max-height: 500px\)";/);
+  });
+  it("lets the app turn sideways (home-screen and iPhone app)", () => {
+    const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
+    expect(manifest.orientation).toBe("any");
+    const plist = readFileSync("ios/App/App/Info.plist", "utf8");
+    const iphone = plist.match(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/)![1];
+    expect(iphone).toMatch(/LandscapeLeft/);
+    expect(iphone).toMatch(/LandscapeRight/);
+  });
+  it("draws the take's words as the page does: green said, red mistakes, orange warnings, hidden in hifz", () => {
+    const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+    expect(v).toMatch(/hidden\(l, \{ k, end: false \}\) \? "veiled" : l\.marks\.has\(k\) \|\| l\.pasts\.has\(k\) \? "heat"/);
+    expect(css).toMatch(/\.verse-word\.said \{ color: var\(--verse-green\); \}/);
+    expect(css).toMatch(/\.verse-word\.veiled \{ visibility: hidden; \}/);
+  });
+});

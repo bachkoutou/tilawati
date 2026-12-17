@@ -11,7 +11,8 @@
 import "./reader.css";
 import { AR, t } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
-import { arabicDigits, FONT, fontId, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, BASMALA, endMark, FONT, fontId, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, shape, type Ayah, type Lights } from "./mushaf/page";
+import { createVerseStrip } from "./verses";
 import { passed, type At } from "../hifz";
 import { dataUrl, RIWAYAH } from "../riwayah";
 import { fontFor, pageFont, storedFont } from "../quran-font";
@@ -34,9 +35,13 @@ export interface Reader extends Mushaf {
   firstOf(page: number): number;
   /** The page the app last put in view (not the reader's own swipes). */
   readonly placed: number;
+  /** The sideways view needs the full text (its words): the app loads it and calls setText. */
+  wantText: (() => void) | null;
 }
 
 const PAGES = 604;
+/** A phone held sideways (not a tablet or a computer): the verses in big letters instead of the page (verses.ts). */
+export const SIDEWAYS = "(orientation: landscape) and (max-height: 500px)";
 /** Pages kept drawn: the one in view and two on each side. */
 const AROUND = 2;
 /** How long the page's last word is current before the page turns: time to say it (as the book). */
@@ -259,6 +264,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       busy ||= s.moving;
     }
     if (busy) wake();
+    strip.render(lights, at, version);
   }
 
   // ------------------------------------------------------------------------------------------- Size and theme
@@ -373,6 +379,21 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     return go(pageOf(i));
   }
 
+  // The phone held sideways (the user's request, 2026-12-17): the same lights, two or three verses in big letters.
+  const strip = createVerseStrip({
+    root, total, ref, index, wordsOf, pageOf,
+    firstOf: (p) => data.pages[Math.max(0, Math.min(data.pages.length - 1, p - 1))],
+    surahName: (i) => meta.namesAr[surahOf[i]],
+    ayahEnd: endMark, basmala: BASMALA, font: () => FONT, shape,
+    onView: (p) => { void go(p, false, false); api.onUser?.(); },
+    onTap: () => api.onTap?.(),
+    query: SIDEWAYS,
+    ready: () => full !== null,
+    wantText: () => api.wantText?.(),
+  });
+  matchMedia(SIDEWAYS).addEventListener("change", () => wake());
+  addEventListener("resize", () => wake());
+
   const api: Reader = {
     total,
     names,
@@ -383,6 +404,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     go(p) { void go(p); },
     firstOf: (p) => data.pages[Math.max(0, Math.min(data.pages.length - 1, p - 1))],
     onTap: null,
+    wantText: null,
     restyle(d) {
       const s = pageStyle();
       if (s.bare && s.dark === d) return;
@@ -467,7 +489,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       lights.pastWarns.clear(); for (const k of warnKeys) lights.pastWarns.add(k);
       bump();
     },
-    setText(text) { if (full) return; full = text; forget(true); },
+    setText(text) { if (full) return; full = text; forget(true); strip.reset(); wake(); },
     onTurn: null,
     onUser: null,
     reading(on) { readingOn = on; },

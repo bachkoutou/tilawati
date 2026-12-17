@@ -302,3 +302,37 @@ body.reader-ui .check-menu .switch { min-height: 50px; font-weight: 500; }
 body.reader-ui .check-menu .switch + .switch { border-top: 1px solid var(--hairline); }
 body.reader-ui .switch:has(input:not(:checked)) > span { opacity: 0.6; }
 body.reader-ui .more-menu :is(button, a) { min-height: 48px; }
+
+/* ----------------------------------------------------------------------------------------------- Sideways
+   The user's request, 2026-12-17: a phone held sideways shows two or three verses in big letters, sliding sideways
+   as the recitation goes on (verses.ts). The page stays laid out under it (hidden), so the place is kept. */
+.verse-strip { display: none; position: absolute; inset: 0; z-index: 1; background: var(--page-bg); --verse-green: #0b6b52; }
+:root[data-theme="dark"] .verse-strip { --verse-green: #34b98f; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body.reader-ui .reader-track { visibility: hidden; }
+  body.reader-ui .verse-strip { display: block; }
+}
+.verse-track {
+  height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x pinch-zoom; -webkit-tap-highlight-color: transparent;
+}
+.verse-track::-webkit-scrollbar { display: none; }
+.verse-slide {
+  flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; contain: strict;
+  display: grid; place-items: center; overflow: hidden;
+  /* Room for the top row (messages) and the home bar, and the notch's side when sideways. */
+  padding: calc(env(safe-area-inset-top) + 34px) max(32px, env(safe-area-inset-right)) max(34px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+}
+.verse-text {
+  max-height: 100%; width: 100%; text-align: center; color: var(--page-ink);
+  font-size: var(--verse-size, 44px); line-height: 2.1; word-spacing: 0.08em;
+}
+.verse-surah { font: 500 0.42em/1.6 "IBM Plex Sans Arabic", var(--sans); color: var(--page-gold); letter-spacing: 0.02em; }
+.verse-basmala { font-size: 0.7em; line-height: 1.8; color: var(--page-ink); opacity: 0.85; }
+.verse-word { border-radius: 0.25em; transition: color 0.25s, background-color 0.25s; }
+.verse-word.said { color: var(--verse-green); }
+.verse-word.current { background: color-mix(in srgb, var(--verse-green) 16%, transparent); }
+.verse-word.heat { color: #d3121c; }
+.verse-word.warn { color: #c9560a; }
+.verse-word.veiled { visibility: hidden; }
+.verse-end { color: var(--page-gold); }

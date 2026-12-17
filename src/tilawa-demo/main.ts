@@ -163,6 +163,7 @@ if (params.get("hero") !== "field") {
   const made = READER ? createReader($("stage"), darkTheme()).then((r) => {
     reader = r;
     r.onTap = () => chrome(document.body.classList.contains("chrome-off"));
+    r.wantText = () => void loadQuran().then((q) => r.setText(q), () => {}); // the sideways view's words
     return r as Mushaf;
   }) : createMushaf($("stage"));
   mushafMade = made;
