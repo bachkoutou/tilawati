@@ -70,9 +70,9 @@ export function endsSlide(slides: Segment[][], k: number, i: number, w: number):
  * slid only once the next word was heard, after the reader had already read on). */
 const AHEAD_MS = 300;
 /** Slides kept in the document on each side of the one in view. */
-const WINDOW = 4;
+const WINDOW = 8;
 /** The window moves once the slide in view is this near its edge. */
-const EDGE = 2;
+const EDGE = 4;
 
 export interface VerseStrip {
   /** Shown (the phone is sideways): builds the slides the first time and on a new size. */
@@ -271,7 +271,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   const scrolled = () => Math.min(slides.length - 1, Math.round(Math.abs(track.scrollLeft) / slideW()));
   function around() {
     windowAround(at);
-    for (let k = at - 2; k <= at + 2; k++) { fill(k); if (lastLights) paint(k, lastLights); }
+    for (let k = at - 3; k <= at + 3; k++) { fill(k); if (lastLights) paint(k, lastLights); }
   }
 
   // The reader's finger (or wheel) since the last stop: only then is a move the reader's.
@@ -309,7 +309,9 @@ export function createVerseStrip(d: Deps): VerseStrip {
       }
     }, 120);
   }
-  track.addEventListener("scroll", arm, { passive: true });
+  /** The slides around the one passing under the finger, written as it slides (never a blank slide). */
+  function ahead(c: number) { for (let k = c - 3; k <= c + 3; k++) if (els.has(k) && !filled.has(k)) { fill(k); if (lastLights) paint(k, lastLights); } }
+  track.addEventListener("scroll", () => { ahead(scrolled()); arm(); }, { passive: true });
 
   // A tap (not a slide) shows or hides the app's bars, as on the page.
   let press: { x: number; y: number; t: number } | null = null;

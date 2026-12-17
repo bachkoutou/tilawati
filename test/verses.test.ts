@@ -171,3 +171,14 @@ describe("the sideways view, the release review round 4 (2026-12-17)", async () 
     expect(css).toMatch(/\.reader::after \{[^}]*z-index: 2;/);
   });
 });
+
+describe("the sideways view never shows a blank slide under a quick swipe (the user's report, 2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  it("writes the slides around the one passing under the finger while it slides, from a wider window", () => {
+    expect(v).toMatch(/const WINDOW = 8;/);
+    expect(v).toMatch(/const EDGE = 4;/);
+    expect(v).toMatch(/track\.addEventListener\("scroll", \(\) => \{ ahead\(scrolled\(\)\); arm\(\); \}, \{ passive: true \}\);/);
+    expect(v).toMatch(/function ahead\(c: number\) \{ for \(let k = c - 3; k <= c \+ 3; k\+\+\) if \(els\.has\(k\) && !filled\.has\(k\)\) \{ fill\(k\); if \(lastLights\) paint\(k, lastLights\); \} \}/);
+  });
+});
