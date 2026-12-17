@@ -123,7 +123,7 @@ describe("the sideways view, the release review round 2 (2026-12-17)", async () 
   it("finds its place again after a turn or a new packing, a slide of the reader's own forgotten", () => {
     expect(v).toMatch(/const again = \(\) => \{ anchor = ""; at = -1; held = null; \};/);
     expect(v).toMatch(/at = -1; anchor = ""; drawn = -1; packed = max; held = null;/);
-    expect(v).toMatch(/if \(at < 0\) \{ anchor = key; held = null; goTo\(want\); \}\n\s*else if \(l\.current && l\.current === held\)/);
+    expect(v).toMatch(/if \(at < 0\) \{ anchor = key; held = null; goTo\(want\); \}\n\s*else if \(key !== anchor && stays\) anchor = key;\n\s*else if \(l\.current && l\.current === held\)/);
   });
   it("lays the page out sideways while the verses aren't showing yet", () => {
     expect(reader).toMatch(/if \(matchMedia\(SIDEWAYS\)\.matches && root\.querySelector\("\.verse-strip\.ready"\)\) \{/);
@@ -152,5 +152,22 @@ describe("the sideways view, the release review round 3 (2026-12-17)", async () 
   it("goes back to the word recited once a mistake or a warning lands on it", () => {
     expect(v).toMatch(/else if \(want !== at && l\.current && l\.current !== held && \(l\.marks\.has\(l\.current\) \|\| l\.warns\.has\(l\.current\)\)\) goTo\(want\);/);
     expect(v).toMatch(/!lastLights\?\.marks\.has\(key\) && !lastLights\?\.warns\.has\(key\)/);
+  });
+});
+
+describe("the sideways view, the release review round 4 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("a pause (no word recited any more) keeps the verses just recited in view", () => {
+    expect(v).toMatch(/const stays = !l\.current && at >= 0 && slides\[at\]\.some\(\(g\) => d\.pageOf\(g\.i\) === page \|\| l\.lits\.has\(d\.ref\(g\.i\)\.join\(":"\)\)\);/);
+    expect(v).toMatch(/else if \(key !== anchor && stays\) anchor = key;/);
+  });
+  it("a slide is settled only once the finger has lifted", () => {
+    expect(v).toMatch(/if \(touching\) return arm\(\);/);
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel", "pointerup", "pointercancel"\]\) track\.addEventListener\(t, \(\) => \{ touching = false; arm\(\); \}/);
+  });
+  it("the microphone's dot shows over the verses", () => {
+    expect(css).toMatch(/\.reader::after \{[^}]*z-index: 2;/);
   });
 });
