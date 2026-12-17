@@ -84,7 +84,7 @@ describe("the sideways view slides only under the finger (the user's report, 202
   const { readFileSync } = await import("node:fs");
   const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
   it("a move the finger didn't make (the browser snapping again) is put back, never taken as the reader's", () => {
-    expect(v).toMatch(/track\.addEventListener\("touchstart", touched, \{ passive: true \}\)/);
+    expect(v).toMatch(/track\.addEventListener\("touchstart", \(\) => \{ handled = true; touching = true;/);
     expect(v).toMatch(/if \(!handled\) \{ restore\(\); return; \}/);
   });
   it("keeps the slide in view in the document, adding and removing only at the edges, and only near them", () => {
@@ -164,8 +164,8 @@ describe("the sideways view, the release review round 4 (2026-12-17)", async () 
     expect(v).toMatch(/else if \(key !== anchor && stays\) anchor = key;/);
   });
   it("a slide is settled only once the finger has lifted", () => {
-    expect(v).toMatch(/if \(touching\) return arm\(\);/);
-    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel", "pointerup", "pointercancel"\]\) track\.addEventListener\(t, \(\) => \{ touching = false; arm\(\); \}/);
+    expect(v).toMatch(/if \(touching && !lifted\) return arm\(\);/);
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) track\.addEventListener\(t, \(\) => \{ lifted = true; arm\(\); \}/);
   });
   it("the microphone's dot shows over the verses", () => {
     expect(css).toMatch(/\.reader::after \{[^}]*z-index: 2;/);
@@ -180,5 +180,20 @@ describe("the sideways view never shows a blank slide under a quick swipe (the u
     expect(v).toMatch(/const EDGE = 4;/);
     expect(v).toMatch(/track\.addEventListener\("scroll", \(\) => \{ ahead\(scrolled\(\)\); arm\(\); \}, \{ passive: true \}\);/);
     expect(v).toMatch(/function ahead\(c: number\) \{ for \(let k = c - 3; k <= c \+ 3; k\+\+\) if \(els\.has\(k\) && !filled\.has\(k\)\) \{ fill\(k\); if \(lastLights\) paint\(k, lastLights\); \} \}/);
+  });
+});
+
+describe("the sideways view, the release review round 5 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  it("the finger is followed by its touches (the browsers cancel the pointer once a slide begins); a wheel is no finger", () => {
+    expect(v).toMatch(/track\.addEventListener\("touchstart", \(\) => \{ handled = true; touching = true; lifted = false; \}, \{ passive: true \}\);/);
+    expect(v).toMatch(/for \(const t of \["touchend", "touchcancel"\]\) track\.addEventListener\(t, \(\) => \{ lifted = true; arm\(\); \}, \{ passive: true \}\);/);
+    expect(v).toMatch(/if \(touching && !lifted\) return arm\(\);\n\s*touching = lifted = false;/); // the app's moves wait until the slide has settled
+    expect(v).toMatch(/track\.addEventListener\("wheel", \(\) => \{ handled = true; \}, \{ passive: true \}\);/);
+    expect(v).not.toMatch(/"pointercancel"/);
+  });
+  it("nothing of the app's moves the verses while the finger is on them", () => {
+    expect(v).toMatch(/if \(touching\) \{ \/\* the finger's: the app's moves wait \*\/ \}\n\s*else if \(resized && at >= 0\)/);
   });
 });

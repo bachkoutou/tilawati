@@ -277,11 +277,13 @@ export function createVerseStrip(d: Deps): VerseStrip {
   // The reader's finger (or wheel) since the last stop: only then is a move the reader's.
   let handled = false;
   let touching = false; // a finger is on the strip: nothing is settled until it lifts
-  const touched = () => { handled = true; touching = true; };
-  track.addEventListener("touchstart", touched, { passive: true });
-  track.addEventListener("pointerdown", touched);
-  for (const t of ["touchend", "touchcancel", "pointerup", "pointercancel"]) track.addEventListener(t, () => { touching = false; arm(); }, { passive: true });
-  track.addEventListener("wheel", touched, { passive: true });
+  // Followed by its touches: the browsers cancel the pointer once they take a slide over (Android, Safari).
+  // Lifted, the slide is still the finger's until it has settled (a word heard meanwhile waits).
+  let lifted = false;
+  track.addEventListener("touchstart", () => { handled = true; touching = true; lifted = false; }, { passive: true });
+  for (const t of ["touchend", "touchcancel"]) track.addEventListener(t, () => { lifted = true; arm(); }, { passive: true });
+  track.addEventListener("pointerdown", () => { handled = true; });
+  track.addEventListener("wheel", () => { handled = true; }, { passive: true }); // a wheel is no finger: nothing to wait for
   /** Back to the slide in view, at once: a move the reader didn't make. */
   function restore() {
     auto = performance.now();
@@ -293,7 +295,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
   function arm() {
     clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
-      if (touching) return arm();
+      if (touching && !lifted) return arm();
+      touching = lifted = false;
       const k = scrolled();
       if (k === at || at < 0) { handled = false; return; }
       if (!handled) { restore(); return; }
@@ -349,10 +352,11 @@ export function createVerseStrip(d: Deps): VerseStrip {
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
-      if (resized && at >= 0) { resized = false; around(); restore(); }
       // No word recited any more (a pause, a take ended): the slide stays while it shows that page or what was lit.
       const stays = !l.current && at >= 0 && slides[at].some((g) => d.pageOf(g.i) === page || l.lits.has(d.ref(g.i).join(":")));
-      if (at < 0) { anchor = key; held = null; goTo(want); }
+      if (touching) { /* the finger's: the app's moves wait */ }
+      else if (resized && at >= 0) { resized = false; around(); restore(); }
+      else if (at < 0) { anchor = key; held = null; goTo(want); }
       else if (key !== anchor && stays) anchor = key;
       else if (l.current && l.current === held) { /* the reader's own slide stays */ }
       else if (key !== anchor) {
