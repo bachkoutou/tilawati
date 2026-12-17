@@ -38,7 +38,7 @@ describe("the sideways view in the app", async () => {
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
   it("shows on a phone held sideways only (not a tablet or a computer), in place of the page", () => {
-    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[^@]*\.reader-track \{ visibility: hidden; \}[^@]*body\.reader-ui \.verse-strip\.ready \{ display: block; \}/);
+    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[^@]*\.reader-track \{ opacity: 0; pointer-events: none; \}[^@]*body\.reader-ui \.verse-strip\.ready \{ display: block; \}/);
     expect(reader).toMatch(/matchMedia\(SIDEWAYS\)/);
     expect(reader).toMatch(/export const SIDEWAYS = "\(orientation: landscape\) and \(max-height: 500px\)";/);
   });
@@ -104,7 +104,7 @@ describe("the sideways view, the release review (2026-12-17)", async () => {
   });
   it("shows the page until the verses are ready (never a blank screen), and asks for the text again", () => {
     expect(css).toMatch(/body\.reader-ui \.verse-strip\.ready \{ display: block; \}/);
-    expect(css).toMatch(/body\.reader-ui \.reader:has\(\.verse-strip\.ready\) \.reader-track \{ visibility: hidden; \}/);
+    expect(css).toMatch(/body\.reader-ui \.reader:has\(\.verse-strip\.ready\) \.reader-track \{ opacity: 0; pointer-events: none; \}/);
     expect(v).toMatch(/performance\.now\(\) - askedAt > 5000/);
   });
   it("a slide of the reader's own during a recitation stays until the next word is heard", () => {
@@ -231,5 +231,20 @@ describe("the sideways view, the release review round 7 (2026-12-17)", async () 
     expect(v).toMatch(/const keep = at >= 0 \? slides\[at\]\[0\] : null, was = \{ anchor, held \};/);
     expect(v).toMatch(/if \(keep\) \{ goTo\(slideFor\(slides, keep\.i, keep\.from\)\); anchor = was\.anchor; held = was\.held; \}/);
     expect(v).toMatch(/for \(const k of \[\.\.\.filled\.keys\(\)\]\) \{ el\(k\)\.replaceChildren\(\); filled\.delete\(k\); \}\n\s*if \(at >= 0\) around\(\);\n\s*\}/);
+  });
+});
+
+describe("the sideways view, the release review round 8 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  it("nothing rebuilds the slides under the finger: the text arriving or a new size waits until the slide has settled", () => {
+    expect(v).toMatch(/if \(touching\) \{ pendingReset = true; return; \}/);
+    expect(v).toMatch(/if \(pendingReset\) \{ pendingReset = false; api\.reset\(\); \}/);
+    expect(v).toMatch(/if \(!media\.matches \|\| touching \|\| !build\(\)\) \{ if \(touching && slides\.length\) lastLights = l; return; \}/);
+  });
+  it("the page stays for screen readers and the keyboard sideways (only hidden from the eye)", () => {
+    expect(css).toMatch(/\.reader:has\(\.verse-strip\.ready\) \.reader-track \{ opacity: 0; pointer-events: none; \}/);
+    expect(css).not.toMatch(/\.reader-track \{ visibility: hidden; \}/);
   });
 });

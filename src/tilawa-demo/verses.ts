@@ -114,7 +114,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   const strip = document.createElement("div");
   strip.className = "verse-strip";
   strip.dir = "rtl";
-  strip.setAttribute("aria-hidden", "true"); // the page's track keeps the reader's place for assistive technology
+  strip.setAttribute("aria-hidden", "true"); // a copy of what the page says: the page (only hidden from the eye) stays for assistive technology
   const track = document.createElement("div");
   track.className = "verse-track";
   strip.append(track);
@@ -137,6 +137,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let askedAt = -Infinity; // when the text was last asked for (asked again if it hasn't come)
   let held: string | null = null; // the word being recited when the reader slid away: the strip stays until the next
   let aheadTimer = 0;
+  let pendingReset = false; // the text came during a slide: applied once it has settled
   let resized = false; // a browser's bars came or went: back to the same slide at the new width
 
   /** Packs the slides for `max` words each, and makes their (empty) places. */
@@ -297,6 +298,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
     settleTimer = window.setTimeout(() => {
       if (touching && !lifted) return arm();
       touching = lifted = false;
+      if (pendingReset) { pendingReset = false; api.reset(); }
       const k = scrolled();
       if (k === at || at < 0) { handled = false; return; }
       if (!handled) { restore(); return; }
@@ -345,6 +347,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   const api: VerseStrip = {
     get on() { return media.matches; },
     reset() {
+      if (touching) { pendingReset = true; return; }
       // Packed on the text's lines: the same words, nothing moves; otherwise packed again.
       if (!packed) return;
       const again = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, packed);
@@ -366,7 +369,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
       pack(p.max);
     },
     render(l, page, version) {
-      if (!media.matches || !build()) return;
+      // A finger on the strip: nothing is rebuilt or moved under it (painted again once the slide has settled).
+      if (!media.matches || touching || !build()) { if (touching && slides.length) lastLights = l; return; }
       lastLights = l;
       // Where to be: the word being recited, else the page in view's first verse; only when that changes, so a
       // slide of the reader's own stays.
