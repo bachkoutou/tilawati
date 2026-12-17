@@ -76,7 +76,7 @@ describe("the sideways view, quicker (the user's report on the phone, 2026-12-17
     expect(reader).toMatch(/requestIdleCallback/);
   });
   it("the page underneath is not drawn again at the sideways size (only kept in place)", () => {
-    expect(reader).toMatch(/if \(matchMedia\(SIDEWAYS\)\.matches\) \{ if \(W !== r\.width\) \{ W = r\.width; jump\(at\); \} return; \}/);
+    expect(reader).toMatch(/\.verse-strip\.ready"\)\) \{ if \(W !== r\.width\) \{ W = r\.width; jump\(at\); \} return; \}/);
   });
 });
 
@@ -113,5 +113,26 @@ describe("the sideways view, the release review (2026-12-17)", async () => {
   it("fills the slides again at a new size, and keeps the prepared slides for a nearby count", () => {
     expect(v).toMatch(/if \(at >= 0\) around\(\);/);
     expect(v).toMatch(/if \(!packed \|\| Math\.abs\(packed - p\.max\) > Math\.max\(2, packed \* 0\.2\)\) pack\(p\.max\);/);
+  });
+});
+
+describe("the sideways view, the release review round 2 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("finds its place again after a turn or a new packing, a slide of the reader's own forgotten", () => {
+    expect(v).toMatch(/const again = \(\) => \{ anchor = ""; at = -1; held = null; \};/);
+    expect(v).toMatch(/at = -1; anchor = ""; drawn = -1; packed = max; held = null;/);
+    expect(v).toMatch(/if \(at < 0\) \{ anchor = key; held = null; goTo\(want\); \}\n\s*else if \(l\.current && l\.current === held\)/);
+  });
+  it("lays the page out sideways while the verses aren't showing yet", () => {
+    expect(reader).toMatch(/if \(matchMedia\(SIDEWAYS\)\.matches && root\.querySelector\("\.verse-strip\.ready"\)\) \{/);
+  });
+  it("writes the basmala as the page does (the Warsh and Qalun builds)", () => {
+    expect(reader).toMatch(/basmala: forFont\(BASMALA\)/);
+  });
+  it("a tap that moved nothing, or a move of the app's, is not the finger's", () => {
+    expect(v).toMatch(/if \(!p \|\| Math\.hypot\(e\.clientX - p\.x, e\.clientY - p\.y\) > 10 \|\| performance\.now\(\) - p\.t > 500\) return;\n\s*handled = false;/);
+    expect(v).toMatch(/at = k;\n\s*auto = performance\.now\(\);\n\s*handled = false;/);
   });
 });

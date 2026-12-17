@@ -14,7 +14,7 @@ import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { arabicDigits, BASMALA, endMark, FONT, fontId, fontReady, inkPage, layoutPage, PageArt, pageStyle, PW, registerFont, setPageStyle, shape, type Ayah, type Lights } from "./mushaf/page";
 import { createVerseStrip } from "./verses";
 import { passed, type At } from "../hifz";
-import { dataUrl, RIWAYAH } from "../riwayah";
+import { dataUrl, forFont, RIWAYAH } from "../riwayah";
 import { fontFor, pageFont, storedFont } from "../quran-font";
 import type { Mushaf } from "./mushaf";
 import type { PageRequest } from "./mushaf/pages.worker";
@@ -274,7 +274,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     const r = track.getBoundingClientRect();
     if (!r.width || !r.height) return;
     // Sideways the verses show instead (hidden page): it is only kept on its page, not drawn again at this size.
-    if (matchMedia(SIDEWAYS).matches) { if (W !== r.width) { W = r.width; jump(at); } return; }
+    if (matchMedia(SIDEWAYS).matches && root.querySelector(".verse-strip.ready")) { if (W !== r.width) { W = r.width; jump(at); } return; }
     // The rows above and below the page (the header; the page number, with the home bar's room): as the CSS sets them.
     // Unread (not laid out): the page number's place says where the bottom row begins.
     const rows = getComputedStyle(slides[0]).gridTemplateRows.split(" ").map((v) => parseFloat(v));
@@ -387,7 +387,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     root, total, ref, index, wordsOf, pageOf,
     firstOf: (p) => data.pages[Math.max(0, Math.min(data.pages.length - 1, p - 1))],
     surahName: (i) => meta.namesAr[surahOf[i]],
-    ayahEnd: endMark, basmala: BASMALA, font: () => FONT, shape,
+    ayahEnd: endMark, basmala: forFont(BASMALA), font: () => FONT, shape,
     onView: (p) => { void go(p, false, false); api.onUser?.(); },
     onTap: () => api.onTap?.(),
     query: SIDEWAYS,

@@ -146,7 +146,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
     els = new Map();
     filled = new Map();
     win = [-1, -1];
-    at = -1; anchor = ""; drawn = -1; packed = max;
+    at = -1; anchor = ""; drawn = -1; packed = max; held = null;
     windowAround(0);
   }
   function sized(fs: number) {
@@ -260,6 +260,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
     const far = Math.abs(k - at) > 2 || at < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
     at = k;
     auto = performance.now();
+    handled = false; // the app's move
     windowAround(k);
     track.scrollTo({ left: -k * track.clientWidth, behavior: (far ? "instant" : "smooth") as ScrollBehavior });
     around();
@@ -279,6 +280,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   /** Back to the slide in view, at once: a move the reader didn't make. */
   function restore() {
     auto = performance.now();
+    handled = false;
     track.scrollTo({ left: -at * track.clientWidth, behavior: "instant" as ScrollBehavior });
   }
   let settleTimer = 0;
@@ -307,6 +309,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   track.addEventListener("pointerup", (e) => {
     const p = press; press = null;
     if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10 || performance.now() - p.t > 500) return;
+    handled = false; // a tap: no slide of the finger's
     d.onTap();
   });
 
@@ -336,19 +339,19 @@ export function createVerseStrip(d: Deps): VerseStrip {
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
-      if (l.current && l.current === held) { /* the reader's own slide stays */ }
+      if (at < 0) { anchor = key; held = null; goTo(want); }
+      else if (l.current && l.current === held) { /* the reader's own slide stays */ }
       else if (key !== anchor) {
         anchor = key; held = null; goTo(want);
         clearTimeout(aheadTimer);
         // The last word on the screen: the next verses come up as it is said.
         if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key && d.reading() && !lastLights?.marks.has(key)) goTo(want + 1); }, AHEAD_MS);
       }
-      else if (at < 0) goTo(want);
       if (version !== drawn || page !== drawnPage) { for (const k of filled.keys()) paint(k, l); drawn = version; drawnPage = page; }
     },
   };
   // Turned sideways or back, or resized: back to the place (build() lays the slides out again for a new size).
-  const again = () => { anchor = ""; at = -1; };
+  const again = () => { anchor = ""; at = -1; held = null; };
   media.addEventListener("change", again);
   addEventListener("resize", again);
   return api;
