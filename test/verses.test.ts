@@ -273,3 +273,17 @@ describe("the sideways view, the release review round 9 (2026-12-17)", async () 
     expect(v).toMatch(/\} else if \(target !== null\) \{\n\s*key = `t:\$\{target\}`; want = slideFor\(slides, target, 0\);/);
   });
 });
+
+describe("the sideways view, the release review round 10 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("a verse the app opened is forgotten once the reader slides (it pulled every swipe back)", () => {
+    expect(v).toMatch(/target = null; \/\/ the reader's own place now/);
+    expect(reader).toMatch(/\{ strip\.target\(null\); api\.onUser\?\.\(\); \} \/\/ the reader's own page now/);
+  });
+  it("a surah opening on a long verse keeps the room for its title and basmala", () => {
+    expect(packSlides(1, () => 15, () => true, 18, 6)).toEqual([[{ i: 0, from: 0, to: 5 }], [{ i: 0, from: 5, to: 15 }]]);
+    expect(packSlides(2, (i) => [4, 14][i], (i) => i === 0, 18, 6)).toEqual([[{ i: 0, from: 0, to: 4 }], [{ i: 1, from: 0, to: 14 }]]);
+  });
+});

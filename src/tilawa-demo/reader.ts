@@ -345,7 +345,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     settleTimer = window.setTimeout(() => {
       settle();
       // The reader's own slide (not one the app asked for).
-      if (performance.now() - auto > 900) api.onUser?.();
+      if (performance.now() - auto > 900) { strip.target(null); api.onUser?.(); } // the reader's own page now
     }, 120);
   }, { passive: true });
   function edges() {

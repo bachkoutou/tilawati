@@ -22,10 +22,16 @@ export function packSlides(total: number, words: (i: number) => number, surahSta
   for (let i = 0; i < total; i++) {
     const w = Math.max(1, words(i));
     if (surahStart(i)) { flush(); n = head; } // a surah's title and basmala take room too
-    if (w > max) {
+    // Too long for one slide, or, opening a surah, too long beside its title and basmala: split evenly.
+    if (w > max || (!cur.length && n > 0 && n + w > max)) {
+      const lead = cur.length ? 0 : n; // the title's room, on the slide a surah opens
       flush();
-      const parts = Math.ceil(w / max), size = Math.ceil(w / parts);
-      for (let from = 0; from < w; from += size) slides.push([{ i, from, to: Math.min(w, from + size) }]);
+      const parts = Math.ceil((w + lead) / max), size = Math.ceil((w + lead) / parts);
+      for (let from = 0, first = true; from < w; first = false) {
+        const to = Math.min(w, from + Math.max(1, first ? size - lead : size));
+        slides.push([{ i, from, to }]);
+        from = to;
+      }
       continue;
     }
     if (n + w > max) flush();
@@ -326,6 +332,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
         at = k;
         around();
         // The finger's slide (handled): the page turns under it, and the strip stays where the reader put it.
+        target = null; // the reader's own place now
         const p = d.pageOf(slides[k][0].i);
         anchor = `p:${p}`;
         held = lastLights?.current ?? null;
