@@ -71,6 +71,8 @@ export function endsSlide(slides: Segment[][], k: number, i: number, w: number):
 const AHEAD_MS = 300;
 /** Slides kept in the document on each side of the one in view. */
 const WINDOW = 4;
+/** The window moves once the slide in view is this near its edge. */
+const EDGE = 2;
 
 export interface VerseStrip {
   /** Shown (the phone is sideways): builds the slides the first time and on a new size. */
@@ -104,6 +106,8 @@ type Deps = {
   /** The text is loaded (until then the verses' words aren't known: nothing is packed). */
   ready: () => boolean;
   wantText: () => void;
+  /** A take is under way (the page turns ahead only then too). */
+  reading: () => boolean;
 };
 
 export function createVerseStrip(d: Deps): VerseStrip {
@@ -131,12 +135,14 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let anchor = ""; // what the strip last went to: a word ("s:a:w") or a page ("p:n")
   let drawn = -1, drawnPage = -1, lastLights: Lights | null = null;
   let auto = 0; // a slide the app asked for is under way
-  let asked = false; // the full text, once
+  let askedAt = -Infinity; // when the text was last asked for (asked again if it hasn't come)
+  let held: string | null = null; // the word being recited when the reader slid away: the strip stays until the next
   let aheadTimer = 0;
 
   /** Packs the slides for `max` words each, and makes their (empty) places. */
   function pack(max: number) {
     slides = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, max);
+    track.replaceChildren(); // the slides packed before go, spacers too (put back by windowAround)
     els = new Map();
     filled = new Map();
     win = [-1, -1];
@@ -148,14 +154,17 @@ export function createVerseStrip(d: Deps): VerseStrip {
     size.fs = fs;
     strip.style.setProperty("--verse-size", `${fs}px`);
     for (const k of [...filled.keys()]) { el(k).replaceChildren(); filled.delete(k); } // filled again at this size
+    if (at >= 0) around();
   }
   function build() {
-    const r = strip.getBoundingClientRect();
+    const r = d.root.getBoundingClientRect(); // the strip's own box (inset 0), measured while it's still hidden
     if (!r.width || !r.height) return false;
-    if (!d.ready()) { if (!asked) { asked = true; d.wantText(); } return false; }
+    if (!d.ready()) { if (performance.now() - askedAt > 5000) { askedAt = performance.now(); d.wantText(); } strip.classList.remove("ready"); return false; }
+    strip.classList.add("ready");
     const p = plan(r.width, r.height);
     sized(p.fs);
-    if (packed !== p.max) pack(p.max); // only if the screen holds another count than prepared
+    // Prepared for a size close to this one (a browser's bars): kept, a long slide's letters shrink to fit.
+    if (!packed || Math.abs(packed - p.max) > Math.max(2, packed * 0.2)) pack(p.max);
     return true;
   }
 
@@ -164,17 +173,35 @@ export function createVerseStrip(d: Deps): VerseStrip {
     if (!e) { e = document.createElement("div"); e.className = "verse-slide"; els.set(k, e); }
     return e;
   }
-  /** The slides from c - WINDOW to c + WINDOW in the document, the spacers holding the rest's room. */
+  /** The slides from c - WINDOW to c + WINDOW in the document, the spacers holding the rest's room. Moved only near
+   * its edges, and only at them: the slide in view stays in the document (taken out, the browser would snap to another,
+   * and that move start the next: the user's report, 2026-12-17). */
   function windowAround(c: number) {
     const n = slides.length, k0 = Math.max(0, c - WINDOW), k1 = Math.min(n - 1, c + WINDOW);
+    if (win[0] >= 0 && c >= win[0] && c <= win[1]) {
+      if (c - win[0] >= EDGE && win[1] - c >= EDGE) return;
+      if (c - win[0] >= EDGE && win[1] === n - 1) return; // the Quran's end: nothing more to add
+      if (win[1] - c >= EDGE && win[0] === 0) return;
+    }
     if (win[0] === k0 && win[1] === k1) return;
-    win = [k0, k1];
+    const [o0, o1] = win;
+    const overlap = o0 >= 0 && k0 <= o1 && k1 >= o0;
     before.style.flexBasis = `${k0 * 100}%`;
     after.style.flexBasis = `${Math.max(0, n - 1 - k1) * 100}%`;
-    for (const k of [...els.keys()]) if (k < k0 || k > k1) { els.delete(k); filled.delete(k); }
-    const kept: HTMLElement[] = [];
-    for (let k = k0; k <= k1; k++) kept.push(el(k));
-    track.replaceChildren(before, ...kept, after);
+    if (!overlap) {
+      // A jump (the app's): all anew, the scroll to it follows.
+      for (const e of els.values()) e.remove();
+      els = new Map(); filled = new Map();
+      const kept: HTMLElement[] = [];
+      for (let k = k0; k <= k1; k++) kept.push(el(k));
+      if (!before.isConnected) track.append(before, after);
+      after.before(...kept);
+    } else {
+      for (const [k, e] of [...els]) if (k < k0 || k > k1) { e.remove(); els.delete(k); filled.delete(k); }
+      for (let k = o0 - 1; k >= k0; k--) before.after(el(k)); // earlier slides, each just after the first spacer
+      for (let k = o1 + 1; k <= k1; k++) after.before(el(k));
+    }
+    win = [k0, k1];
   }
 
   function fill(k: number) {
@@ -243,18 +270,32 @@ export function createVerseStrip(d: Deps): VerseStrip {
     for (let k = at - 2; k <= at + 2; k++) { fill(k); if (lastLights) paint(k, lastLights); }
   }
 
+  // The reader's finger (or wheel) since the last stop: only then is a move the reader's.
+  let handled = false;
+  const touched = () => { handled = true; };
+  track.addEventListener("touchstart", touched, { passive: true });
+  track.addEventListener("pointerdown", touched);
+  track.addEventListener("wheel", touched, { passive: true });
+  /** Back to the slide in view, at once: a move the reader didn't make. */
+  function restore() {
+    auto = performance.now();
+    track.scrollTo({ left: -at * track.clientWidth, behavior: "instant" as ScrollBehavior });
+  }
   let settleTimer = 0;
   track.addEventListener("scroll", () => {
     clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
       const k = scrolled();
-      if (k === at) return;
+      if (k === at || at < 0) { handled = false; return; }
+      if (!handled) { restore(); return; }
+      handled = false;
       at = k;
       around();
       // The reader's own slide: the page turns under it, and the strip stays where the reader put it.
       if (performance.now() - auto > 900) {
         const p = d.pageOf(slides[k][0].i);
         anchor = `p:${p}`;
+        held = lastLights?.current ?? null;
         d.onView(p);
       }
     }, 120);
@@ -295,11 +336,12 @@ export function createVerseStrip(d: Deps): VerseStrip {
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
-      if (key !== anchor) {
-        anchor = key; goTo(want);
+      if (l.current && l.current === held) { /* the reader's own slide stays */ }
+      else if (key !== anchor) {
+        anchor = key; held = null; goTo(want);
         clearTimeout(aheadTimer);
         // The last word on the screen: the next verses come up as it is said.
-        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key) goTo(want + 1); }, AHEAD_MS);
+        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key && d.reading() && !lastLights?.marks.has(key)) goTo(want + 1); }, AHEAD_MS);
       }
       else if (at < 0) goTo(want);
       if (version !== drawn || page !== drawnPage) { for (const k of filled.keys()) paint(k, l); drawn = version; drawnPage = page; }

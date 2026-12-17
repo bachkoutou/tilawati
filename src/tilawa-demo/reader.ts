@@ -393,6 +393,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     query: SIDEWAYS,
     ready: () => full !== null || lines !== null,
     wantText: () => api.wantText?.(),
+    reading: () => readingOn,
   });
   matchMedia(SIDEWAYS).addEventListener("change", () => wake());
   addEventListener("resize", () => wake());

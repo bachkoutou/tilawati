@@ -38,7 +38,7 @@ describe("the sideways view in the app", async () => {
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
   it("shows on a phone held sideways only (not a tablet or a computer), in place of the page", () => {
-    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[^@]*body\.reader-ui \.reader-track \{ visibility: hidden; \}[^@]*body\.reader-ui \.verse-strip \{ display: block; \}/);
+    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[^@]*\.reader-track \{ visibility: hidden; \}[^@]*body\.reader-ui \.verse-strip\.ready \{ display: block; \}/);
     expect(reader).toMatch(/matchMedia\(SIDEWAYS\)/);
     expect(reader).toMatch(/export const SIDEWAYS = "\(orientation: landscape\) and \(max-height: 500px\)";/);
   });
@@ -77,5 +77,41 @@ describe("the sideways view, quicker (the user's report on the phone, 2026-12-17
   });
   it("the page underneath is not drawn again at the sideways size (only kept in place)", () => {
     expect(reader).toMatch(/if \(matchMedia\(SIDEWAYS\)\.matches\) \{ if \(W !== r\.width\) \{ W = r\.width; jump\(at\); \} return; \}/);
+  });
+});
+
+describe("the sideways view slides only under the finger (the user's report, 2026-12-17: after 3 or 4 swipes it ran on by itself)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  it("a move the finger didn't make (the browser snapping again) is put back, never taken as the reader's", () => {
+    expect(v).toMatch(/track\.addEventListener\("touchstart", touched, \{ passive: true \}\)/);
+    expect(v).toMatch(/if \(!handled\) \{ restore\(\); return; \}/);
+  });
+  it("keeps the slide in view in the document, adding and removing only at the edges, and only near them", () => {
+    expect(v).not.toMatch(/track\.replaceChildren\(before, \.\.\.kept, after\)/);
+    expect(v).toMatch(/if \(c - win\[0\] >= EDGE && win\[1\] - c >= EDGE\) return;/);
+  });
+});
+
+describe("the sideways view, the release review (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("slides on from the last word only while reciting, and never past a mistake on it", () => {
+    expect(v).toMatch(/if \(anchor === key && d\.reading\(\) && !lastLights\?\.marks\.has\(key\)\) goTo\(want \+ 1\);/);
+    expect(reader).toMatch(/reading: \(\) => readingOn,/);
+  });
+  it("shows the page until the verses are ready (never a blank screen), and asks for the text again", () => {
+    expect(css).toMatch(/body\.reader-ui \.verse-strip\.ready \{ display: block; \}/);
+    expect(css).toMatch(/body\.reader-ui \.reader:has\(\.verse-strip\.ready\) \.reader-track \{ visibility: hidden; \}/);
+    expect(v).toMatch(/performance\.now\(\) - askedAt > 5000/);
+  });
+  it("a slide of the reader's own during a recitation stays until the next word is heard", () => {
+    expect(v).toMatch(/if \(l\.current && l\.current === held\) \{ \/\* the reader's own slide stays \*\/ \}/);
+  });
+  it("fills the slides again at a new size, and keeps the prepared slides for a nearby count", () => {
+    expect(v).toMatch(/if \(at >= 0\) around\(\);/);
+    expect(v).toMatch(/if \(!packed \|\| Math\.abs\(packed - p\.max\) > Math\.max\(2, packed \* 0\.2\)\) pack\(p\.max\);/);
   });
 });

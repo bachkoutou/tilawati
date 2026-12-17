@@ -309,8 +309,8 @@ body.reader-ui .more-menu :is(button, a) { min-height: 48px; }
 .verse-strip { display: none; position: absolute; inset: 0; z-index: 1; background: var(--page-bg); --verse-green: #0b6b52; }
 :root[data-theme="dark"] .verse-strip { --verse-green: #34b98f; }
 @media (orientation: landscape) and (max-height: 500px) {
-  body.reader-ui .reader-track { visibility: hidden; }
-  body.reader-ui .verse-strip { display: block; }
+  body.reader-ui .reader:has(.verse-strip.ready) .reader-track { visibility: hidden; }
+  body.reader-ui .verse-strip.ready { display: block; }
 }
 .verse-track {
   height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
