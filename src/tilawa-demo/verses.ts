@@ -134,7 +134,6 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let at = -1; // the slide in view
   let anchor = ""; // what the strip last went to: a word ("s:a:w") or a page ("p:n")
   let drawn = -1, drawnPage = -1, lastLights: Lights | null = null;
-  let auto = 0; // a slide the app asked for is under way
   let askedAt = -Infinity; // when the text was last asked for (asked again if it hasn't come)
   let held: string | null = null; // the word being recited when the reader slid away: the strip stays until the next
   let aheadTimer = 0;
@@ -179,10 +178,12 @@ export function createVerseStrip(d: Deps): VerseStrip {
    * and that move start the next: the user's report, 2026-12-17). */
   function windowAround(c: number) {
     const n = slides.length, k0 = Math.max(0, c - WINDOW), k1 = Math.min(n - 1, c + WINDOW);
+    // Grown under the finger (grow): trimmed back around the slide in view.
+    const wide = win[1] - win[0] > 2 * WINDOW;
     if (win[0] >= 0 && c >= win[0] && c <= win[1]) {
-      if (c - win[0] >= EDGE && win[1] - c >= EDGE) return;
-      if (c - win[0] >= EDGE && win[1] === n - 1) return; // the Quran's end: nothing more to add
-      if (win[1] - c >= EDGE && win[0] === 0) return;
+      if (!wide && c - win[0] >= EDGE && win[1] - c >= EDGE) return;
+      if (!wide && c - win[0] >= EDGE && win[1] === n - 1) return; // the Quran's end: nothing more to add
+      if (!wide && win[1] - c >= EDGE && win[0] === 0) return;
     }
     if (win[0] === k0 && win[1] === k1) return;
     const [o0, o1] = win;
@@ -260,7 +261,6 @@ export function createVerseStrip(d: Deps): VerseStrip {
     if (k === at && scrolled() === k) return;
     const far = Math.abs(k - at) > 2 || at < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
     at = k;
-    auto = performance.now();
     handled = false; // the app's move
     windowAround(k);
     track.scrollTo({ left: -k * slideW(), behavior: (far ? "instant" : "smooth") as ScrollBehavior });
@@ -287,7 +287,6 @@ export function createVerseStrip(d: Deps): VerseStrip {
   track.addEventListener("wheel", () => { handled = true; }, { passive: true }); // a wheel is no finger: nothing to wait for
   /** Back to the slide in view, at once: a move the reader didn't make. */
   function restore() {
-    auto = performance.now();
     handled = false;
     track.scrollTo({ left: -at * slideW(), behavior: "instant" as ScrollBehavior });
   }
@@ -305,12 +304,11 @@ export function createVerseStrip(d: Deps): VerseStrip {
       at = k;
       around();
       // The reader's own slide: the page turns under it, and the strip stays where the reader put it.
-      if (performance.now() - auto > 900) {
-        const p = d.pageOf(slides[k][0].i);
-        anchor = `p:${p}`;
-        held = lastLights?.current ?? null;
-        d.onView(p);
-      }
+      // The finger's slide (handled): the page turns under it.
+      const p = d.pageOf(slides[k][0].i);
+      anchor = `p:${p}`;
+      held = lastLights?.current ?? null;
+      d.onView(p);
     }, 120);
   }
   /** The slides around the one passing under the finger, written as it slides (never a blank slide). */
@@ -350,7 +348,16 @@ export function createVerseStrip(d: Deps): VerseStrip {
       // Packed on the text's lines: the same words, nothing moves; otherwise packed again.
       if (!packed) return;
       const again = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, packed);
-      if (JSON.stringify(again) !== JSON.stringify(slides)) pack(packed);
+      if (JSON.stringify(again) !== JSON.stringify(slides)) {
+        // Packed again: back to the verse that was in view, the reader's own slide kept.
+        const keep = at >= 0 ? slides[at][0] : null, was = { anchor, held };
+        pack(packed);
+        if (keep) { goTo(slideFor(slides, keep.i, keep.from)); anchor = was.anchor; held = was.held; }
+      } else {
+        // The same slides: written again in the text's own words.
+        for (const k of [...filled.keys()]) { el(k).replaceChildren(); filled.delete(k); }
+        if (at >= 0) around();
+      }
     },
     prepare() {
       if (packed || !d.ready()) return;

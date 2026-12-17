@@ -89,7 +89,7 @@ describe("the sideways view slides only under the finger (the user's report, 202
   });
   it("keeps the slide in view in the document, adding and removing only at the edges, and only near them", () => {
     expect(v).not.toMatch(/track\.replaceChildren\(before, \.\.\.kept, after\)/);
-    expect(v).toMatch(/if \(c - win\[0\] >= EDGE && win\[1\] - c >= EDGE\) return;/);
+    expect(v).toMatch(/if \(!wide && c - win\[0\] >= EDGE && win\[1\] - c >= EDGE\) return;/);
   });
 });
 
@@ -133,7 +133,7 @@ describe("the sideways view, the release review round 2 (2026-12-17)", async () 
   });
   it("a tap that moved nothing, or a move of the app's, is not the finger's", () => {
     expect(v).toMatch(/if \(!p \|\| Math\.hypot\(e\.clientX - p\.x, e\.clientY - p\.y\) > 10 \|\| performance\.now\(\) - p\.t > 500\) return;\n\s*handled = false;/);
-    expect(v).toMatch(/at = k;\n\s*auto = performance\.now\(\);\n\s*handled = false;/);
+    expect(v).toMatch(/at = k;\n\s*handled = false; \/\/ the app's move/);
   });
 });
 
@@ -214,5 +214,22 @@ describe("the sideways view, the release review round 6 (2026-12-17)", async () 
   });
   it("after a resize, the move to the recited word still comes", () => {
     expect(v).toMatch(/if \(!touching && resized && at >= 0\) \{ resized = false; around\(\); restore\(\); \}\n\s*if \(touching\) \{ \/\* the finger's: the app's moves wait \*\/ \}\n\s*else if \(at < 0\)/);
+  });
+});
+
+describe("the sideways view, the release review round 7 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  it("a window grown under the finger is trimmed back once settled", () => {
+    expect(v).toMatch(/const wide = win\[1\] - win\[0\] > 2 \* WINDOW;/);
+    expect(v).toMatch(/if \(!wide && c - win\[0\] >= EDGE && win\[1\] - c >= EDGE\) return;/);
+  });
+  it("a slide of the finger's always turns the page under it, however soon after one of the app's", () => {
+    expect(v).not.toMatch(/performance\.now\(\) - auto > 900/);
+  });
+  it("the full text arriving keeps the verse in view (and the slides are written again in its words)", () => {
+    expect(v).toMatch(/const keep = at >= 0 \? slides\[at\]\[0\] : null, was = \{ anchor, held \};/);
+    expect(v).toMatch(/if \(keep\) \{ goTo\(slideFor\(slides, keep\.i, keep\.from\)\); anchor = was\.anchor; held = was\.held; \}/);
+    expect(v).toMatch(/for \(const k of \[\.\.\.filled\.keys\(\)\]\) \{ el\(k\)\.replaceChildren\(\); filled\.delete\(k\); \}\n\s*if \(at >= 0\) around\(\);\n\s*\}/);
   });
 });
