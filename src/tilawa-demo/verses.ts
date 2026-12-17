@@ -281,7 +281,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
   // Lifted, the slide is still the finger's until it has settled (a word heard meanwhile waits).
   let lifted = false;
   track.addEventListener("touchstart", () => { handled = true; touching = true; lifted = false; }, { passive: true });
-  for (const t of ["touchend", "touchcancel"]) track.addEventListener(t, () => { lifted = true; arm(); }, { passive: true });
+  // Heard on the window: a slide rebuilt under the finger would keep its touchend from the track.
+  for (const t of ["touchend", "touchcancel"]) addEventListener(t, () => { if (touching) { lifted = true; arm(); } }, { passive: true });
   track.addEventListener("pointerdown", () => { handled = true; });
   track.addEventListener("wheel", () => { handled = true; }, { passive: true }); // a wheel is no finger: nothing to wait for
   /** Back to the slide in view, at once: a move the reader didn't make. */
@@ -313,7 +314,24 @@ export function createVerseStrip(d: Deps): VerseStrip {
     }, 120);
   }
   /** The slides around the one passing under the finger, written as it slides (never a blank slide). */
-  function ahead(c: number) { for (let k = c - 3; k <= c + 3; k++) if (els.has(k) && !filled.has(k)) { fill(k); if (lastLights) paint(k, lastLights); } }
+  /** The window grown ahead of the slide under the finger: slides only added (the one in view stays), so a run of
+   * swipes never reaches the spacers; trimmed once settled (around). */
+  function grow(c: number) {
+    const n = slides.length;
+    if (win[0] < 0) return;
+    const hi = Math.min(n - 1, c + WINDOW), lo = Math.max(0, c - WINDOW);
+    if (c + EDGE > win[1] && hi > win[1]) {
+      for (let k = win[1] + 1; k <= hi; k++) after.before(el(k));
+      after.style.flexBasis = `${Math.max(0, n - 1 - hi) * 100}%`;
+      win = [win[0], hi];
+    }
+    if (c - EDGE < win[0] && lo < win[0]) {
+      for (let k = win[0] - 1; k >= lo; k--) before.after(el(k));
+      before.style.flexBasis = `${lo * 100}%`;
+      win = [lo, win[1]];
+    }
+  }
+  function ahead(c: number) { grow(c); for (let k = c - 3; k <= c + 3; k++) if (els.has(k) && !filled.has(k)) { fill(k); if (lastLights) paint(k, lastLights); } }
   track.addEventListener("scroll", () => { ahead(scrolled()); arm(); }, { passive: true });
 
   // A tap (not a slide) shows or hides the app's bars, as on the page.
@@ -354,8 +372,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
       }
       // No word recited any more (a pause, a take ended): the slide stays while it shows that page or what was lit.
       const stays = !l.current && at >= 0 && slides[at].some((g) => d.pageOf(g.i) === page || l.lits.has(d.ref(g.i).join(":")));
+      if (!touching && resized && at >= 0) { resized = false; around(); restore(); }
       if (touching) { /* the finger's: the app's moves wait */ }
-      else if (resized && at >= 0) { resized = false; around(); restore(); }
       else if (at < 0) { anchor = key; held = null; goTo(want); }
       else if (key !== anchor && stays) anchor = key;
       else if (l.current && l.current === held) { /* the reader's own slide stays */ }
@@ -363,7 +381,8 @@ export function createVerseStrip(d: Deps): VerseStrip {
         anchor = key; held = null; goTo(want);
         clearTimeout(aheadTimer);
         // The last word on the screen: the next verses come up as it is said.
-        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key && d.reading() && !lastLights?.marks.has(key) && !lastLights?.warns.has(key)) goTo(want + 1); }, AHEAD_MS);
+        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (touching) return; // the finger's
+          if (anchor === key && d.reading() && !lastLights?.marks.has(key) && !lastLights?.warns.has(key)) goTo(want + 1); }, AHEAD_MS);
       }
       // Slid ahead, then a mistake or a warning on the word: back to it, so it shows.
       else if (want !== at && l.current && l.current !== held && (l.marks.has(l.current) || l.warns.has(l.current))) goTo(want);
@@ -371,7 +390,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
     },
   };
   // Turned sideways or back, or resized: back to the place (build() lays the slides out again for a new size).
-  const again = () => { anchor = ""; at = -1; held = null; };
+  const again = () => { anchor = ""; at = -1; held = null; touching = lifted = resized = false; };
   media.addEventListener("change", again);
   addEventListener("resize", () => { resized = true; });
   return api;
