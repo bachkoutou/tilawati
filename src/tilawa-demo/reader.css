@@ -307,7 +307,8 @@ body.reader-ui .more-menu :is(button, a) { min-height: 48px; }
 /* ----------------------------------------------------------------------------------------------- Sideways
    The user's request, 2026-12-17: a phone held sideways shows two or three verses in big letters, sliding sideways
    as the recitation goes on (verses.ts). The page stays laid out under it (hidden), so the place is kept. */
-.verse-strip { display: none; position: absolute; inset: 0; z-index: 1; background: var(--page-bg); --verse-green: #0b6b52; }
+.verse-strip { display: none; position: absolute; inset: 0; z-index: 1; background: var(--page-bg); --verse-green: #0b6b52;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; /* a long press selects nothing, as on the page */ }
 :root[data-theme="dark"] .verse-strip { --verse-green: #34b98f; }
 @media (orientation: landscape) and (max-height: 500px) {
   /* Hidden from the eye only: screen readers and the keyboard keep the page (its label, its arrow keys). */

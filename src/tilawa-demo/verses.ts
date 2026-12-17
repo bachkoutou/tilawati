@@ -305,7 +305,11 @@ export function createVerseStrip(d: Deps): VerseStrip {
   // Followed by its touches: the browsers cancel the pointer once they take a slide over (Android, Safari).
   // Lifted, the slide is still the finger's until it has settled (a word heard meanwhile waits).
   let lifted = false;
-  track.addEventListener("touchstart", () => { handled = true; touching = true; lifted = false; }, { passive: true });
+  let lastTouch = 0; // the finger's last sign: silent for 3 s, its touch is given up
+  track.addEventListener("touchstart", () => { handled = true; touching = true; lifted = false; lastTouch = performance.now(); }, { passive: true });
+  track.addEventListener("touchmove", () => { lastTouch = performance.now(); }, { passive: true });
+  // A touch whose end never comes (the app sent away mid-touch): given up, so the strip follows again.
+  addEventListener("visibilitychange", () => { if (document.hidden) { touching = lifted = false; } });
   // Heard on the window: a slide rebuilt under the finger would keep its touchend from the track.
   // Only the last finger lifting ends the touch (a pinch, or a finger resting while another slides).
   for (const t of ["touchend", "touchcancel"]) addEventListener(t, (e) => { if (touching && (e as TouchEvent).touches.length === 0) { lifted = true; arm(); } }, { passive: true });
@@ -321,7 +325,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   function arm() {
     clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
-      if (touching && !lifted) return arm();
+      if (touching && !lifted && performance.now() - lastTouch < 3000) return arm();
       const wasTouch = touching;
       touching = lifted = false;
       const k = scrolled();
@@ -420,7 +424,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
       if (touching) { /* the finger's: the app's moves wait */ }
       else if (at < 0) { anchor = key; held = null; goTo(want); }
       else if (key !== anchor && stays) anchor = key;
-      else if (l.current && l.current === held) { /* the reader's own slide stays */ }
+      else if (l.current && l.current === held && !l.marks.has(l.current) && !l.warns.has(l.current)) { /* the reader's own slide stays */ }
       else if (key !== anchor) {
         anchor = key; held = null; goTo(want);
         clearTimeout(aheadTimer);

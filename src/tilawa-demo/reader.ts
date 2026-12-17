@@ -354,6 +354,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   track.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
+    strip.target(null); // the reader's own turn: the verse the app opened is forgotten
     void go(at + (e.key === "ArrowLeft" ? 1 : -1), true, false); // the next page is to the left; the reader's own turn
   });
   // A tap (not a slide) shows or hides the app's bars.
