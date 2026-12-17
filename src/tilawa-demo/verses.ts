@@ -138,6 +138,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   let askedAt = -Infinity; // when the text was last asked for (asked again if it hasn't come)
   let held: string | null = null; // the word being recited when the reader slid away: the strip stays until the next
   let aheadTimer = 0;
+  let resized = false; // a browser's bars came or went: back to the same slide at the new width
 
   /** Packs the slides for `max` words each, and makes their (empty) places. */
   function pack(max: number) {
@@ -262,10 +263,12 @@ export function createVerseStrip(d: Deps): VerseStrip {
     auto = performance.now();
     handled = false; // the app's move
     windowAround(k);
-    track.scrollTo({ left: -k * track.clientWidth, behavior: (far ? "instant" : "smooth") as ScrollBehavior });
+    track.scrollTo({ left: -k * slideW(), behavior: (far ? "instant" : "smooth") as ScrollBehavior });
     around();
   }
-  const scrolled = () => Math.round(Math.abs(track.scrollLeft) / (track.clientWidth || 1));
+  /** A slide's exact width: fractional on many Android phones (rounded, the error would add up over thousands). */
+  const slideW = () => track.getBoundingClientRect().width || 1;
+  const scrolled = () => Math.min(slides.length - 1, Math.round(Math.abs(track.scrollLeft) / slideW()));
   function around() {
     windowAround(at);
     for (let k = at - 2; k <= at + 2; k++) { fill(k); if (lastLights) paint(k, lastLights); }
@@ -281,7 +284,7 @@ export function createVerseStrip(d: Deps): VerseStrip {
   function restore() {
     auto = performance.now();
     handled = false;
-    track.scrollTo({ left: -at * track.clientWidth, behavior: "instant" as ScrollBehavior });
+    track.scrollTo({ left: -at * slideW(), behavior: "instant" as ScrollBehavior });
   }
   let settleTimer = 0;
   track.addEventListener("scroll", () => {
@@ -339,20 +342,23 @@ export function createVerseStrip(d: Deps): VerseStrip {
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
+      if (resized && at >= 0) { resized = false; around(); restore(); }
       if (at < 0) { anchor = key; held = null; goTo(want); }
       else if (l.current && l.current === held) { /* the reader's own slide stays */ }
       else if (key !== anchor) {
         anchor = key; held = null; goTo(want);
         clearTimeout(aheadTimer);
         // The last word on the screen: the next verses come up as it is said.
-        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key && d.reading() && !lastLights?.marks.has(key)) goTo(want + 1); }, AHEAD_MS);
+        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key && d.reading() && !lastLights?.marks.has(key) && !lastLights?.warns.has(key)) goTo(want + 1); }, AHEAD_MS);
       }
+      // Slid ahead, then a mistake or a warning on the word: back to it, so it shows.
+      else if (want !== at && l.current && l.current !== held && (l.marks.has(l.current) || l.warns.has(l.current))) goTo(want);
       if (version !== drawn || page !== drawnPage) { for (const k of filled.keys()) paint(k, l); drawn = version; drawnPage = page; }
     },
   };
   // Turned sideways or back, or resized: back to the place (build() lays the slides out again for a new size).
   const again = () => { anchor = ""; at = -1; held = null; };
   media.addEventListener("change", again);
-  addEventListener("resize", again);
+  addEventListener("resize", () => { resized = true; });
   return api;
 }

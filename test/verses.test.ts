@@ -99,7 +99,7 @@ describe("the sideways view, the release review (2026-12-17)", async () => {
   const css = readFileSync("src/tilawa-demo/reader.css", "utf8");
   const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
   it("slides on from the last word only while reciting, and never past a mistake on it", () => {
-    expect(v).toMatch(/if \(anchor === key && d\.reading\(\) && !lastLights\?\.marks\.has\(key\)\) goTo\(want \+ 1\);/);
+    expect(v).toMatch(/if \(anchor === key && d\.reading\(\) && !lastLights\?\.marks\.has\(key\)/);
     expect(reader).toMatch(/reading: \(\) => readingOn,/);
   });
   it("shows the page until the verses are ready (never a blank screen), and asks for the text again", () => {
@@ -134,5 +134,23 @@ describe("the sideways view, the release review round 2 (2026-12-17)", async () 
   it("a tap that moved nothing, or a move of the app's, is not the finger's", () => {
     expect(v).toMatch(/if \(!p \|\| Math\.hypot\(e\.clientX - p\.x, e\.clientY - p\.y\) > 10 \|\| performance\.now\(\) - p\.t > 500\) return;\n\s*handled = false;/);
     expect(v).toMatch(/at = k;\n\s*auto = performance\.now\(\);\n\s*handled = false;/);
+  });
+});
+
+describe("the sideways view, the release review round 3 (2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  it("measures a slide's exact width (fractional on many Android phones), never past the last slide", () => {
+    expect(v).not.toMatch(/track\.clientWidth/);
+    expect(v).toMatch(/const slideW = \(\) => track\.getBoundingClientRect\(\)\.width \|\| 1;/);
+    expect(v).toMatch(/Math\.min\(slides\.length - 1, Math\.round\(Math\.abs\(track\.scrollLeft\) \/ slideW\(\)\)\)/);
+  });
+  it("a browser's bars coming or going keep the slide in view; only a turn of the phone finds the place again", () => {
+    expect(v).toMatch(/media\.addEventListener\("change", again\);\n\s*addEventListener\("resize", \(\) => \{ resized = true; \}\);/);
+    expect(v).toMatch(/if \(resized && at >= 0\) \{ resized = false; around\(\); restore\(\); \}/);
+  });
+  it("goes back to the word recited once a mistake or a warning lands on it", () => {
+    expect(v).toMatch(/else if \(want !== at && l\.current && l\.current !== held && \(l\.marks\.has\(l\.current\) \|\| l\.warns\.has\(l\.current\)\)\) goTo\(want\);/);
+    expect(v).toMatch(/!lastLights\?\.marks\.has\(key\) && !lastLights\?\.warns\.has\(key\)/);
   });
 });
