@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packSlides, slideFor, wordsFit } from "../src/tilawa-demo/verses";
+import { endsSlide, packSlides, plan, slideFor, wordsFit } from "../src/tilawa-demo/verses";
 
 // The user, 2026-12-17: the phone turned sideways shows two or three verses in big letters, sliding sideways as the
 // recitation goes on: easier to read from a distance.
@@ -55,5 +55,27 @@ describe("the sideways view in the app", async () => {
     expect(v).toMatch(/hidden\(l, \{ k, end: false \}\) \? "veiled" : l\.marks\.has\(k\) \|\| l\.pasts\.has\(k\) \? "heat"/);
     expect(css).toMatch(/\.verse-word\.said \{ color: var\(--verse-green\); \}/);
     expect(css).toMatch(/\.verse-word\.veiled \{ visibility: hidden; \}/);
+  });
+});
+
+describe("the sideways view, quicker (the user's report on the phone, 2026-12-17)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const v = readFileSync("src/tilawa-demo/verses.ts", "utf8");
+  const reader = readFileSync("src/tilawa-demo/reader.ts", "utf8");
+  it("slides on to the next verses once the last word on the screen is reached (it came after the reader had read on)", () => {
+    const slides = [[{ i: 0, from: 0, to: 4 }, { i: 1, from: 0, to: 5 }], [{ i: 2, from: 0, to: 3 }]];
+    expect(endsSlide(slides, 0, 1, 4)).toBe(true);
+    expect(endsSlide(slides, 0, 1, 3)).toBe(false);
+    expect(endsSlide(slides, 0, 0, 3)).toBe(false);
+    expect(v).toMatch(/const AHEAD_MS = 300;/);
+  });
+  it("is laid out before the phone turns: the size from the screen's own (sideways: its long side across)", () => {
+    expect(plan(402, 874)).toEqual(plan(874, 402)); // either way round, the sideways size
+    expect(plan(390, 844).fs).toBe(47);
+    expect(v).toMatch(/prepare\(\) \{/);
+    expect(reader).toMatch(/requestIdleCallback/);
+  });
+  it("the page underneath is not drawn again at the sideways size (only kept in place)", () => {
+    expect(reader).toMatch(/if \(matchMedia\(SIDEWAYS\)\.matches\) \{ if \(W !== r\.width\) \{ W = r\.width; jump\(at\); \} return; \}/);
   });
 });

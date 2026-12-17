@@ -224,6 +224,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     if (full) return;
     lines = tx.split("\n");
     forget(true);
+    idle(() => strip.prepare()); // the verses packed ahead: turning the phone shows them at once
   }, () => {}));
 
   // ------------------------------------------------------------------------------------------- Drawing
@@ -272,6 +273,8 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
   function layout() {
     const r = track.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    // Sideways the verses show instead (hidden page): it is only kept on its page, not drawn again at this size.
+    if (matchMedia(SIDEWAYS).matches) { if (W !== r.width) { W = r.width; jump(at); } return; }
     // The rows above and below the page (the header; the page number, with the home bar's room): as the CSS sets them.
     // Unread (not laid out): the page number's place says where the bottom row begins.
     const rows = getComputedStyle(slides[0]).gridTemplateRows.split(" ").map((v) => parseFloat(v));
@@ -388,7 +391,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
     onView: (p) => { void go(p, false, false); api.onUser?.(); },
     onTap: () => api.onTap?.(),
     query: SIDEWAYS,
-    ready: () => full !== null,
+    ready: () => full !== null || lines !== null,
     wantText: () => api.wantText?.(),
   });
   matchMedia(SIDEWAYS).addEventListener("change", () => wake());
@@ -489,7 +492,7 @@ export async function createReader(stage: HTMLElement, dark: boolean): Promise<R
       lights.pastWarns.clear(); for (const k of warnKeys) lights.pastWarns.add(k);
       bump();
     },
-    setText(text) { if (full) return; full = text; forget(true); strip.reset(); wake(); },
+    setText(text) { if (full) return; full = text; forget(true); strip.reset(); idle(() => strip.prepare()); wake(); },
     onTurn: null,
     onUser: null,
     reading(on) { readingOn = on; },

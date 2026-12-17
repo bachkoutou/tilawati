@@ -53,13 +53,34 @@ export function wordsFit(width: number, height: number, size: number): number {
   return Math.max(6, Math.floor(lines * perLine * 0.9));
 }
 
+/** The letters' size and the words a slide holds, for a screen held sideways (its long side across). */
+export function plan(sw: number, sh: number): { fs: number; max: number } {
+  const w = Math.max(sw, sh), h = Math.min(sw, sh);
+  const fs = Math.round(Math.max(28, Math.min(64, h * 0.12)));
+  return { fs, max: wordsFit(w - 64, h - 72, fs) };
+}
+
+/** The word is the last one on its slide: the next slide comes up a moment later (see AHEAD_MS). */
+export function endsSlide(slides: Segment[][], k: number, i: number, w: number): boolean {
+  const last = slides[k]?.[slides[k].length - 1];
+  return !!last && last.i === i && w === last.to - 1;
+}
+
+/** How long the last word on a slide stays before the next slide comes up: time to say it (the user, 2026-12-17: it
+ * slid only once the next word was heard, after the reader had already read on). */
+const AHEAD_MS = 300;
+/** Slides kept in the document on each side of the one in view. */
+const WINDOW = 4;
+
 export interface VerseStrip {
   /** Shown (the phone is sideways): builds the slides the first time and on a new size. */
   readonly on: boolean;
   /** Draws what the take has lit, and goes to the word being recited (or the page in view's first verse). */
   render(l: Lights, page: number, version: number): void;
-  /** The full text has come: the slides are packed again on its words. */
+  /** The full text has come: the slides are packed again if its words differ. */
   reset(): void;
+  /** Packed ahead, while the phone is still upright, so turning it shows the verses at once. */
+  prepare(): void;
 }
 
 type Deps = {
@@ -80,7 +101,7 @@ type Deps = {
   onView: (page: number) => void;
   onTap: () => void;
   query: string;
-  /** The full text is loaded (until then the verses' words aren't known: nothing is packed). */
+  /** The text is loaded (until then the verses' words aren't known: nothing is packed). */
   ready: () => boolean;
   wantText: () => void;
 };
@@ -97,30 +118,63 @@ export function createVerseStrip(d: Deps): VerseStrip {
 
   const media = matchMedia(d.query);
   let slides: Segment[][] = [];
-  let els: HTMLElement[] = [];
+  // Only the slides around the one in view are in the document (a few, not thousands: turning the phone lays out at
+  // once); two spacers hold the others' room, so the track scrolls as if all were there.
+  let els = new Map<number, HTMLElement>();
+  const before = document.createElement("div"), after = document.createElement("div");
+  before.className = after.className = "verse-spacer";
+  let win = [-1, -1];
   let filled = new Map<number, HTMLElement[]>(); // slide → its word spans
-  let size = { w: 0, h: 0, fs: 0 };
+  const size = { fs: 0 };
+  let packed = 0; // the words a slide was packed for (0: not yet)
   let at = -1; // the slide in view
   let anchor = ""; // what the strip last went to: a word ("s:a:w") or a page ("p:n")
   let drawn = -1, drawnPage = -1, lastLights: Lights | null = null;
   let auto = 0; // a slide the app asked for is under way
   let asked = false; // the full text, once
+  let aheadTimer = 0;
 
+  /** Packs the slides for `max` words each, and makes their (empty) places. */
+  function pack(max: number) {
+    slides = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, max);
+    els = new Map();
+    filled = new Map();
+    win = [-1, -1];
+    at = -1; anchor = ""; drawn = -1; packed = max;
+    windowAround(0);
+  }
+  function sized(fs: number) {
+    if (fs === size.fs) return;
+    size.fs = fs;
+    strip.style.setProperty("--verse-size", `${fs}px`);
+    for (const k of [...filled.keys()]) { el(k).replaceChildren(); filled.delete(k); } // filled again at this size
+  }
   function build() {
     const r = strip.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     if (!d.ready()) { if (!asked) { asked = true; d.wantText(); } return false; }
-    const fs = Math.round(Math.max(28, Math.min(64, r.height * 0.12)));
-    if (size.w === r.width && size.h === r.height && slides.length) return true;
-    size = { w: r.width, h: r.height, fs };
-    strip.style.setProperty("--verse-size", `${fs}px`);
-    const max = wordsFit(r.width - 64, r.height - 72, fs);
-    slides = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, max);
-    els = slides.map(() => { const e = document.createElement("div"); e.className = "verse-slide"; return e; });
-    track.replaceChildren(...els);
-    filled = new Map();
-    at = -1; anchor = ""; drawn = -1;
+    const p = plan(r.width, r.height);
+    sized(p.fs);
+    if (packed !== p.max) pack(p.max); // only if the screen holds another count than prepared
     return true;
+  }
+
+  function el(k: number): HTMLElement {
+    let e = els.get(k);
+    if (!e) { e = document.createElement("div"); e.className = "verse-slide"; els.set(k, e); }
+    return e;
+  }
+  /** The slides from c - WINDOW to c + WINDOW in the document, the spacers holding the rest's room. */
+  function windowAround(c: number) {
+    const n = slides.length, k0 = Math.max(0, c - WINDOW), k1 = Math.min(n - 1, c + WINDOW);
+    if (win[0] === k0 && win[1] === k1) return;
+    win = [k0, k1];
+    before.style.flexBasis = `${k0 * 100}%`;
+    after.style.flexBasis = `${Math.max(0, n - 1 - k1) * 100}%`;
+    for (const k of [...els.keys()]) if (k < k0 || k > k1) { els.delete(k); filled.delete(k); }
+    const kept: HTMLElement[] = [];
+    for (let k = k0; k <= k1; k++) kept.push(el(k));
+    track.replaceChildren(before, ...kept, after);
   }
 
   function fill(k: number) {
@@ -155,10 +209,11 @@ export function createVerseStrip(d: Deps): VerseStrip {
         box.append(end, " ");
       }
     }
-    els[k].replaceChildren(box);
+    const e = el(k);
+    e.replaceChildren(box);
     filled.set(k, spans);
     // Too long for the slide at this size (long words): smaller letters, never cut.
-    const cs = getComputedStyle(els[k]), room = els[k].clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const cs = getComputedStyle(e), room = e.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     let scale = 1;
     while (box.scrollHeight > room && scale > 0.6) box.style.fontSize = `${(scale -= 0.06) * size.fs}px`;
   }
@@ -178,14 +233,14 @@ export function createVerseStrip(d: Deps): VerseStrip {
     const far = Math.abs(k - at) > 2 || at < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
     at = k;
     auto = performance.now();
+    windowAround(k);
     track.scrollTo({ left: -k * track.clientWidth, behavior: (far ? "instant" : "smooth") as ScrollBehavior });
     around();
   }
   const scrolled = () => Math.round(Math.abs(track.scrollLeft) / (track.clientWidth || 1));
   function around() {
+    windowAround(at);
     for (let k = at - 2; k <= at + 2; k++) { fill(k); if (lastLights) paint(k, lastLights); }
-    // The slides far away give their words back.
-    for (const k of [...filled.keys()]) if (Math.abs(k - at) > 4) { els[k].replaceChildren(); filled.delete(k); }
   }
 
   let settleTimer = 0;
@@ -216,20 +271,36 @@ export function createVerseStrip(d: Deps): VerseStrip {
 
   const api: VerseStrip = {
     get on() { return media.matches; },
-    reset() { size = { w: 0, h: 0, fs: 0 }; slides = []; anchor = ""; at = -1; },
+    reset() {
+      // Packed on the text's lines: the same words, nothing moves; otherwise packed again.
+      if (!packed) return;
+      const again = packSlides(d.total, (i) => d.wordsOf(i)?.length ?? 1, (i) => d.ref(i)[1] === 1, packed);
+      if (JSON.stringify(again) !== JSON.stringify(slides)) pack(packed);
+    },
+    prepare() {
+      if (packed || !d.ready()) return;
+      const p = plan(screen.width, screen.height);
+      sized(p.fs);
+      pack(p.max);
+    },
     render(l, page, version) {
       if (!media.matches || !build()) return;
       lastLights = l;
       // Where to be: the word being recited, else the page in view's first verse; only when that changes, so a
       // slide of the reader's own stays.
-      let want: number, key: string;
+      let want: number, key: string, last = false;
       if (l.current) {
-        const [s, a, w] = l.current.split(":").map(Number);
-        key = l.current; want = slideFor(slides, d.index(s, a), w);
+        const [s, a, w] = l.current.split(":").map(Number), i = d.index(s, a);
+        key = l.current; want = slideFor(slides, i, w); last = endsSlide(slides, want, i, w);
       } else {
         key = `p:${page}`; want = slideFor(slides, d.firstOf(page), 0);
       }
-      if (key !== anchor) { anchor = key; goTo(want); }
+      if (key !== anchor) {
+        anchor = key; goTo(want);
+        clearTimeout(aheadTimer);
+        // The last word on the screen: the next verses come up as it is said.
+        if (last && want + 1 < slides.length) aheadTimer = window.setTimeout(() => { if (anchor === key) goTo(want + 1); }, AHEAD_MS);
+      }
       else if (at < 0) goTo(want);
       if (version !== drawn || page !== drawnPage) { for (const k of filled.keys()) paint(k, l); drawn = version; drawnPage = page; }
     },

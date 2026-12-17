@@ -336,3 +336,4 @@ body.reader-ui .more-menu :is(button, a) { min-height: 48px; }
 .verse-word.warn { color: #c9560a; }
 .verse-word.veiled { visibility: hidden; }
 .verse-end { color: var(--page-gold); }
+.verse-spacer { flex: 0 0 0; height: 100%; }
